@@ -1,0 +1,1505 @@
+window.FM = window.FM || {};
+
+(function () {
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function showToast(msg) {
+    const container = document.getElementById("toast-container");
+    if (!container) return;
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function renderClubLogo(team, size) {
+    const s = size || 24;
+    if (team && team.logo) {
+      return `<img class="club-logo" src="${esc(team.logo)}" alt="${esc(team.short || team.name)}" width="${s}" height="${s}" onerror="this.style.display='none'" />`;
+    }
+    const color = (team && team.color) || "#3b82f6";
+    return `<span class="team-dot" style="width:${Math.max(12, s - 6)}px;height:${Math.max(12, s - 6)}px;background:${color}"></span>`;
+  }
+
+  function renderOvrBadge(ovr) {
+    const cls = ovr >= 82 ? "ovr-gold" : ovr >= 72 ? "ovr-silver" : "ovr-bronze";
+    return `<span class="ovr-badge ${cls}">${ovr}</span>`;
+  }
+
+  function renderEnergyBar(energy) {
+    const e = Math.round(energy);
+    const color = e > 65 ? "#22c55e" : e > 40 ? "#f59e0b" : "#ef4444";
+    return `
+      <span class="energy-bar"><span class="energy-fill" style="width:${e}%;background:${color}"></span></span>
+      <span>${e}%</span>
+    `;
+  }
+
+  function renderSquadTab(app) {
+    const userTeam = app.getUserTeam();
+    const starters = window.FM.Engine.getOnCourtPlayers(userTeam);
+    const starterSet = new Set(starters.map((p) => p.id));
+    const bench = userTeam.players.filter((p) => !starterSet.has(p.id));
+    const { calcOverall, calcEffectiveOverall, getFormationSlots, getPositionPenalty } = window.FM.Data;
+    const slots = getFormationSlots(userTeam.formation);
+
+    const currentRound = app.state.schedule[app.state.currentRoundIdx];
+    const playoffs = app.state.playoffs;
+    const seasonDone = !currentRound && (!playoffs || Boolean(playoffs.championId));
+    const nextMatchDate = app.getNextMatchDate();
+    const isMatchDay = Boolean(nextMatchDate && (app.state.currentDate || "") >= nextMatchDate);
+
+    // Encontra o próximo confronto do clube do usuário (rodada ou mata-mata)
+    let nextFixture = null;
+    if (currentRound) {
+      nextFixture = currentRound.matches.find(
+        (fx) => fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId
+      );
+    } else if (playoffs && !playoffs.championId) {
+      nextFixture = playoffs.matches.find(
+        (fx) => !fx.played && (fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId)
+      );
+    }
+    const nextHome = nextFixture ? app.getTeamById(nextFixture.homeId) : null;
+    const nextAway = nextFixture ? app.getTeamById(nextFixture.awayId) : null;
+
+    return `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="club-inline">
+              ${renderClubLogo(userTeam, 42)}
+              <div>
+                <h2 class="card-title">Elenco — ${esc(userTeam.name)}</h2>
+                <p class="muted">${userTeam.city ? `${esc(userTeam.city)} · ` : ""}${userTeam.coach ? `Téc. ${esc(userTeam.coach)} · ` : ""}Caixa: <strong>${window.FM.Data.formatMoney(userTeam.budget || 0)}</strong></p>
+              </div>
+            </div>
+            <div class="btn-group" style="align-items:center">
+              <button class="btn btn-blue" id="btn-save-lineup">Salvar Escalação</button>
+              ${
+                userTeam.savedLineup
+                  ? `<button class="btn" id="btn-restore-lineup" title="Voltar ao quinteto salvo">Restaurar Salva</button>`
+                  : ""
+              }
+              ${
+                nextHome && nextAway && !seasonDone
+                  ? `<span class="club-pill club-inline" style="gap:6px;padding:6px 11px;border-color:rgba(56,189,248,0.4)" title="${esc(nextHome.name)} x ${esc(nextAway.name)}">
+                      ${renderClubLogo(nextHome, 20)}
+                      <strong>${esc(nextHome.short)}</strong>
+                      <span class="muted">x</span>
+                      <strong>${esc(nextAway.short)}</strong>
+                      ${renderClubLogo(nextAway, 20)}
+                    </span>`
+                  : ""
+              }
+              ${
+                seasonDone
+                  ? `<button class="btn btn-primary" id="btn-new-season">Iniciar Nova Temporada</button>`
+                  : !isMatchDay && nextMatchDate
+                  ? `<button class="btn btn-amber" id="btn-squad-advance">Avançar (${window.FM.Engine.formatDateBR(nextMatchDate).slice(0, 5)})</button>`
+                  : currentRound
+                  ? `<button class="btn btn-primary" id="btn-go-match">Jogar Rodada ${currentRound.round}</button>`
+                  : `<button class="btn btn-primary" id="btn-go-playoffs">Jogar ${esc(playoffs.stage)}</button>`
+              }
+            </div>
+          </div>
+
+          <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--accent)">Quinteto Titular (5)</h3>
+          <div class="table-wrap" style="margin-bottom:16px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vaga</th><th>Pos</th><th>Jogador</th><th>Idade</th><th>OVR</th><th>FIN</th><th>PAS</th><th>MAR</th><th>GOL</th><th>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${starters
+                  .map((p, idx) => {
+                    const slotPos = slots[idx] || "ALA";
+                    const fit = getPositionPenalty(p.pos, slotPos);
+                    const effOvr = calcEffectiveOverall(p, slotPos);
+                    return `
+                  <tr class="${app.selectedSwapStarter === p.id ? "highlight-row" : ""}">
+                    <td><span class="pos-badge pos-${slotPos}">${slotPos}</span></td>
+                    <td><span class="pos-badge pos-${p.pos}" style="opacity:0.85">${p.pos}</span></td>
+                    <td>
+                      <strong>${esc(p.name)}</strong>
+                      ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}
+                      ${fit.penalty > 0 ? `<span style="color:var(--red);font-size:0.74rem;font-weight:700;margin-left:4px">(-${fit.penalty} OVR)</span>` : ""}
+                      ${(() => {
+                        const pot = window.FM.Data.ensurePlayerPotential(p);
+                        const baseOvr = calcOverall(p);
+                        return p.age < 30 && pot > baseOvr
+                          ? `<span class="muted" style="font-size:0.7rem;margin-left:4px">POT ${pot}</span>`
+                          : "";
+                      })()}
+                    </td>
+                    <td>${p.age}</td>
+                    <td>${renderOvrBadge(effOvr)}</td>
+                    <td>${p.attrs.fin}</td>
+                    <td>${p.attrs.pas}</td>
+                    <td>${p.attrs.mar}</td>
+                    <td>${p.attrs.gk}</td>
+                    <td>
+                      <button class="btn btn-sm ${app.selectedSwapStarter === p.id ? "btn-primary" : app.selectedSwapStarter ? "btn-amber" : ""}" data-swap-starter="${p.id}">
+                        ${app.selectedSwapStarter === p.id ? "Selecionado" : app.selectedSwapStarter ? "Inverter" : "Trocar"}
+                      </button>
+                    </td>
+                  </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--text-muted)">Banco de Reservas (${bench.length})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos</th><th>Jogador</th><th>Idade</th><th>OVR</th><th>FIN</th><th>PAS</th><th>MAR</th><th>GOL</th><th>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${bench
+                  .map(
+                    (p) => `
+                  <tr>
+                    <td><span class="pos-badge pos-${p.pos}">${p.pos}</span></td>
+                    <td>${esc(p.name)} ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}</td>
+                    <td>${p.age}</td>
+                    <td>${renderOvrBadge(calcOverall(p))}</td>
+                    <td>${p.attrs.fin}</td>
+                    <td>${p.attrs.pas}</td>
+                    <td>${p.attrs.mar}</td>
+                    <td>${p.attrs.gk}</td>
+                    <td>
+                      <button class="btn btn-sm btn-blue" data-swap-bench="${p.id}" ${app.selectedSwapStarter && !p.suspended ? "" : "disabled"}>
+                        Entrar
+                      </button>
+                    </td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Prancheta Tática</h2>
+            <span class="pos-badge pos-FIXO">Formação ${esc(userTeam.formation)}</span>
+          </div>
+
+          <div class="court-wrap" style="margin-bottom:14px">
+            <canvas id="tactical-preview" width="460" height="230"></canvas>
+          </div>
+
+          <div class="tactic-box">
+            <div class="field">
+              <label for="sel-formation">Formação</label>
+              <select id="sel-formation">
+                <option value="3-1" ${userTeam.formation === "3-1" ? "selected" : ""}>3-1 (Com Pivô)</option>
+                <option value="2-2" ${userTeam.formation === "2-2" ? "selected" : ""}>2-2 (Quadrado)</option>
+                <option value="4-0" ${userTeam.formation === "4-0" ? "selected" : ""}>4-0 (Movimentação)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sel-mentality">Postura da Equipe</label>
+              <select id="sel-mentality">
+                <option value="low" ${userTeam.mentality === "low" ? "selected" : ""}>Retranca (Meia-quadra)</option>
+                <option value="balanced" ${userTeam.mentality === "balanced" ? "selected" : ""}>Equilibrada</option>
+                <option value="high" ${userTeam.mentality === "high" ? "selected" : ""}>Pressão Alta (+Faltas / +Cansaço)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:14px">
+            <label for="sel-training">Foco de Treino Pré-Jogo</label>
+            <select id="sel-training">
+              <option value="balanced" ${(userTeam.trainingFocus || "balanced") === "balanced" ? "selected" : ""}>Equilibrado</option>
+              <option value="fin" ${userTeam.trainingFocus === "fin" ? "selected" : ""}>Finalização (+Ataque)</option>
+              <option value="pas" ${userTeam.trainingFocus === "pas" ? "selected" : ""}>Passe &amp; Posse (+Armação)</option>
+              <option value="mar" ${userTeam.trainingFocus === "mar" ? "selected" : ""}>Marcação (+Defesa)</option>
+            </select>
+          </div>
+
+          <div class="field" style="margin-bottom:16px">
+            <label for="sel-user-club">Clube que você treina</label>
+            <select id="sel-user-club">
+              ${app.state.league.teams
+                .map(
+                  (t) => `<option value="${t.id}" ${t.id === app.state.userTeamId ? "selected" : ""}>${esc(t.name)}</option>`
+                )
+                .join("")}
+            </select>
+          </div>
+
+          <div class="card" style="background:var(--surface-2);padding:14px">
+            <h3 style="font-size:0.92rem;margin-bottom:6px">Dicas de Futsal</h3>
+            <ul style="padding-left:18px;font-size:0.84rem;color:var(--text-muted);display:flex;flex-direction:column;gap:5px">
+              <li><strong>Rodízio:</strong> Jogadores cansam rápido em quadra. Troque durante a partida para evitar gols bobos.</li>
+              <li><strong>5 Faltas:</strong> A partir da 6ª falta coletiva no tempo, o adversário bate Tiro Livre Direto sem barreira!</li>
+              <li><strong>Goleiro-linha:</strong> Use nos minutos finais se estiver perdendo para pressionar com 5 na linha.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFoulPips(fouls) {
+    let html = "";
+    for (let i = 1; i <= 5; i++) {
+      html += `<span class="foul-pip ${fouls >= i ? "active" : ""}"></span>`;
+    }
+    if (fouls >= 6) {
+      html += `<span style="color:var(--red);font-weight:700;margin-left:4px">${fouls} (TIRO LIVRE!)</span>`;
+    } else if (fouls === 5) {
+      html += `<span style="color:var(--amber);font-weight:700;margin-left:4px">5 (Pendurado)</span>`;
+    }
+    return html;
+  }
+
+  function renderMatchTab(app) {
+    const m = app.liveMatch;
+    if (!m) {
+      const round = app.state.schedule[app.state.currentRoundIdx];
+      const playoffs = app.state.playoffs;
+
+      if (!round && playoffs && !playoffs.championId) {
+        const userMatch = playoffs.matches.find(
+          (fx) => !fx.played && (fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId)
+        );
+        if (userMatch) {
+          const home = app.getTeamById(userMatch.homeId);
+          const away = app.getTeamById(userMatch.awayId);
+          return `
+            <div class="card" style="text-align:center;padding:36px">
+              <span class="round-pill" style="margin-bottom:12px;display:inline-block">Mata-Mata · ${esc(playoffs.stage)}</span>
+              <h2 class="club-inline" style="justify-content:center;margin-bottom:8px">${renderClubLogo(home, 36)} ${esc(home.name)} x ${esc(away.name)} ${renderClubLogo(away, 36)}</h2>
+              <p class="muted" style="margin-bottom:20px">Jogo eliminatório! Em caso de empate no tempo normal, a vaga é decidida nos pênaltis.</p>
+              <button class="btn btn-primary" id="btn-start-playoff-match">Iniciar Jogo de Mata-Mata</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="card" style="text-align:center;padding:36px">
+            <span class="round-pill" style="margin-bottom:12px;display:inline-block">Mata-Mata · ${esc(playoffs.stage)}</span>
+            <h2 style="margin-bottom:8px">Seu clube não está nesta fase</h2>
+            <p class="muted" style="margin-bottom:20px">Simule os confrontos da fase atual para conhecer o campeão da temporada.</p>
+            <button class="btn btn-amber" id="btn-sim-playoff-stage">Simular ${esc(playoffs.stage)}</button>
+          </div>
+        `;
+      }
+
+      if (!round) {
+        const champ = playoffs && playoffs.championId ? app.getTeamById(playoffs.championId) : null;
+        return `
+          <div class="card" style="text-align:center;padding:36px">
+            <h2>Temporada Finalizada!</h2>
+            ${champ ? `<p style="margin-top:8px;color:var(--accent);font-weight:700;font-size:1.1rem">Campeão: ${esc(champ.name)}</p>` : ""}
+            <p class="muted" style="margin:10px 0 18px">Confira o resumo na aba Tabela &amp; Jogos ou inicie uma nova temporada.</p>
+            <button class="btn btn-primary" id="btn-new-season">Iniciar Nova Temporada</button>
+          </div>
+        `;
+      }
+      const userFixture = round.matches.find(
+        (fx) => fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId
+      );
+      const home = app.getTeamById(userFixture.homeId);
+      const away = app.getTeamById(userFixture.awayId);
+      const isMatchDay = !round.date || (app.state.currentDate || "") >= round.date;
+
+      return `
+        <div class="card" style="text-align:center;padding:36px">
+          <span class="round-pill" style="margin-bottom:12px;display:inline-block">Rodada ${round.round}${round.date ? ` · ${window.FM.Engine.formatDateBR(round.date)}` : ""}</span>
+          <h2 class="club-inline" style="justify-content:center;margin-bottom:8px">${renderClubLogo(home, 36)} ${esc(home.name)} x ${esc(away.name)} ${renderClubLogo(away, 36)}</h2>
+          <p class="muted" style="margin-bottom:20px">${isMatchDay ? "Hoje é dia de jogo! Ajuste sua tática ou inicie a partida ao vivo." : `Faltam dias até o jogo (${window.FM.Engine.formatDateBR(round.date)}). Avance o calendário para realizar os treinos e chegar à partida.`}</p>
+          ${
+            isMatchDay
+              ? `<button class="btn btn-primary" id="btn-start-match">Iniciar Partida</button>`
+              : `<button class="btn btn-amber" id="btn-squad-advance">Avançar até o Dia do Jogo</button>`
+          }
+        </div>
+      `;
+    }
+
+    const userIsHome = m.home.id === app.state.userTeamId;
+    const userMatchTeam = userIsHome ? m.home : m.away;
+    const onCourt = window.FM.Engine.getOnCourtPlayers(userMatchTeam);
+    const onIds = new Set(onCourt.map((p) => p.id));
+    const bench = userMatchTeam.players.filter((p) => !onIds.has(p.id));
+
+    const totalPoss = Math.max(1, m.home.possessionTicks + m.away.possessionTicks);
+    const homePoss = Math.round((m.home.possessionTicks / totalPoss) * 100);
+    const awayPoss = 100 - homePoss;
+
+    return `
+      <div class="grid-match">
+        <div class="card">
+          <div class="scoreboard">
+            <div class="score-team">
+              <div class="score-team-name">
+                ${renderClubLogo(m.home, 32)}
+                <span>${esc(m.home.name)}</span>
+                ${m.home.redPenaltyTicks > 0 ? `<span class="pos-badge pos-PIVO">1 A MENOS</span>` : ""}
+              </div>
+              <div class="fouls-row">Faltas: ${renderFoulPips(m.home.fouls)}</div>
+            </div>
+
+            <div class="score-center">
+              <div class="score-digits">${m.homeScore} - ${m.awayScore}</div>
+              ${
+                m.penalties
+                  ? `<div style="font-size:0.78rem;color:var(--accent);font-weight:700">Pênaltis: ${m.penalties.home} x ${m.penalties.away}</div>`
+                  : ""
+              }
+              <div class="match-clock">
+                ${
+                  m.finished
+                    ? "FIM DE JOGO"
+                    : m.halftimePaused
+                    ? "INTERVALO"
+                    : window.FM.Engine.formatClock(m.half, m.tick)
+                }
+              </div>
+            </div>
+
+            <div class="score-team away">
+              <div class="score-team-name">
+                ${m.away.redPenaltyTicks > 0 ? `<span class="pos-badge pos-PIVO">1 A MENOS</span>` : ""}
+                <span>${esc(m.away.name)}</span>
+                ${renderClubLogo(m.away, 32)}
+              </div>
+              <div class="fouls-row">Faltas: ${renderFoulPips(m.away.fouls)}</div>
+            </div>
+          </div>
+
+          <div class="court-wrap">
+            <canvas id="futsal-court" width="680" height="340"></canvas>
+          </div>
+
+          ${
+            m.pendingFreeKick
+              ? (() => {
+                  const takers = userMatchTeam.players
+                    .filter((p) => !p.suspended && !p.redCard)
+                    .slice()
+                    .sort((a, b) => b.attrs.fin - a.attrs.fin);
+                  return `
+                  <div class="card" style="background:rgba(239,68,68,0.12);border-color:var(--red);margin-bottom:14px;padding:14px">
+                    <div class="card-header" style="margin-bottom:10px">
+                      <div>
+                        <h3 class="card-title" style="color:#fca5a5">TIRO LIVRE DIRETO (10m) — 6ª+ Falta!</h3>
+                        <p class="muted">Escolha o cobrador (você pode chamar um especialista do banco para bater):</p>
+                      </div>
+                    </div>
+                    <div class="sub-list" style="max-height:210px;overflow-y:auto">
+                      ${takers
+                        .map((p) => {
+                          const inCourt = onIds.has(p.id);
+                          return `
+                          <div class="sub-row">
+                            <div>
+                              <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                              <strong>${esc(p.name)}</strong>
+                              <span class="muted" style="margin-left:6px">FIN: <strong>${p.attrs.fin}</strong> · ${inCourt ? "Em quadra" : "<span style='color:var(--gold)'>Banco (entra p/ bater)</span>"}</span>
+                            </div>
+                            <button class="btn btn-sm btn-primary" data-take-fk="${p.id}">Bater</button>
+                          </div>`;
+                        })
+                        .join("")}
+                    </div>
+                  </div>`;
+                })()
+              : ""
+          }
+
+          <div class="match-controls">
+            ${
+              m.finished
+                ? `<button class="btn btn-primary" id="btn-finish-round">Confirmar Resultado &amp; Avançar Rodada</button>`
+                : m.halftimePaused
+                ? `<button class="btn btn-primary" id="btn-second-half">Iniciar 2º Tempo</button>`
+                : `
+                  <button class="btn ${app.matchTimer ? "btn-amber" : "btn-primary"}" id="btn-toggle-play">
+                    ${app.matchTimer ? "Pausar" : "Play"}
+                  </button>
+                  <button class="btn ${app.matchSpeed === 1 ? "btn-blue" : ""}" data-speed="1">1x</button>
+                  <button class="btn ${app.matchSpeed === 2 ? "btn-blue" : ""}" data-speed="2">2x</button>
+                  <button class="btn ${app.matchSpeed === 4 ? "btn-blue" : ""}" data-speed="4">4x</button>
+                  <button class="btn btn-amber" id="btn-timeout" ${userMatchTeam.timeoutsLeft <= 0 ? "disabled" : ""}>
+                    Pedir Tempo (${userMatchTeam.timeoutsLeft})
+                  </button>
+                  <button class="btn ${userMatchTeam.flyGK ? "btn-red" : ""}" id="btn-fly-gk">
+                    Goleiro-Linha: ${userMatchTeam.flyGK ? "ON" : "OFF"}
+                  </button>
+                  <button class="btn" id="btn-quick-sim" title="Pular para o fim da partida">
+                    Simular Rápido
+                  </button>
+                `
+            }
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="val">${homePoss}% / ${awayPoss}%</div>
+              <div class="lbl">Posse de Bola</div>
+            </div>
+            <div class="stat-box">
+              <div class="val">${m.home.shots} / ${m.away.shots}</div>
+              <div class="lbl">Finalizações</div>
+            </div>
+            <div class="stat-box">
+              <div class="val">${m.home.saves} / ${m.away.saves}</div>
+              <div class="lbl">Defesas de Goleiro</div>
+            </div>
+          </div>
+
+          <div class="commentary-log">
+            ${m.logs
+              .map((l) => `<div class="log-item ${l.type}">${esc(l.text)}</div>`)
+              .join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Substituições &amp; Tática ao Vivo</h2>
+              <p class="muted">Clique em quem sai e depois em quem entra do banco.</p>
+            </div>
+          </div>
+
+          <div class="tactic-box" style="margin-bottom:12px">
+            <div class="field">
+              <label for="live-formation">Formação</label>
+              <select id="live-formation">
+                <option value="3-1" ${userMatchTeam.formation === "3-1" ? "selected" : ""}>3-1</option>
+                <option value="2-2" ${userMatchTeam.formation === "2-2" ? "selected" : ""}>2-2</option>
+                <option value="4-0" ${userMatchTeam.formation === "4-0" ? "selected" : ""}>4-0</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="live-mentality">Postura</label>
+              <select id="live-mentality">
+                <option value="low" ${userMatchTeam.mentality === "low" ? "selected" : ""}>Retranca</option>
+                <option value="balanced" ${userMatchTeam.mentality === "balanced" ? "selected" : ""}>Equilibrada</option>
+                <option value="high" ${userMatchTeam.mentality === "high" ? "selected" : ""}>Pressão Alta</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--accent)">Em Quadra (5)</h3>
+          <div class="sub-list" style="margin-bottom:14px">
+            ${onCourt
+              .map(
+                (p) => `
+              <div class="sub-row ${app.liveSubOutId === p.id ? "selected" : ""}">
+                <div>
+                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                  <strong>${esc(p.name)}</strong>
+                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy)}</div>
+                </div>
+                <button class="btn btn-sm ${app.liveSubOutId === p.id ? "btn-primary" : app.liveSubOutId ? "btn-amber" : ""}" data-live-out="${p.id}" ${m.finished ? "disabled" : ""}>
+                  ${app.liveSubOutId === p.id ? "Selecionado" : app.liveSubOutId ? "Inverter" : "Substituir"}
+                </button>
+              </div>`
+              )
+              .join("")}
+          </div>
+
+          <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--text-muted)">Banco de Reservas</h3>
+          <div class="sub-list">
+            ${bench
+              .map(
+                (p) => `
+              <div class="sub-row">
+                <div>
+                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                  <span>${esc(p.name)}</span>
+                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy)}</div>
+                </div>
+                <button class="btn btn-sm btn-blue" data-live-in="${p.id}" ${app.liveSubOutId && !m.finished ? "" : "disabled"}>
+                  Entrar
+                </button>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStandingsTab(app) {
+    const rows = Object.values(app.state.standings).sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      const gdA = a.gf - a.ga;
+      const gdB = b.gf - b.ga;
+      if (gdB !== gdA) return gdB - gdA;
+      return b.gf - a.gf;
+    });
+    const div = app.state.division || null;
+
+    const scorers = [];
+    app.state.league.teams.forEach((t) => {
+      t.players.forEach((p) => {
+        if ((p.goals || 0) > 0) {
+          scorers.push({ name: p.name, team: t.short, goals: p.goals });
+        }
+      });
+    });
+    scorers.sort((a, b) => b.goals - a.goals);
+
+    const currentRound = app.state.schedule[app.state.currentRoundIdx];
+
+    return `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Classificação — ${esc(app.state.league.leagueName)}</h2>
+            <span class="muted">Temporada ${app.state.league.season}</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows
+                  .map((r, i) => {
+                    const isUser = r.teamId === app.state.userTeamId;
+                    const isPromo = div === "silver" && i < 4;
+                    const isReleg = div === "lnf" && rows.length >= 12 && i >= rows.length - 4;
+                    const rowCls = [
+                      isUser ? "highlight-row" : "",
+                      isPromo ? "zone-promo" : "",
+                      isReleg ? "zone-releg" : ""
+                    ].filter(Boolean).join(" ");
+                    return `
+                  <tr class="${rowCls}">
+                    <td><strong>${i + 1}</strong></td>
+                    <td>
+                      <span class="club-inline">
+                        ${renderClubLogo(r, 22)}
+                        <strong>${esc(r.name)}</strong>
+                        ${isPromo ? `<span class="pos-badge pos-ALA" style="font-size:0.62rem">ACESSO</span>` : ""}
+                        ${isReleg ? `<span class="pos-badge pos-PIVO" style="font-size:0.62rem">Z-4</span>` : ""}
+                      </span>
+                    </td>
+                    <td><strong>${r.pts}</strong></td>
+                    <td>${r.played}</td>
+                    <td>${r.wins}</td>
+                    <td>${r.draws}</td>
+                    <td>${r.losses}</td>
+                    <td>${r.gf}</td>
+                    <td>${r.ga}</td>
+                    <td>${r.gf - r.ga}</td>
+                  </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Jogos &amp; Artilharia</h2>
+          </div>
+
+          ${
+            currentRound
+              ? `
+            <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--amber)">Rodada ${currentRound.round} (Atual)</h3>
+            <div class="sub-list" style="margin-bottom:18px">
+              ${currentRound.matches
+                .map((fx) => {
+                  const h = app.getTeamById(fx.homeId);
+                  const a = app.getTeamById(fx.awayId);
+                  return `<div class="sub-row"><span class="club-inline">${renderClubLogo(h, 20)} ${esc(h.name)}</span><strong>x</strong><span class="club-inline">${esc(a.name)} ${renderClubLogo(a, 20)}</span></div>`;
+                })
+                .join("")}
+            </div>
+          `
+              : app.state.playoffs
+              ? `
+            <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--amber)">Mata-Mata — ${esc(app.state.playoffs.stage)}</h3>
+            ${
+              app.state.playoffs.championId
+                ? `<p style="margin-bottom:12px;color:var(--accent);font-weight:700;font-size:1.05rem">Campeão: ${esc(app.getTeamById(app.state.playoffs.championId).name)}!</p>`
+                : ""
+            }
+            <div class="sub-list" style="margin-bottom:18px">
+              ${app.state.playoffs.matches
+                .map((fx) => {
+                  const h = app.getTeamById(fx.homeId);
+                  const a = app.getTeamById(fx.awayId);
+                  const scoreTxt = fx.played
+                    ? `${fx.homeScore} x ${fx.awayScore}${fx.penalties ? ` (${fx.penalties.home}x${fx.penalties.away} pên.)` : ""}`
+                    : "x";
+                  return `<div class="sub-row"><span>${esc(h.name)}</span><strong>${scoreTxt}</strong><span>${esc(a.name)}</span></div>`;
+                })
+                .join("")}
+            </div>
+          `
+              : `<p style="margin-bottom:16px;color:var(--accent);font-weight:700">Líder: ${esc(rows[0].name)}!</p>`
+          }
+
+          <h3 style="font-size:0.9rem;margin-bottom:8px">Artilheiros da Liga</h3>
+          ${
+            scorers.length === 0
+              ? `<p class="muted">Nenhum gol marcado ainda.</p>`
+              : `
+            <table>
+              <thead><tr><th>Jogador</th><th>Time</th><th>Gols</th></tr></thead>
+              <tbody>
+                ${scorers
+                  .slice(0, 8)
+                  .map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.team)}</td><td><strong>${s.goals}</strong></td></tr>`)
+                  .join("")}
+              </tbody>
+            </table>`
+          }
+
+          ${
+            app.state.history && app.state.history.length > 0
+              ? `
+            <h3 style="font-size:0.9rem;margin:18px 0 8px;color:var(--amber)">Sala de Troféus</h3>
+            <div class="sub-list">
+              ${app.state.history
+                .map(
+                  (h) => `
+                <div class="sub-row">
+                  <span>Temp. ${h.season}</span>
+                  <strong>${esc(h.championName)}</strong>
+                  <span class="muted">Artilheiro: ${esc(h.topScorer)}</span>
+                </div>`
+                )
+                .join("")}
+            </div>`
+              : ""
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderEditorTab(app) {
+    const team = app.getTeamById(app.editorTeamId) || app.state.league.teams[0];
+
+    return `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Editor de Clube</h2>
+              <p class="muted">Personalize nome, sigla, cor e atletas de qualquer clube da competição atual.</p>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="ed-select-team">Selecionar Time</label>
+              <select id="ed-select-team">
+                ${app.state.league.teams
+                  .map((t) => `<option value="${t.id}" ${t.id === team.id ? "selected" : ""}>${esc(t.name)}</option>`)
+                  .join("")}
+              </select>
+            </div>
+            <div class="field">
+              <label for="ed-team-name">Nome do Clube</label>
+              <input type="text" id="ed-team-name" value="${esc(team.name)}" />
+            </div>
+            <div class="field">
+              <label for="ed-team-short">Sigla (3 letras)</label>
+              <input type="text" id="ed-team-short" maxlength="4" value="${esc(team.short)}" />
+            </div>
+            <div class="field">
+              <label for="ed-team-color">Cor</label>
+              <input type="color" id="ed-team-color" value="${team.color}" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btn-save-team-info">Salvar Dados do Time</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Jogadores de ${esc(team.name)} (${team.players.length})</h2>
+          </div>
+
+          <div class="form-grid" style="background:var(--surface-2);padding:12px;border-radius:10px;border:1px solid var(--border)">
+            <div class="field">
+              <label>Novo Jogador</label>
+              <input type="text" id="new-p-name" placeholder="Nome ou apelido" />
+            </div>
+            <div class="field">
+              <label>Idade</label>
+              <input type="number" id="new-p-age" value="23" min="16" max="45" />
+            </div>
+            <div class="field">
+              <label>Posição</label>
+              <select id="new-p-pos">
+                <option value="GK">GK (Goleiro)</option>
+                <option value="FIXO">FIXO</option>
+                <option value="ALA" selected>ALA</option>
+                <option value="PIVO">PIVO</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end">
+              <button class="btn btn-primary" id="btn-add-player">+ Adicionar</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:420px;overflow-y:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th><th>Idade</th><th>Pos</th><th>FIN</th><th>PAS</th><th>MAR</th><th>GOL</th><th></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${team.players
+                  .map(
+                    (p) => `
+                  <tr>
+                    <td><input type="text" style="width:130px" value="${esc(p.name)}" data-ed-p="${p.id}" data-field="name" /></td>
+                    <td><input type="number" style="width:58px" value="${p.age}" min="16" max="45" data-ed-p="${p.id}" data-field="age" /></td>
+                    <td>
+                      <select data-ed-p="${p.id}" data-field="pos">
+                        ${["GK", "FIXO", "ALA", "PIVO"]
+                          .map((pos) => `<option value="${pos}" ${p.pos === pos ? "selected" : ""}>${pos}</option>`)
+                          .join("")}
+                      </select>
+                    </td>
+                    <td><input type="number" style="width:56px" value="${p.attrs.fin}" min="1" max="99" data-ed-p="${p.id}" data-attr="fin" /></td>
+                    <td><input type="number" style="width:56px" value="${p.attrs.pas}" min="1" max="99" data-ed-p="${p.id}" data-attr="pas" /></td>
+                    <td><input type="number" style="width:56px" value="${p.attrs.mar}" min="1" max="99" data-ed-p="${p.id}" data-attr="mar" /></td>
+                    <td><input type="number" style="width:56px" value="${p.attrs.gk}" min="1" max="99" data-ed-p="${p.id}" data-attr="gk" /></td>
+                    <td>
+                      <button class="btn btn-sm btn-red" data-del-p="${p.id}" ${team.players.length <= 5 ? "disabled" : ""}>X</button>
+                    </td>
+                  </tr>`
+                  )
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderMarketTab(app) {
+    const { calcOverall, calcBuyPrice, calcSellValue, calcFreeAgentFee, calcSalary, formatMoney } = window.FM.Data;
+    const userTeam = app.getUserTeam();
+    const budget = userTeam.budget || 0;
+    const payroll = userTeam.players.reduce((s, p) => s + calcSalary(p), 0);
+    const filter = app.marketPosFilter || "ALL";
+    const stateFilter = app.marketStateFilter || "ALL";
+    const searchQuery = (app.marketSearchQuery || "").trim();
+    const normStr = (s) =>
+      String(s || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    const normQ = normStr(searchQuery);
+    const windowOpen = app.isTransferWindowOpen();
+    const seasonYear = app.state.league.season || 2026;
+
+    const freeAgentsAll = app.state.freeAgents || [];
+    const statesList = [...new Set(freeAgentsAll.map((p) => p.state).filter(Boolean))].sort();
+    const freeAgents = freeAgentsAll
+      .filter((p) => (filter === "ALL" || p.pos === filter) && (stateFilter === "ALL" || p.state === stateFilter))
+      .map((p) => ({
+        player: p,
+        ovr: calcOverall(p),
+        pot: window.FM.Data.ensurePlayerPotential(p),
+        fee: calcFreeAgentFee(p)
+      }))
+      .sort((a, b) => b.ovr - a.ovr);
+
+    const available = [];
+    app.state.league.teams.forEach((t) => {
+      if (t.id === userTeam.id) return;
+      t.players.forEach((p) => {
+        if (filter !== "ALL" && p.pos !== filter) return;
+        if (normQ && !normStr(p.name).includes(normQ) && !normStr(t.name).includes(normQ) && !normStr(t.short).includes(normQ)) {
+          return;
+        }
+        available.push({
+          team: t,
+          player: p,
+          ovr: calcOverall(p),
+          pot: window.FM.Data.ensurePlayerPotential(p),
+          value: calcBuyPrice(p),
+          salary: calcSalary(p)
+        });
+      });
+    });
+    available.sort((a, b) => b.ovr - a.ovr);
+
+    return `
+      <div class="card" style="margin-bottom:14px;padding:12px 16px;border-color:${windowOpen ? "rgba(34,197,94,0.55)" : "rgba(239,68,68,0.6)"};background:${windowOpen ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.12)"}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div>
+            <strong style="color:${windowOpen ? "#4ade80" : "#fca5a5"};font-family:var(--font-display);text-transform:uppercase">
+              ${windowOpen ? "Janela de Transferências Aberta" : "Janela de Transferências Fechada"}
+            </strong>
+            <p class="muted" style="margin-top:2px">
+              ${
+                windowOpen
+                  ? `Contratações e vendas liberadas até <strong>31/03/${seasonYear}</strong> (ou pós-temporada).`
+                  : `Prazo encerrado em 31/03/${seasonYear}. Novas contratações só serão liberadas ao final da temporada!`
+              }
+            </p>
+          </div>
+          <span class="pos-badge ${windowOpen ? "pos-ALA" : "pos-PIVO"}">${windowOpen ? "ABERTA" : "FECHADA"}</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Jogadores Sem Clube — Extras &amp; Agentes Livres (${freeAgents.length})</h2>
+            <p class="muted">Caixa: <strong>${formatMoney(budget)}</strong> · Sem multa de clube (apenas luvas).</p>
+          </div>
+          <div class="btn-group">
+            <select id="market-state-filter">
+              <option value="ALL" ${stateFilter === "ALL" ? "selected" : ""}>Todos os estados</option>
+              ${statesList.map((uf) => `<option value="${uf}" ${stateFilter === uf ? "selected" : ""}>${uf}</option>`).join("")}
+            </select>
+            <select id="market-pos-filter">
+              <option value="ALL" ${filter === "ALL" ? "selected" : ""}>Todas posições</option>
+              <option value="GK" ${filter === "GK" ? "selected" : ""}>Goleiros</option>
+              <option value="FIXO" ${filter === "FIXO" ? "selected" : ""}>Fixos</option>
+              <option value="ALA" ${filter === "ALA" ? "selected" : ""}>Alas</option>
+              <option value="PIVO" ${filter === "PIVO" ? "selected" : ""}>Pivôs</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:320px;overflow-y:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>UF</th><th>Pos</th><th>Jogador</th><th>Idade</th><th>OVR</th><th>POT</th><th>FIN</th><th>DRI</th><th>Luvas</th><th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                freeAgents.length === 0
+                  ? `<tr><td colspan="10" class="muted" style="text-align:center;padding:16px">Nenhum agente livre disponível para este filtro.</td></tr>`
+                  : freeAgents
+                      .map(
+                        (item) => `
+                  <tr>
+                    <td><span class="pos-badge pos-FIXO">${esc(item.player.state || "BR")}</span></td>
+                    <td><span class="pos-badge pos-${item.player.pos}">${item.player.pos}</span></td>
+                    <td><strong>${esc(item.player.name)}</strong></td>
+                    <td>${item.player.age}</td>
+                    <td>${renderOvrBadge(item.ovr)}</td>
+                    <td><span class="muted" style="font-weight:700;color:${item.pot > item.ovr ? "var(--accent)" : "var(--text-muted)"}">${item.pot}</span></td>
+                    <td>${item.player.attrs.fin}</td>
+                    <td>${item.player.attrs.dri}</td>
+                    <td>${formatMoney(item.fee)}</td>
+                    <td>
+                      <button class="btn btn-sm btn-primary" data-sign-free="${item.player.id}" ${windowOpen && budget >= item.fee ? "" : "disabled"}>
+                        Contratar
+                      </button>
+                    </td>
+                  </tr>`
+                      )
+                      .join("")
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Mercado de Clubes (${available.length})</h2>
+              <p class="muted">Folha por rodada: <strong>${formatMoney(payroll)}</strong></p>
+            </div>
+            <input
+              type="text"
+              id="market-search-input"
+              placeholder="Pesquisar jogador ou clube..."
+              value="${esc(searchQuery)}"
+              style="min-width:210px;flex:1;max-width:280px"
+            />
+          </div>
+
+          <div class="table-wrap" style="max-height:480px;overflow-y:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos</th><th>Jogador</th><th>Clube</th><th>Idade</th><th>OVR</th><th>POT</th><th>Valor</th><th>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${
+                  available.length === 0
+                    ? `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px">Nenhum jogador encontrado para "${esc(searchQuery)}".</td></tr>`
+                    : available
+                        .slice(0, 50)
+                        .map(
+                          (item) => `
+                  <tr>
+                    <td><span class="pos-badge pos-${item.player.pos}">${item.player.pos}</span></td>
+                    <td><strong>${esc(item.player.name)}</strong></td>
+                    <td><span class="club-inline">${renderClubLogo(item.team, 18)} ${esc(item.team.short)}</span></td>
+                    <td>${item.player.age}</td>
+                    <td>${renderOvrBadge(item.ovr)}</td>
+                    <td><span class="muted" style="font-weight:700;color:${item.pot > item.ovr ? "var(--accent)" : "var(--text-muted)"}">${item.pot}</span></td>
+                    <td>${formatMoney(item.value)}</td>
+                    <td>
+                      <button class="btn btn-sm btn-primary" data-buy-team="${item.team.id}" data-buy-player="${item.player.id}" ${windowOpen && budget >= item.value && item.team.players.length > 6 ? "" : "disabled"}>
+                        Contratar
+                      </button>
+                    </td>
+                  </tr>`
+                        )
+                        .join("")
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Vender do Seu Elenco (${userTeam.players.length})</h2>
+              <p class="muted">Mínimo de 6 atletas no elenco para manter reservas.</p>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height:480px;overflow-y:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos</th><th>Jogador</th><th>OVR</th><th>Valor</th><th>Salário</th><th>Ação</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${userTeam.players
+                  .map((p) => {
+                    const val = calcSellValue(p);
+                    const sal = calcSalary(p);
+                    return `
+                    <tr>
+                      <td><span class="pos-badge pos-${p.pos}">${p.pos}</span></td>
+                      <td><strong>${esc(p.name)}</strong></td>
+                      <td>${renderOvrBadge(calcOverall(p))}</td>
+                      <td>${formatMoney(val)}</td>
+                      <td>${formatMoney(sal)}</td>
+                      <td>
+                        <button class="btn btn-sm btn-red" data-sell-player="${p.id}" ${windowOpen && userTeam.players.length <= 6 ? "disabled" : windowOpen ? "" : "disabled"}>
+                          Vender
+                        </button>
+                      </td>
+                    </tr>`;
+                  })
+                  .join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStartScreen(app) {
+    const slots = window.FM.Storage.getSlotsSummary();
+    const firstEmpty = slots.find((s) => s.empty);
+    const targetSlot = app.selectedNewCareerSlot || (firstEmpty ? firstEmpty.slot : 1);
+    const targetSlotObj = slots.find((s) => s.slot === targetSlot);
+
+    const comp = app.selectedCompetition || "lnf2026";
+    const previewTeams = app.getPreviewTeamsForComp(comp);
+    const chosenClubId =
+      app.selectedStartClubId && previewTeams.some((t) => t.id === app.selectedStartClubId)
+        ? app.selectedStartClubId
+        : previewTeams[0].id;
+
+    return `
+      <div class="welcome-screen">
+        <div class="welcome-hero">
+          <img class="hero-logo-img" src="assets/logo-quinta-falta.svg" alt="Quinta Falta" />
+          <h1>Seja bem-vindo ao Quinta Falta</h1>
+          <p>Assuma a prancheta, comande o rodízio do quarteto, controle as 5 faltas e leve seu clube ao título nas quadras do Brasil.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Suas Carreiras (Até 3 Slots)</h2>
+              <p class="muted">Continue uma carreira salva ou escolha um slot livre para iniciar uma nova.</p>
+            </div>
+          </div>
+
+          <div class="comp-grid">
+            ${slots
+              .map((s) =>
+                s.empty
+                  ? `
+                <div class="comp-card ${targetSlot === s.slot ? "selected" : ""}" data-pick-slot="${s.slot}">
+                  <span class="comp-tag" style="background:rgba(148,163,184,0.18);color:var(--text-muted)">Slot ${s.slot} · Vazio</span>
+                  <h3>Carreira Livre</h3>
+                  <p class="muted" style="margin-bottom:10px">Nenhum save neste slot. Clique para selecionar e iniciar uma nova carreira abaixo.</p>
+                  <span class="pos-badge ${targetSlot === s.slot ? "pos-ALA" : "pos-FIXO"}">${targetSlot === s.slot ? "Selecionado p/ Nova Carreira" : "Usar este Slot"}</span>
+                </div>`
+                  : `
+                <div class="comp-card ${targetSlot === s.slot ? "selected" : ""}" data-pick-slot="${s.slot}">
+                  <span class="comp-tag">Slot ${s.slot} · ${esc(s.progress)}</span>
+                  <div class="club-inline" style="margin:6px 0 8px">
+                    ${renderClubLogo({ logo: s.clubLogo, name: s.clubName }, 32)}
+                    <div>
+                      <strong style="font-size:1rem">${esc(s.clubName)}</strong>
+                      <div class="muted" style="font-size:0.78rem">${esc(s.leagueName)} · ${window.FM.Engine.formatDateBR(s.currentDate)}</div>
+                    </div>
+                  </div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-primary" data-load-slot="${s.slot}">Continuar</button>
+                    <button class="btn btn-sm btn-red" data-delete-slot="${s.slot}">Apagar</button>
+                  </div>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">1. Escolha a Competição</h2>
+              <p class="muted">Selecione o formato de torneio para iniciar uma nova carreira.</p>
+            </div>
+          </div>
+
+          <div class="comp-grid">
+            <div class="comp-card ${comp === "lnf2026" ? "selected" : ""}" data-select-comp="lnf2026">
+              <span class="comp-tag">Elite · 16 Clubes</span>
+              <h3>LNF 2026 (Liga Nacional)</h3>
+              <p class="muted">Todos contra todos em 15 rodadas com elencos e escudos reais + Mata-Mata (Quartas, Semi e Final).</p>
+            </div>
+
+            <div class="comp-card ${comp === "silver2026" ? "selected" : ""}" data-select-comp="silver2026">
+              <span class="comp-tag" style="background:rgba(203,213,225,0.2);color:var(--silver)">Divisão de Acesso · 16 Clubes</span>
+              <h3>LNF Silver 2026</h3>
+              <p class="muted">A 2ª divisão oficial da LNF com Vasco, São Caetano, ACEL, América-RN, Sport, Blumenau e mais 10 clubes reais!</p>
+            </div>
+
+            <div class="comp-card ${comp === "brasileiro2026" ? "selected" : ""}" data-select-comp="brasileiro2026">
+              <span class="comp-tag" style="background:rgba(34,197,94,0.2);color:var(--accent)">CBFS · 10 Clubes</span>
+              <h3>Campeonato Brasileiro 2026</h3>
+              <p class="muted">Competição oficial da CBFS com 10 clubes e 247 jogadores reais (Atlético Piauiense, Traipu, Chapecoense, Criciúma, América-MG e mais) + Mata-Mata.</p>
+            </div>
+
+            <div class="comp-card ${comp === "tacabrasil2026" ? "selected" : ""}" data-select-comp="tacabrasil2026">
+              <span class="comp-tag" style="background:rgba(168,85,247,0.22);color:#c084fc">53ª Edição · 10 Clubes</span>
+              <h3>Taça Brasil Adulto 2026</h3>
+              <p class="muted">Divisão Especial da CBFS com ACBF, Joinville, Pato, Minas, Atlético Piauiense, Traipu, São João do Jaguaribe, IAPE, Russas e ESMAC!</p>
+            </div>
+
+            <div class="comp-card ${comp === "copa" ? "selected" : ""}" data-select-comp="copa">
+              <span class="comp-tag" style="background:rgba(245,158,11,0.2);color:var(--gold)">Regional · 16 Clubes</span>
+              <h3>Copa Quinta Falta</h3>
+              <p class="muted">Mata-mata nacional com 4 clubes de cada região (Sul, Sudeste, Nordeste e Norte/Centro-Oeste)! Oitavas até a Final com pênaltis.</p>
+            </div>
+
+            <div class="comp-card ${comp === "estados" ? "selected" : ""}" data-select-comp="estados">
+              <span class="comp-tag" style="background:rgba(56,189,248,0.22);color:var(--blue)">Seleções · 16 Estados</span>
+              <h3>Desafio dos Estados</h3>
+              <p class="muted">Os 10 melhores jogadores de cada estado reunidos sob o escudo oficial de sua Federação! Mata-mata das Oitavas até a Final.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">2. Escolha seu Clube</h2>
+              <p class="muted">Clique no clube que você deseja comandar e inicie a temporada.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-start-new-career" style="padding:11px 22px;font-size:0.96rem">
+              ${targetSlotObj && !targetSlotObj.empty ? `Sobrescrever Slot ${targetSlot} e Iniciar` : `Iniciar Nova Carreira no Slot ${targetSlot}`}
+            </button>
+          </div>
+
+          <div class="club-grid">
+            ${previewTeams
+              .map(
+                (t) => `
+              <div class="club-card ${t.id === chosenClubId ? "selected" : ""}" data-select-club="${t.id}">
+                ${renderClubLogo(t, 32)}
+                <div>
+                  <div class="club-card-name">${esc(t.name)}</div>
+                  <div class="muted" style="font-size:0.74rem">${esc(t.city || t.short)}</div>
+                </div>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCalendarTab(app) {
+    const MONTHS = [
+      "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+      "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+    const currentDate = app.state.currentDate || "2026-03-01";
+    const [curY, curM] = currentDate.split("-").map(Number);
+    const viewY = app.calendarYear || curY;
+    const viewM = app.calendarMonth || curM; // 1..12
+
+    // Mapa de datas -> evento do clube do usuário
+    const eventsByDate = {};
+    (app.state.schedule || []).forEach((r) => {
+      if (!r.date) return;
+      const fx = r.matches.find((m) => m.homeId === app.state.userTeamId || m.awayId === app.state.userTeamId);
+      if (fx) {
+        const isHome = fx.homeId === app.state.userTeamId;
+        const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
+        eventsByDate[r.date] = {
+          kind: "league",
+          label: `Rodada ${r.round}`,
+          isHome,
+          opp,
+          played: Boolean(r.played),
+          homeScore: fx.homeScore,
+          awayScore: fx.awayScore
+        };
+      }
+    });
+
+    if (app.state.playoffs && app.state.playoffs.date && !app.state.playoffs.championId) {
+      const fx = app.state.playoffs.matches.find(
+        (m) => m.homeId === app.state.userTeamId || m.awayId === app.state.userTeamId
+      );
+      if (fx) {
+        const isHome = fx.homeId === app.state.userTeamId;
+        const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
+        eventsByDate[app.state.playoffs.date] = {
+          kind: "playoff",
+          label: app.state.playoffs.stage,
+          isHome,
+          opp,
+          played: Boolean(fx.played),
+          homeScore: fx.homeScore,
+          awayScore: fx.awayScore
+        };
+      }
+    }
+
+    const firstWeekday = new Date(Date.UTC(viewY, viewM - 1, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewY, viewM, 0)).getUTCDate();
+    const selectedDate = app.selectedCalendarDate || currentDate;
+
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i++) {
+      cells.push(`<div class="cal-day empty"></div>`);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${viewY}-${String(viewM).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const ev = eventsByDate[dateStr];
+      const isToday = dateStr === currentDate;
+      const isPast = dateStr < currentDate;
+      const isSelected = dateStr === selectedDate;
+      const classes = [
+        "cal-day",
+        isPast ? "past" : "",
+        isToday ? "today" : "",
+        ev ? "match-day" : "",
+        isSelected ? "selected-day" : ""
+      ].filter(Boolean).join(" ");
+
+      let inner = "";
+      if (ev && ev.opp) {
+        let resTag = "";
+        if (ev.played && typeof ev.homeScore === "number") {
+          const myG = ev.isHome ? ev.homeScore : ev.awayScore;
+          const opG = ev.isHome ? ev.awayScore : ev.homeScore;
+          const letter = myG > opG ? "V" : myG === opG ? "E" : "D";
+          const cls = myG > opG ? "W" : myG === opG ? "D" : "L";
+          resTag = `<span class="cal-result-tag cal-result-${cls}">${letter} ${myG}x${opG}</span>`;
+        }
+        inner = `
+          <div class="cal-match-chip" title="${esc(ev.label)} vs ${esc(ev.opp.name)}">
+            ${renderClubLogo(ev.opp, 18)}
+            <span>${ev.isHome ? "C" : "F"} ${esc(ev.opp.short)}</span>
+          </div>
+          ${resTag || `<span class="muted" style="font-size:0.65rem">${esc(ev.label)}</span>`}
+        `;
+      }
+
+      const isDeadline = viewM === 3 && d === 31;
+      const trDay = (app.state.trainingDays || {})[dateStr];
+      const trainingChip = trDay
+        ? `<span class="pos-badge pos-FIXO" style="font-size:0.6rem;padding:1px 5px;opacity:${trDay.done ? "0.55" : "1"}">${trDay.done ? "TREINO ✓" : "TREINO"}</span>`
+        : "";
+      cells.push(`
+        <div class="${classes}" data-cal-date="${dateStr}">
+          <div class="cal-day-num">
+            <span>${d}</span>
+            ${isToday ? `<span style="font-size:0.62rem;color:var(--blue)">HOJE</span>` : isDeadline ? `<span style="font-size:0.58rem;color:var(--red)">JANELA</span>` : ""}
+          </div>
+          <div>${inner || trainingChip || (isDeadline ? `<span style="font-size:0.62rem;color:#fca5a5;font-weight:700">Fech. Janela</span>` : "")}</div>
+        </div>
+      `);
+    }
+
+    const nextMatchDate = app.getNextMatchDate();
+    const isMatchToday = nextMatchDate && nextMatchDate === currentDate;
+    const todayTraining = (app.state.trainingDays || {})[currentDate];
+    const hasPendingTrainingToday = Boolean(todayTraining && !todayTraining.done);
+    const selEvent = eventsByDate[selectedDate];
+    const selTraining = (app.state.trainingDays || {})[selectedDate];
+
+    return `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Calendário — ${MONTHS[viewM - 1]} ${viewY}</h2>
+              <p class="muted">Hoje: <strong>${window.FM.Engine.formatDateBR(currentDate)}</strong> · Clique em qualquer data futura para simular até lá.</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-sm" id="btn-cal-prev">◀ Mês</button>
+              <button class="btn btn-sm" id="btn-cal-today">Hoje</button>
+              <button class="btn btn-sm" id="btn-cal-next">Mês ▶</button>
+            </div>
+          </div>
+
+          <div class="cal-weekdays">
+            <div class="cal-weekday">Dom</div>
+            <div class="cal-weekday">Seg</div>
+            <div class="cal-weekday">Ter</div>
+            <div class="cal-weekday">Qua</div>
+            <div class="cal-weekday">Qui</div>
+            <div class="cal-weekday">Sex</div>
+            <div class="cal-weekday">Sáb</div>
+          </div>
+
+          <div class="cal-grid">
+            ${cells.join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Avançar Temporada</h2>
+          </div>
+
+          <div class="btn-group" style="margin-bottom:16px">
+            ${
+              hasPendingTrainingToday
+                ? `<button class="btn btn-amber" id="btn-run-training-today" style="width:100%">Realizar Treino de Hoje</button>`
+                : ""
+            }
+            ${
+              isMatchToday
+                ? `<button class="btn btn-primary" id="btn-cal-play-today" style="width:100%">Dia de Jogo! Ir para a Partida</button>`
+                : `
+                  <button class="btn btn-blue" id="btn-advance-day" style="flex:1">Avançar +1 Dia</button>
+                  <button class="btn btn-primary" id="btn-advance-next-match" style="flex:1" ${nextMatchDate ? "" : "disabled"}>
+                    Ir até Próximo Jogo
+                  </button>
+                `
+            }
+          </div>
+
+          <div class="card" style="background:rgba(7,11,20,0.65);padding:14px;margin-bottom:14px">
+            <h3 style="font-size:0.9rem;color:var(--gold);margin-bottom:6px">Data Selecionada: ${window.FM.Engine.formatDateBR(selectedDate)}</h3>
+            ${
+              selEvent && selEvent.opp
+                ? `
+                <div class="club-inline" style="margin-bottom:8px">
+                  ${renderClubLogo(selEvent.opp, 30)}
+                  <div>
+                    <strong>${esc(selEvent.label)} — ${selEvent.isHome ? "Em Casa" : "Fora"} vs ${esc(selEvent.opp.name)}</strong>
+                    <div class="muted">${selEvent.played ? `Placar final: ${selEvent.homeScore} x ${selEvent.awayScore}` : "Partida agendada"}</div>
+                  </div>
+                </div>`
+                : selTraining
+                ? `<p class="muted" style="margin-bottom:8px"><strong>Dia de Treino</strong> (${selTraining.done ? "Concluído ✓" : "Agendado"}) — jovens abaixo de 30 anos evoluem atributos.</p>`
+                : `<p class="muted" style="margin-bottom:8px">Dia livre para descanso e mercado de transferências.</p>`
+            }
+            ${
+              selectedDate > currentDate
+                ? `<button class="btn btn-amber" id="btn-sim-until-date" data-target-date="${selectedDate}" style="width:100%">
+                    Simular até ${window.FM.Engine.formatDateBR(selectedDate)} (estilo FIFA)
+                  </button>`
+                : ""
+            }
+          </div>
+
+          <h3 style="font-size:0.88rem;margin-bottom:8px">Próximos Jogos Agendados</h3>
+          <div class="sub-list">
+            ${(app.state.schedule || [])
+              .filter((r) => !r.played)
+              .slice(0, 5)
+              .map((r) => {
+                const fx = r.matches.find((m) => m.homeId === app.state.userTeamId || m.awayId === app.state.userTeamId);
+                if (!fx) return "";
+                const isHome = fx.homeId === app.state.userTeamId;
+                const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
+                return `
+                  <div class="sub-row">
+                    <span class="muted">${window.FM.Engine.formatDateBR(r.date)}</span>
+                    <span class="club-inline">${renderClubLogo(opp, 20)} <strong>${isHome ? "CASA" : "FORA"} vs ${esc(opp.short)}</strong></span>
+                    <span class="pos-badge pos-FIXO">R${r.round}</span>
+                  </div>`;
+              })
+              .join("") || `<p class="muted">Fase de pontos corridos concluída.</p>`}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderNewsTab(app) {
+    const { formatMoney } = window.FM.Data;
+    const offers = app.state.offers || [];
+    const jobOffers = app.state.jobOffers || [];
+    const newsList = app.state.news || [];
+
+    const catColor = {
+      MERCADO: "pos-ALA",
+      PROPOSTA: "pos-PIVO",
+      CARREIRA: "pos-GK",
+      JANELA: "pos-PIVO",
+      DESTAQUE: "pos-GK",
+      LIGA: "pos-FIXO",
+      BASTIDORES: "pos-FIXO"
+    };
+
+    return `
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Propostas &amp; Convites</h2>
+              <p class="muted">Ofertas de clubes rivais pelos seus atletas e convites de trabalho no fim da temporada.</p>
+            </div>
+          </div>
+
+          ${
+            jobOffers.length > 0
+              ? `
+            <h3 style="font-size:0.9rem;color:var(--gold);margin-bottom:8px">Convites para Mudar de Clube (${jobOffers.length})</h3>
+            <div class="sub-list" style="margin-bottom:16px">
+              ${jobOffers
+                .map(
+                  (j) => `
+                <div class="sub-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(250,204,21,0.45)">
+                  <div class="club-inline">
+                    ${renderClubLogo({ logo: j.logo, name: j.clubName }, 32)}
+                    <div>
+                      <strong>${esc(j.clubName)}</strong> ${j.city ? `<span class="muted">· ${esc(j.city)}</span>` : ""}
+                      <div class="muted">Caixa do clube: <strong>${formatMoney(j.budget)}</strong></div>
+                    </div>
+                  </div>
+                  <p class="muted" style="font-size:0.82rem">${esc(j.message)}</p>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-primary" data-accept-job="${j.id}">Assumir ${esc(j.clubName)}</button>
+                    <button class="btn btn-sm btn-red" data-reject-job="${j.id}">Recusar</button>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>`
+              : ""
+          }
+
+          <h3 style="font-size:0.9rem;color:var(--blue);margin-bottom:8px">Propostas por Jogadores Seus (${offers.length})</h3>
+          ${
+            offers.length === 0
+              ? `<p class="muted" style="margin-bottom:10px">Nenhuma proposta pendente no momento. Avance os dias durante a janela de transferências (Março) para receber ofertas.</p>`
+              : `
+            <div class="sub-list">
+              ${offers
+                .map(
+                  (o) => `
+                <div class="sub-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:rgba(56,189,248,0.45)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <span class="club-inline">
+                      ${renderClubLogo({ logo: o.buyerLogo, name: o.buyerName }, 26)}
+                      <strong>${esc(o.buyerName)}</strong> quer <strong>${esc(o.playerName)}</strong>
+                    </span>
+                    <span class="pos-badge pos-${o.playerPos}">${o.playerPos} · OVR ${o.playerOvr}</span>
+                  </div>
+                  <div style="font-size:0.92rem">Oferta oficial: <strong style="color:var(--accent)">${formatMoney(o.amount)}</strong></div>
+                  <div class="btn-group">
+                    <button class="btn btn-sm btn-primary" data-accept-offer="${o.id}">Aceitar e Vender</button>
+                    <button class="btn btn-sm btn-red" data-reject-offer="${o.id}">Recusar</button>
+                  </div>
+                </div>`
+                )
+                .join("")}
+            </div>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Notícias do Mundo do Futsal</h2>
+              <p class="muted">Atualizadas diariamente conforme a temporada avança.</p>
+            </div>
+          </div>
+
+          <div class="sub-list" style="max-height:540px;overflow-y:auto">
+            ${
+              newsList.length === 0
+                ? `<p class="muted">Nenhuma notícia ainda. Avance os dias no Calendário para acompanhar a temporada!</p>`
+                : newsList
+                    .map(
+                      (n) => `
+                <div class="sub-row" style="flex-direction:column;align-items:flex-start;gap:4px">
+                  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
+                    <span class="pos-badge ${catColor[n.category] || "pos-FIXO"}">${esc(n.category)}</span>
+                    <span class="muted" style="font-size:0.74rem">${window.FM.Engine.formatDateBR(n.date)}</span>
+                  </div>
+                  <strong style="font-size:0.92rem">${esc(n.title)}</strong>
+                  <p class="muted" style="font-size:0.82rem">${esc(n.body)}</p>
+                </div>`
+                    )
+                    .join("")
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  window.FM.UI = {
+    showToast,
+    renderStartScreen,
+    renderCalendarTab,
+    renderNewsTab,
+    renderSquadTab,
+    renderMatchTab,
+    renderStandingsTab,
+    renderMarketTab,
+    renderEditorTab
+  };
+})();

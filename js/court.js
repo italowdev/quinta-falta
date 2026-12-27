@@ -1,0 +1,702 @@
+window.FM = window.FM || {};
+
+(function () {
+  const FORMATIONS = {
+    "3-1": [
+      { x: 0.09, y: 0.5 },  // GK
+      { x: 0.27, y: 0.5 },  // Fixo
+      { x: 0.45, y: 0.22 }, // Ala Esq
+      { x: 0.45, y: 0.78 }, // Ala Dir
+      { x: 0.65, y: 0.5 }   // Pivô
+    ],
+    "2-2": [
+      { x: 0.09, y: 0.5 },
+      { x: 0.30, y: 0.30 },
+      { x: 0.30, y: 0.70 },
+      { x: 0.58, y: 0.27 },
+      { x: 0.58, y: 0.73 }
+    ],
+    "4-0": [
+      { x: 0.09, y: 0.5 },
+      { x: 0.42, y: 0.17 },
+      { x: 0.47, y: 0.39 },
+      { x: 0.47, y: 0.61 },
+      { x: 0.42, y: 0.83 }
+    ]
+  };
+
+  const TACTICAL_LINKS = {
+    "3-1": [[1, 2], [1, 3], [2, 4], [3, 4], [2, 3]],
+    "2-2": [[1, 2], [1, 3], [2, 4], [3, 4]],
+    "4-0": [[1, 2], [2, 3], [3, 4]]
+  };
+
+  function setupHiDPI(canvas, logicalW, logicalH) {
+    const dpr = Math.max(2, (typeof window !== "undefined" && window.devicePixelRatio) || 2);
+    const targetW = Math.round(logicalW * dpr);
+    const targetH = Math.round(logicalH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
+  function isLightColor(hex) {
+    if (!hex || hex[0] !== "#" || hex.length < 7) return false;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.62;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawArenaBase(ctx, W, H) {
+    // Área externa do ginásio (apron)
+    const apronGrad = ctx.createLinearGradient(0, 0, 0, H);
+    apronGrad.addColorStop(0, "#091529");
+    apronGrad.addColorStop(1, "#060e1c");
+    ctx.fillStyle = apronGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = 28;
+    const padY = 20;
+    const cw = W - padX * 2;
+    const ch = H - padY * 2;
+
+    // Sombra externa da quadra
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#103a6b";
+    ctx.fillRect(padX, padY, cw, ch);
+    ctx.restore();
+
+    // Piso profissional azul-royal com holofote central
+    const grad = ctx.createRadialGradient(W / 2, H / 2, 16, W / 2, H / 2, W * 0.6);
+    grad.addColorStop(0, "#216ab4");
+    grad.addColorStop(0.58, "#164e8a");
+    grad.addColorStop(1, "#0e3562");
+    ctx.fillStyle = grad;
+    ctx.fillRect(padX, padY, cw, ch);
+
+    // Faixas sutis do piso
+    ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+    const stripes = 12;
+    const sw = cw / stripes;
+    for (let i = 0; i < stripes; i += 2) {
+      ctx.fillRect(padX + i * sw, padY, sw, ch);
+    }
+
+    // Áreas dos goleiros pintadas
+    const areaR = Math.min(72, ch * 0.27);
+    ctx.fillStyle = "rgba(8, 28, 56, 0.45)";
+    ctx.beginPath();
+    ctx.arc(padX, H / 2, areaR, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(W - padX, H / 2, areaR, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Linhas oficiais nítidas
+    ctx.strokeStyle = "rgba(241, 248, 255, 0.92)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padX, padY, cw, ch);
+
+    // Linha do meio
+    ctx.beginPath();
+    ctx.moveTo(W / 2, padY);
+    ctx.lineTo(W / 2, H - padY);
+    ctx.stroke();
+
+    // Círculo central
+    const centerR = Math.min(44, ch * 0.17);
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, centerR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Contorno das áreas
+    ctx.beginPath();
+    ctx.arc(padX, H / 2, areaR, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(W - padX, H / 2, areaR, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.stroke();
+
+    // Arcos de escanteio
+    const cr = 9;
+    ctx.beginPath();
+    ctx.arc(padX, padY, cr, 0, Math.PI / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W - padX, padY, cr, Math.PI / 2, Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(padX, H - padY, cr, -Math.PI / 2, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W - padX, H - padY, cr, Math.PI, Math.PI * 1.5);
+    ctx.stroke();
+
+    // Marcas de 6m (pênalti) e 10m (tiro livre direto)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    [0.15, 0.25, 0.75, 0.85].forEach((f) => {
+      ctx.beginPath();
+      ctx.arc(padX + cw * f, H / 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Marcas de zona de substituição na lateral superior
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.lineWidth = 1.6;
+    [0.34, 0.44, 0.56, 0.66].forEach((f) => {
+      const tx = padX + cw * f;
+      ctx.beginPath();
+      ctx.moveTo(tx, padY - 5);
+      ctx.lineTo(tx, padY + 5);
+      ctx.stroke();
+    });
+
+    // Traves com rede detalhada
+    const goalH = Math.min(62, ch * 0.27);
+    const goalD = 12;
+    const gy = H / 2 - goalH / 2;
+
+    const drawGoal = (gx) => {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(gx, gy, goalD, goalH);
+      // Malha da rede
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 0.8;
+      for (let ny = gy + 6; ny < gy + goalH; ny += 6) {
+        ctx.beginPath();
+        ctx.moveTo(gx, ny);
+        ctx.lineTo(gx + goalD, ny);
+        ctx.stroke();
+      }
+      for (let nx = gx + 4; nx < gx + goalD; nx += 4) {
+        ctx.beginPath();
+        ctx.moveTo(nx, gy);
+        ctx.lineTo(nx, gy + goalH);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(gx, gy, goalD, goalH);
+    };
+
+    drawGoal(padX - goalD);
+    drawGoal(W - padX);
+
+    return { padX, padY, cw, ch };
+  }
+
+  function drawPlayerToken(ctx, x, y, opts) {
+    const { color, label, isFlyGK, name, ovr, radius, outOfPos } = opts;
+    const r = radius || 14;
+    const fill = color || "#3b82f6";
+    const textColor = isLightColor(fill) ? "#0b1220" : "#ffffff";
+
+    // Sombra suave no piso
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 0.82, r * 0.95, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+    ctx.fill();
+
+    // Disco principal com gradiente 3D
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    const shine = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 1, x, y, r);
+    shine.addColorStop(0, "rgba(255, 255, 255, 0.38)");
+    shine.addColorStop(0.55, "rgba(255, 255, 255, 0.04)");
+    shine.addColorStop(1, "rgba(0, 0, 0, 0.28)");
+    ctx.fillStyle = shine;
+    ctx.fill();
+
+    ctx.lineWidth = isFlyGK || outOfPos ? 3 : 2.2;
+    ctx.strokeStyle = outOfPos ? "#ef4444" : isFlyGK ? "#facc15" : "#ffffff";
+    ctx.stroke();
+    ctx.restore();
+
+    // Sigla / posição central
+    ctx.fillStyle = textColor;
+    ctx.font = `700 ${Math.round(r * 0.72)}px 'Chakra Petch', sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x, y + 0.5);
+
+    // Mini badge de OVR no canto superior direito (se informado)
+    if (typeof ovr === "number") {
+      const bx = x + r * 0.78;
+      const by = y - r * 0.78;
+      const badgeColor = outOfPos ? "#ef4444" : ovr >= 82 ? "#facc15" : ovr >= 72 ? "#e2e8f0" : "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(bx, by, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = badgeColor;
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "#071020";
+      ctx.stroke();
+
+      ctx.fillStyle = outOfPos ? "#ffffff" : "#0b1220";
+      ctx.font = "700 8.5px 'Chakra Petch', sans-serif";
+      ctx.fillText(String(ovr), bx, by + 0.5);
+    }
+
+    // Pill escura atrás do nome para contraste perfeito
+    if (name) {
+      ctx.font = "600 10.5px 'Inter', sans-serif";
+      const tw = ctx.measureText(name).width;
+      const pw = tw + 12;
+      const ph = 16;
+      const px = x - pw / 2;
+      const py = y + r + 5;
+
+      roundRectPath(ctx, px, py, pw, ph, 5);
+      ctx.fillStyle = "rgba(7, 13, 28, 0.86)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#f3f7ff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(name, x, py + ph / 2 + 0.5);
+    }
+  }
+
+  // Estado de animação 60fps para passes dinâmicos na partida ao vivo
+  const anim = {
+    rafId: null,
+    matchRef: null,
+    isPlaying: false,
+    speed: 1,
+    t: 0,
+    lastFrameTs: 0,
+    lastActionTick: -1,
+    goalBannerTimer: 0,
+    goalBannerText: "",
+    carrierSide: "home",
+    carrierIdx: 1,
+    passFrom: { x: 0.5, y: 0.5 },
+    passTo: { x: 0.5, y: 0.5 },
+    passProgress: 1,
+    passCooldown: 0.35,
+    ballPos: { x: 0.5, y: 0.5 },
+    trail: [],
+    homeCoords: [],
+    awayCoords: []
+  };
+
+  function lerp(a, b, f) {
+    return a + (b - a) * f;
+  }
+
+  function computeTargetCoords(match, t) {
+    const homeForm = FORMATIONS[match.home.formation] || FORMATIONS["3-1"];
+    const awayForm = FORMATIONS[match.away.formation] || FORMATIONS["3-1"];
+    const owner = match.ballOwner || "home";
+    const shift = owner === "home" ? 0.14 : -0.14;
+    const ballY = anim.ballPos.y;
+
+    const homeTargets = homeForm.map((base, idx) => {
+      if (idx === 0) {
+        const gx = match.home.flyGK ? 0.52 : base.x;
+        const gy = lerp(0.5, ballY, 0.35);
+        return { x: gx, y: Math.max(0.32, Math.min(0.68, gy)) };
+      }
+      const waveX = Math.sin(t * 1.4 + idx * 1.7) * 0.045;
+      const waveY = Math.cos(t * 1.2 + idx * 2.1) * 0.055;
+      const pullToBall = owner === "away" ? (anim.ballPos.x - (base.x + shift)) * 0.18 : 0;
+      return {
+        x: Math.max(0.12, Math.min(0.90, base.x + shift + waveX + pullToBall)),
+        y: Math.max(0.10, Math.min(0.90, base.y + waveY))
+      };
+    });
+
+    const awayTargets = awayForm.map((base, idx) => {
+      if (idx === 0) {
+        const gx = match.away.flyGK ? 0.48 : 1 - base.x;
+        const gy = lerp(0.5, ballY, 0.35);
+        return { x: gx, y: Math.max(0.32, Math.min(0.68, gy)) };
+      }
+      const waveX = Math.cos(t * 1.35 + idx * 1.9) * 0.045;
+      const waveY = Math.sin(t * 1.25 + idx * 2.3) * 0.055;
+      const pullToBall = owner === "home" ? (anim.ballPos.x - (1 - base.x + shift)) * 0.18 : 0;
+      return {
+        x: Math.max(0.10, Math.min(0.88, 1 - base.x + shift + waveX + pullToBall)),
+        y: Math.max(0.10, Math.min(0.90, base.y + waveY))
+      };
+    });
+
+    return { homeTargets, awayTargets };
+  }
+
+  function stepAnimation(dt) {
+    const match = anim.matchRef;
+    if (!match) return;
+
+    const speedMult = anim.speed === 4 ? 2.1 : anim.speed === 2 ? 1.45 : 1.0;
+    const active = anim.isPlaying && !match.finished && !match.halftimePaused;
+
+    if (active) {
+      anim.t += dt * speedMult;
+    }
+
+    if (anim.goalBannerTimer > 0) {
+      anim.goalBannerTimer = Math.max(0, anim.goalBannerTimer - dt);
+    }
+
+    const { homeTargets, awayTargets } = computeTargetCoords(match, anim.t);
+
+    if (anim.homeCoords.length !== 5) anim.homeCoords = homeTargets.map((p) => ({ ...p }));
+    if (anim.awayCoords.length !== 5) anim.awayCoords = awayTargets.map((p) => ({ ...p }));
+
+    const follow = active ? Math.min(1, dt * 4.5 * speedMult) : 0.25;
+    for (let i = 0; i < 5; i++) {
+      anim.homeCoords[i].x = lerp(anim.homeCoords[i].x, homeTargets[i].x, follow);
+      anim.homeCoords[i].y = lerp(anim.homeCoords[i].y, homeTargets[i].y, follow);
+      anim.awayCoords[i].x = lerp(anim.awayCoords[i].x, awayTargets[i].x, follow);
+      anim.awayCoords[i].y = lerp(anim.awayCoords[i].y, awayTargets[i].y, follow);
+    }
+
+    // Reage a eventos de chute / gol do motor
+    if (match.lastAction && match.lastAction.tick !== anim.lastActionTick) {
+      anim.lastActionTick = match.lastAction.tick;
+      if (match.lastAction.type === "goal" || match.lastAction.type === "shot") {
+        const attackHome = match.lastAction.side === "home";
+        anim.passFrom = { ...anim.ballPos };
+        anim.passTo = {
+          x: attackHome ? 0.99 : 0.01,
+          y: 0.44 + Math.random() * 0.12
+        };
+        anim.passProgress = 0;
+        anim.passCooldown = 0.55;
+        if (match.lastAction.type === "goal") {
+          anim.goalBannerTimer = 1.6;
+          anim.goalBannerText = `GOOOL! ${match.lastAction.shooterName || ""}`.trim();
+        }
+      }
+    }
+
+    // Passes de jogador em jogador enquanto a partida rola
+    if (active) {
+      if (anim.passProgress < 1) {
+        anim.passProgress = Math.min(1, anim.passProgress + dt * 2.6 * speedMult);
+        const ease = 1 - Math.pow(1 - anim.passProgress, 2);
+        anim.ballPos.x = lerp(anim.passFrom.x, anim.passTo.x, ease);
+        anim.ballPos.y = lerp(anim.passFrom.y, anim.passTo.y, ease);
+      } else {
+        const owner = match.ballOwner || "home";
+        if (anim.carrierSide !== owner) {
+          anim.carrierSide = owner;
+          anim.carrierIdx = 1 + Math.floor(Math.random() * 4);
+          const list = owner === "home" ? anim.homeCoords : anim.awayCoords;
+          anim.passFrom = { ...anim.ballPos };
+          anim.passTo = { ...list[anim.carrierIdx] };
+          anim.passProgress = 0;
+        } else {
+          const list = owner === "home" ? anim.homeCoords : anim.awayCoords;
+          const carrier = list[anim.carrierIdx] || list[1];
+          anim.ballPos.x = lerp(anim.ballPos.x, carrier.x, Math.min(1, dt * 12));
+          anim.ballPos.y = lerp(anim.ballPos.y, carrier.y, Math.min(1, dt * 12));
+
+          anim.passCooldown -= dt * speedMult;
+          if (anim.passCooldown <= 0) {
+            const candidates = [1, 2, 3, 4].filter((i) => i !== anim.carrierIdx);
+            const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+            anim.passFrom = { ...anim.ballPos };
+            anim.carrierIdx = nextIdx;
+            anim.passTo = { ...list[nextIdx] };
+            anim.passProgress = 0;
+            anim.passCooldown = 0.42 + Math.random() * 0.38;
+          }
+        }
+      }
+
+      anim.trail.push({ x: anim.ballPos.x, y: anim.ballPos.y });
+      if (anim.trail.length > 10) anim.trail.shift();
+    }
+  }
+
+  function renderLiveFrame(canvas, match) {
+    if (!canvas || !match) return;
+    const W = 680;
+    const H = 340;
+    const ctx = setupHiDPI(canvas, W, H);
+    const { padX, padY, cw, ch } = drawArenaBase(ctx, W, H);
+
+    if (anim.homeCoords.length !== 5 || anim.awayCoords.length !== 5) {
+      stepAnimation(0.016);
+    }
+
+    const homePlayers = window.FM.Engine.getOnCourtPlayers(match.home);
+    const awayPlayers = window.FM.Engine.getOnCourtPlayers(match.away);
+
+    // Desenha jogadores da casa
+    homePlayers.forEach((p, idx) => {
+      const c = anim.homeCoords[idx] || { x: 0.2, y: 0.5 };
+      const px = padX + c.x * cw;
+      const py = padY + c.y * ch;
+      const hasBall = anim.carrierSide === "home" && anim.carrierIdx === idx && anim.passProgress >= 0.92;
+      if (hasBall) {
+        ctx.beginPath();
+        ctx.arc(px, py, 19, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      drawPlayerToken(ctx, px, py, {
+        color: match.home.color,
+        label: p.name.slice(0, 2).toUpperCase(),
+        isFlyGK: idx === 0 && match.home.flyGK,
+        radius: 14
+      });
+    });
+
+    // Desenha jogadores visitantes
+    awayPlayers.forEach((p, idx) => {
+      const c = anim.awayCoords[idx] || { x: 0.8, y: 0.5 };
+      const px = padX + c.x * cw;
+      const py = padY + c.y * ch;
+      const hasBall = anim.carrierSide === "away" && anim.carrierIdx === idx && anim.passProgress >= 0.92;
+      if (hasBall) {
+        ctx.beginPath();
+        ctx.arc(px, py, 19, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      drawPlayerToken(ctx, px, py, {
+        color: match.away.color,
+        label: p.name.slice(0, 2).toUpperCase(),
+        isFlyGK: idx === 0 && match.away.flyGK,
+        radius: 14
+      });
+    });
+
+    // Rastro suave da bola nos passes
+    if (anim.trail.length > 1) {
+      for (let i = 1; i < anim.trail.length; i++) {
+        const a = anim.trail[i - 1];
+        const b = anim.trail[i];
+        ctx.beginPath();
+        ctx.moveTo(padX + a.x * cw, padY + a.y * ch);
+        ctx.lineTo(padX + b.x * cw, padY + b.y * ch);
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(i / anim.trail.length) * 0.45})`;
+        ctx.lineWidth = (i / anim.trail.length) * 4;
+        ctx.stroke();
+      }
+    }
+
+    // Bola com sombra e brilho neon
+    const bx = padX + anim.ballPos.x * cw;
+    const by = padY + anim.ballPos.y * ch;
+
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 7, 6, 2.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+    ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(bx, by, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#fef08a";
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#111827";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Banner animado de GOOOL!
+    if (anim.goalBannerTimer > 0) {
+      const alpha = Math.min(1, anim.goalBannerTimer * 1.4);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      const bw = 280;
+      const bh = 46;
+      roundRectPath(ctx, W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, 12);
+      ctx.fillStyle = "rgba(5, 22, 12, 0.9)";
+      ctx.fill();
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "700 20px 'Chakra Petch', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(anim.goalBannerText, W / 2, H / 2 + 1);
+      ctx.restore();
+    }
+  }
+
+  function loop(ts) {
+    if (!anim.matchRef) {
+      anim.rafId = null;
+      return;
+    }
+    const dt = anim.lastFrameTs ? Math.min(0.06, (ts - anim.lastFrameTs) / 1000) : 0.016;
+    anim.lastFrameTs = ts;
+
+    stepAnimation(dt);
+    const canvas = typeof document !== "undefined" ? document.getElementById("futsal-court") : null;
+    if (canvas) {
+      renderLiveFrame(canvas, anim.matchRef);
+    }
+
+    if (anim.isPlaying && !anim.matchRef.finished && !anim.matchRef.halftimePaused) {
+      anim.rafId = requestAnimationFrame(loop);
+    } else if (anim.goalBannerTimer > 0) {
+      anim.rafId = requestAnimationFrame(loop);
+    } else {
+      anim.rafId = null;
+    }
+  }
+
+  function syncLiveAnimation(match, isPlaying, speed) {
+    if (anim.matchRef !== match) {
+      anim.matchRef = match;
+      anim.t = 0;
+      anim.lastActionTick = -1;
+      anim.goalBannerTimer = 0;
+      anim.homeCoords = [];
+      anim.awayCoords = [];
+      anim.trail = [];
+      anim.ballPos = { x: 0.5, y: 0.5 };
+      anim.passProgress = 1;
+      anim.carrierSide = "home";
+      anim.carrierIdx = 1;
+    }
+    anim.isPlaying = Boolean(isPlaying);
+    anim.speed = speed || 1;
+    anim.lastFrameTs = 0;
+
+    const canvas = typeof document !== "undefined" ? document.getElementById("futsal-court") : null;
+    if (canvas && match) {
+      renderLiveFrame(canvas, match);
+    }
+
+    if (typeof requestAnimationFrame !== "undefined" && match && (anim.isPlaying || anim.goalBannerTimer > 0)) {
+      if (!anim.rafId) anim.rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  function drawCourt(canvas, match) {
+    anim.matchRef = match;
+    renderLiveFrame(canvas, match);
+  }
+
+  function drawTacticalPreview(canvas, team) {
+    if (!canvas || !team) return;
+    const W = 520;
+    const H = 260;
+    const ctx = setupHiDPI(canvas, W, H);
+    const { padX, padY, cw, ch } = drawArenaBase(ctx, W, H);
+
+    const formKey = team.formation || "3-1";
+    const form = FORMATIONS[formKey] || FORMATIONS["3-1"];
+    const links = TACTICAL_LINKS[formKey] || TACTICAL_LINKS["3-1"];
+    const starters = window.FM.Engine.getOnCourtPlayers(team);
+    const calcOvr = window.FM.Data ? window.FM.Data.calcOverall : null;
+
+    // Coordenadas dos 5 titulares
+    const coords = starters.map((_, idx) => {
+      const pos = form[idx] || form[4];
+      const x = Math.min(W - padX - 36, padX + pos.x * 1.25 * cw);
+      const y = padY + pos.y * ch;
+      return { x, y };
+    });
+
+    // Indicador sutil de direção de ataque
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.font = "700 9.5px 'Chakra Petch', sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("ATAQUE ➔", W - padX - 10, padY + 14);
+    ctx.restore();
+
+    // Linhas táticas tracejadas conectando o quarteto
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
+    ctx.lineWidth = 1.6;
+    links.forEach(([a, b]) => {
+      if (coords[a] && coords[b]) {
+        ctx.beginPath();
+        ctx.moveTo(coords[a].x, coords[a].y);
+        ctx.lineTo(coords[b].x, coords[b].y);
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+
+    // Desenha os 5 titulares com OVR efetivo (penalizado se fora de posição) e nome em pill escura
+    const slots =
+      window.FM.Data && window.FM.Data.getFormationSlots
+        ? window.FM.Data.getFormationSlots(formKey)
+        : ["GK", "FIXO", "ALA", "ALA", "PIVO"];
+
+    starters.forEach((p, idx) => {
+      const c = coords[idx];
+      const slotPos = slots[idx] || "ALA";
+      const fit =
+        window.FM.Data && window.FM.Data.getPositionPenalty
+          ? window.FM.Data.getPositionPenalty(p.pos, slotPos)
+          : { penalty: 0 };
+      const effOvr =
+        window.FM.Data && window.FM.Data.calcEffectiveOverall
+          ? window.FM.Data.calcEffectiveOverall(p, slotPos)
+          : calcOvr
+          ? calcOvr(p)
+          : undefined;
+      const shortName = p.name.split(" ")[0].slice(0, 10);
+      drawPlayerToken(ctx, c.x, c.y, {
+        color: team.color,
+        label: slotPos === "GK" ? "GK" : slotPos.slice(0, 2),
+        name: shortName,
+        ovr: effOvr,
+        outOfPos: fit.penalty > 0,
+        radius: 15
+      });
+    });
+  }
+
+  window.FM.Court = {
+    drawCourt,
+    syncLiveAnimation,
+    drawTacticalPreview
+  };
+})();

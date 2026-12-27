@@ -1,0 +1,3912 @@
+{
+  "leagueName": "LNF 2026 (Liga Nacional de Futsal)",
+  "season": 2026,
+  "teams": [
+    {
+      "id": "acbf",
+      "name": "ACBF",
+      "short": "ACB",
+      "city": "Carlos Barbosa - RS",
+      "coach": "Peri Fuentes",
+      "color": "#f97316",
+      "logo": "assets/logos/acbf.png",
+      "budget": 950000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "acbf_p1",
+        "acbf_p5",
+        "acbf_p8",
+        "acbf_p9",
+        "acbf_p15"
+      ],
+      "players": [
+        {
+          "id": "acbf_p1",
+          "name": "Ângelo Mariga",
+          "age": 31,
+          "pos": "GK",
+          "attrs": {
+            "fin": 50,
+            "pas": 70,
+            "mar": 60,
+            "dri": 50,
+            "fis": 84,
+            "gk": 96
+          }
+        },
+        {
+          "id": "acbf_p2",
+          "name": "Pedro Bianchini",
+          "age": 30,
+          "pos": "GK",
+          "attrs": {
+            "fin": 52,
+            "pas": 72,
+            "mar": 62,
+            "dri": 52,
+            "fis": 86,
+            "gk": 97
+          }
+        },
+        {
+          "id": "acbf_p3",
+          "name": "Vitor Hugo",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 47,
+            "pas": 67,
+            "mar": 57,
+            "dri": 47,
+            "fis": 81,
+            "gk": 93
+          }
+        },
+        {
+          "id": "acbf_p4",
+          "name": "Henrique",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 44,
+            "pas": 64,
+            "mar": 54,
+            "dri": 44,
+            "fis": 78,
+            "gk": 90
+          }
+        },
+        {
+          "id": "acbf_p5",
+          "name": "Luís Dizotti",
+          "age": 28,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 89,
+            "pas": 95,
+            "mar": 97,
+            "dri": 87,
+            "fis": 89,
+            "gk": 20
+          }
+        },
+        {
+          "id": "acbf_p6",
+          "name": "Felipe Ritter",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 86,
+            "pas": 92,
+            "mar": 97,
+            "dri": 84,
+            "fis": 86,
+            "gk": 21
+          }
+        },
+        {
+          "id": "acbf_p7",
+          "name": "Scheffer",
+          "age": 24,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 85,
+            "pas": 91,
+            "mar": 96,
+            "dri": 83,
+            "fis": 85,
+            "gk": 22
+          }
+        },
+        {
+          "id": "acbf_p8",
+          "name": "William Bolt",
+          "age": 32,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 90,
+            "pas": 93,
+            "mar": 88,
+            "dri": 94,
+            "fis": 85,
+            "gk": 23
+          }
+        },
+        {
+          "id": "acbf_p9",
+          "name": "Bernardo Marcolla",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 93,
+            "pas": 96,
+            "mar": 91,
+            "dri": 97,
+            "fis": 88,
+            "gk": 24
+          }
+        },
+        {
+          "id": "acbf_p10",
+          "name": "Fogaça",
+          "age": 29,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 25
+          }
+        },
+        {
+          "id": "acbf_p11",
+          "name": "JK",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 16
+          }
+        },
+        {
+          "id": "acbf_p12",
+          "name": "Vitinho",
+          "age": 19,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 17
+          }
+        },
+        {
+          "id": "acbf_p13",
+          "name": "Kayke",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 18
+          }
+        },
+        {
+          "id": "acbf_p14",
+          "name": "Taynan",
+          "age": 33,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 19
+          }
+        },
+        {
+          "id": "acbf_p15",
+          "name": "Vilela",
+          "age": 33,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 96,
+            "pas": 88,
+            "mar": 81,
+            "dri": 91,
+            "fis": 86,
+            "gk": 20
+          }
+        },
+        {
+          "id": "acbf_p16",
+          "name": "Juninho Silva",
+          "age": 28,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 97,
+            "pas": 89,
+            "mar": 82,
+            "dri": 92,
+            "fis": 87,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "atlantico",
+      "name": "Atlântico Erechim",
+      "short": "ATL",
+      "city": "Erechim - RS",
+      "coach": "Paulinho Sananduva",
+      "color": "#16a34a",
+      "logo": "assets/logos/atlantico.png",
+      "budget": 950000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "atlantico_p1",
+        "atlantico_p3",
+        "atlantico_p5",
+        "atlantico_p7",
+        "atlantico_p16"
+      ],
+      "players": [
+        {
+          "id": "atlantico_p1",
+          "name": "Ryan",
+          "age": 25,
+          "pos": "GK",
+          "attrs": {
+            "fin": 50,
+            "pas": 70,
+            "mar": 60,
+            "dri": 50,
+            "fis": 84,
+            "gk": 96
+          }
+        },
+        {
+          "id": "atlantico_p2",
+          "name": "Rodrigo",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 53,
+            "pas": 73,
+            "mar": 63,
+            "dri": 53,
+            "fis": 87,
+            "gk": 97
+          }
+        },
+        {
+          "id": "atlantico_p3",
+          "name": "Erick",
+          "age": 24,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 87,
+            "pas": 93,
+            "mar": 97,
+            "dri": 85,
+            "fis": 87,
+            "gk": 18
+          }
+        },
+        {
+          "id": "atlantico_p4",
+          "name": "Batalha",
+          "age": 37,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 19
+          }
+        },
+        {
+          "id": "atlantico_p5",
+          "name": "Vlade",
+          "age": 29,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 94,
+            "mar": 97,
+            "dri": 86,
+            "fis": 88,
+            "gk": 20
+          }
+        },
+        {
+          "id": "atlantico_p6",
+          "name": "PH",
+          "age": 22,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 21
+          }
+        },
+        {
+          "id": "atlantico_p7",
+          "name": "Serginho",
+          "age": 31,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 22
+          }
+        },
+        {
+          "id": "atlantico_p8",
+          "name": "PL",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 23
+          }
+        },
+        {
+          "id": "atlantico_p9",
+          "name": "João Vitor",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 93,
+            "pas": 96,
+            "mar": 91,
+            "dri": 97,
+            "fis": 88,
+            "gk": 24
+          }
+        },
+        {
+          "id": "atlantico_p10",
+          "name": "Huguinho",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 25
+          }
+        },
+        {
+          "id": "atlantico_p11",
+          "name": "Léo Oliveira",
+          "age": 24,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 16
+          }
+        },
+        {
+          "id": "atlantico_p12",
+          "name": "Ruanzin",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 17
+          }
+        },
+        {
+          "id": "atlantico_p13",
+          "name": "Pedro Paraguai",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 90,
+            "pas": 93,
+            "mar": 88,
+            "dri": 94,
+            "fis": 85,
+            "gk": 18
+          }
+        },
+        {
+          "id": "atlantico_p14",
+          "name": "Allanzinho",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 19
+          }
+        },
+        {
+          "id": "atlantico_p15",
+          "name": "Roni",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 96,
+            "pas": 88,
+            "mar": 81,
+            "dri": 91,
+            "fis": 86,
+            "gk": 20
+          }
+        },
+        {
+          "id": "atlantico_p16",
+          "name": "Mariano",
+          "age": 29,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 97,
+            "pas": 90,
+            "mar": 83,
+            "dri": 93,
+            "fis": 88,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "joinville",
+      "name": "Joinville JEC",
+      "short": "JEC",
+      "city": "Joinville - SC",
+      "coach": "Davi Mendonça",
+      "color": "#dc2626",
+      "logo": "assets/logos/joinville.png",
+      "budget": 950000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "joinville_p1",
+        "joinville_p5",
+        "joinville_p9",
+        "joinville_p10",
+        "joinville_p15"
+      ],
+      "players": [
+        {
+          "id": "joinville_p1",
+          "name": "Matheus",
+          "age": 28,
+          "pos": "GK",
+          "attrs": {
+            "fin": 53,
+            "pas": 73,
+            "mar": 63,
+            "dri": 53,
+            "fis": 87,
+            "gk": 97
+          }
+        },
+        {
+          "id": "joinville_p2",
+          "name": "Henrique Giusti",
+          "age": 18,
+          "pos": "GK",
+          "attrs": {
+            "fin": 53,
+            "pas": 73,
+            "mar": 63,
+            "dri": 53,
+            "fis": 87,
+            "gk": 97
+          }
+        },
+        {
+          "id": "joinville_p3",
+          "name": "Kleyton Santos",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 49,
+            "pas": 69,
+            "mar": 59,
+            "dri": 49,
+            "fis": 83,
+            "gk": 95
+          }
+        },
+        {
+          "id": "joinville_p4",
+          "name": "Vinicius Ferreira",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 45,
+            "pas": 65,
+            "mar": 55,
+            "dri": 45,
+            "fis": 79,
+            "gk": 91
+          }
+        },
+        {
+          "id": "joinville_p5",
+          "name": "Henrique Viana",
+          "age": 40,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 91,
+            "pas": 97,
+            "mar": 97,
+            "dri": 89,
+            "fis": 91,
+            "gk": 20
+          }
+        },
+        {
+          "id": "joinville_p6",
+          "name": "Guilherme Pinheiro",
+          "age": 22,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 87,
+            "pas": 93,
+            "mar": 97,
+            "dri": 85,
+            "fis": 87,
+            "gk": 21
+          }
+        },
+        {
+          "id": "joinville_p7",
+          "name": "Fernando Drasler",
+          "age": 38,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 86,
+            "pas": 92,
+            "mar": 97,
+            "dri": 84,
+            "fis": 86,
+            "gk": 22
+          }
+        },
+        {
+          "id": "joinville_p8",
+          "name": "Fernando",
+          "age": 16,
+          "pos": "GK",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 23
+          }
+        },
+        {
+          "id": "joinville_p9",
+          "name": "Rafael Henmi",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 96,
+            "pas": 97,
+            "mar": 94,
+            "dri": 97,
+            "fis": 91,
+            "gk": 24
+          }
+        },
+        {
+          "id": "joinville_p10",
+          "name": "Dieguinho",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 25
+          }
+        },
+        {
+          "id": "joinville_p11",
+          "name": "Pedro Rei",
+          "age": 33,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 16
+          }
+        },
+        {
+          "id": "joinville_p12",
+          "name": "Xuxa",
+          "age": 40,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 95,
+            "pas": 97,
+            "mar": 93,
+            "dri": 97,
+            "fis": 90,
+            "gk": 17
+          }
+        },
+        {
+          "id": "joinville_p13",
+          "name": "Luizinho",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 18
+          }
+        },
+        {
+          "id": "joinville_p14",
+          "name": "Guilherme",
+          "age": 22,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 19
+          }
+        },
+        {
+          "id": "joinville_p15",
+          "name": "Jacaré",
+          "age": 27,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 95,
+            "pas": 87,
+            "mar": 80,
+            "dri": 90,
+            "fis": 85,
+            "gk": 20
+          }
+        },
+        {
+          "id": "joinville_p16",
+          "name": "Kleyton",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 97,
+            "pas": 90,
+            "mar": 83,
+            "dri": 93,
+            "fis": 88,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "jaragua",
+      "name": "Jaraguá Futsal",
+      "short": "JAR",
+      "city": "Jaraguá do Sul - SC",
+      "coach": "Xande Melo",
+      "color": "#eab308",
+      "logo": "assets/logos/jaragua.png",
+      "budget": 950000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "jaragua_p1",
+        "jaragua_p4",
+        "jaragua_p6",
+        "jaragua_p7",
+        "jaragua_p15"
+      ],
+      "players": [
+        {
+          "id": "jaragua_p1",
+          "name": "Nicolas",
+          "age": 24,
+          "pos": "GK",
+          "attrs": {
+            "fin": 53,
+            "pas": 73,
+            "mar": 63,
+            "dri": 53,
+            "fis": 87,
+            "gk": 97
+          }
+        },
+        {
+          "id": "jaragua_p2",
+          "name": "Guilherme Valenga",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 53,
+            "pas": 73,
+            "mar": 63,
+            "dri": 53,
+            "fis": 87,
+            "gk": 97
+          }
+        },
+        {
+          "id": "jaragua_p3",
+          "name": "Gustavo Gamba",
+          "age": 18,
+          "pos": "GK",
+          "attrs": {
+            "fin": 48,
+            "pas": 68,
+            "mar": 58,
+            "dri": 48,
+            "fis": 82,
+            "gk": 94
+          }
+        },
+        {
+          "id": "jaragua_p4",
+          "name": "Leco",
+          "age": 42,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 87,
+            "pas": 93,
+            "mar": 97,
+            "dri": 85,
+            "fis": 87,
+            "gk": 19
+          }
+        },
+        {
+          "id": "jaragua_p5",
+          "name": "Nenen Ribeiro",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 90,
+            "pas": 96,
+            "mar": 97,
+            "dri": 88,
+            "fis": 90,
+            "gk": 20
+          }
+        },
+        {
+          "id": "jaragua_p6",
+          "name": "Caetano",
+          "age": 19,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 87,
+            "pas": 93,
+            "mar": 97,
+            "dri": 85,
+            "fis": 87,
+            "gk": 21
+          }
+        },
+        {
+          "id": "jaragua_p7",
+          "name": "Bruninho",
+          "age": 28,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 94,
+            "pas": 97,
+            "mar": 92,
+            "dri": 97,
+            "fis": 89,
+            "gk": 22
+          }
+        },
+        {
+          "id": "jaragua_p8",
+          "name": "Pedrinho",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 23
+          }
+        },
+        {
+          "id": "jaragua_p9",
+          "name": "Marcênio",
+          "age": 39,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 96,
+            "pas": 97,
+            "mar": 94,
+            "dri": 97,
+            "fis": 91,
+            "gk": 24
+          }
+        },
+        {
+          "id": "jaragua_p10",
+          "name": "Tatinho",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 95,
+            "mar": 90,
+            "dri": 96,
+            "fis": 87,
+            "gk": 25
+          }
+        },
+        {
+          "id": "jaragua_p11",
+          "name": "Gui Uesler",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 16
+          }
+        },
+        {
+          "id": "jaragua_p12",
+          "name": "Bruno Rafael",
+          "age": 39,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 93,
+            "pas": 96,
+            "mar": 91,
+            "dri": 97,
+            "fis": 88,
+            "gk": 17
+          }
+        },
+        {
+          "id": "jaragua_p13",
+          "name": "William",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 90,
+            "pas": 93,
+            "mar": 88,
+            "dri": 94,
+            "fis": 85,
+            "gk": 18
+          }
+        },
+        {
+          "id": "jaragua_p14",
+          "name": "Matheus",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 19
+          }
+        },
+        {
+          "id": "jaragua_p15",
+          "name": "Eka",
+          "age": 44,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 96,
+            "pas": 88,
+            "mar": 81,
+            "dri": 91,
+            "fis": 86,
+            "gk": 20
+          }
+        },
+        {
+          "id": "jaragua_p16",
+          "name": "João Roberto",
+          "age": 17,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 97,
+            "pas": 90,
+            "mar": 83,
+            "dri": 93,
+            "fis": 88,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "magnus",
+      "name": "Magnus Sorocaba",
+      "short": "MAG",
+      "city": "Sorocaba - SP",
+      "coach": "Ricardinho",
+      "color": "#f59e0b",
+      "logo": "assets/logos/magnus.png",
+      "budget": 950000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "magnus_p1",
+        "magnus_p4",
+        "magnus_p5",
+        "magnus_p7",
+        "magnus_p14"
+      ],
+      "players": [
+        {
+          "id": "magnus_p1",
+          "name": "Leandro",
+          "age": 24,
+          "pos": "GK",
+          "attrs": {
+            "fin": 51,
+            "pas": 71,
+            "mar": 61,
+            "dri": 51,
+            "fis": 85,
+            "gk": 97
+          }
+        },
+        {
+          "id": "magnus_p2",
+          "name": "André Deko",
+          "age": 34,
+          "pos": "GK",
+          "attrs": {
+            "fin": 55,
+            "pas": 75,
+            "mar": 65,
+            "dri": 55,
+            "fis": 89,
+            "gk": 97
+          }
+        },
+        {
+          "id": "magnus_p3",
+          "name": "Pedro Rueckl",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 48,
+            "pas": 68,
+            "mar": 58,
+            "dri": 48,
+            "fis": 82,
+            "gk": 94
+          }
+        },
+        {
+          "id": "magnus_p4",
+          "name": "Lucas Gomes",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 89,
+            "pas": 95,
+            "mar": 97,
+            "dri": 87,
+            "fis": 89,
+            "gk": 19
+          }
+        },
+        {
+          "id": "magnus_p5",
+          "name": "Kaio Marinho",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 90,
+            "pas": 96,
+            "mar": 97,
+            "dri": 88,
+            "fis": 90,
+            "gk": 20
+          }
+        },
+        {
+          "id": "magnus_p6",
+          "name": "Vagner Mânica",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 89,
+            "pas": 95,
+            "mar": 97,
+            "dri": 87,
+            "fis": 89,
+            "gk": 21
+          }
+        },
+        {
+          "id": "magnus_p7",
+          "name": "Leandro Lino",
+          "age": 31,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 94,
+            "pas": 97,
+            "mar": 92,
+            "dri": 97,
+            "fis": 89,
+            "gk": 22
+          }
+        },
+        {
+          "id": "magnus_p8",
+          "name": "Dieguinho",
+          "age": 33,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 90,
+            "pas": 93,
+            "mar": 88,
+            "dri": 94,
+            "fis": 85,
+            "gk": 23
+          }
+        },
+        {
+          "id": "magnus_p9",
+          "name": "Carlinhos",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 95,
+            "pas": 97,
+            "mar": 93,
+            "dri": 97,
+            "fis": 90,
+            "gk": 24
+          }
+        },
+        {
+          "id": "magnus_p10",
+          "name": "Pepita",
+          "age": 38,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 93,
+            "pas": 96,
+            "mar": 91,
+            "dri": 97,
+            "fis": 88,
+            "gk": 25
+          }
+        },
+        {
+          "id": "magnus_p11",
+          "name": "Mendonça",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 16
+          }
+        },
+        {
+          "id": "magnus_p12",
+          "name": "Joãozinho",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 94,
+            "pas": 97,
+            "mar": 92,
+            "dri": 97,
+            "fis": 89,
+            "gk": 17
+          }
+        },
+        {
+          "id": "magnus_p13",
+          "name": "Vagner",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 91,
+            "pas": 94,
+            "mar": 89,
+            "dri": 95,
+            "fis": 86,
+            "gk": 18
+          }
+        },
+        {
+          "id": "magnus_p14",
+          "name": "Andrey",
+          "age": 21,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 96,
+            "pas": 88,
+            "mar": 81,
+            "dri": 91,
+            "fis": 86,
+            "gk": 19
+          }
+        },
+        {
+          "id": "magnus_p15",
+          "name": "Bruno Andrade",
+          "age": 24,
+          "pos": "GK",
+          "attrs": {
+            "fin": 93,
+            "pas": 85,
+            "mar": 78,
+            "dri": 88,
+            "fis": 83,
+            "gk": 20
+          }
+        },
+        {
+          "id": "magnus_p16",
+          "name": "Kauê",
+          "age": 27,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 97,
+            "pas": 89,
+            "mar": 82,
+            "dri": 92,
+            "fis": 87,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "praia",
+      "name": "Praia Clube",
+      "short": "PRA",
+      "city": "Uberlândia - MG",
+      "coach": "Wesley Szabo (Alemão)",
+      "color": "#ca8a04",
+      "logo": "assets/logos/praia.png",
+      "budget": 720000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "praia_p1",
+        "praia_p4",
+        "praia_p8",
+        "praia_p9",
+        "praia_p14"
+      ],
+      "players": [
+        {
+          "id": "praia_p1",
+          "name": "Gian Wolverine",
+          "age": 41,
+          "pos": "GK",
+          "attrs": {
+            "fin": 47,
+            "pas": 67,
+            "mar": 57,
+            "dri": 47,
+            "fis": 81,
+            "gk": 93
+          }
+        },
+        {
+          "id": "praia_p2",
+          "name": "Miguel",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 48,
+            "pas": 68,
+            "mar": 58,
+            "dri": 48,
+            "fis": 82,
+            "gk": 94
+          }
+        },
+        {
+          "id": "praia_p3",
+          "name": "Pedro Lucas",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 44,
+            "pas": 64,
+            "mar": 54,
+            "dri": 44,
+            "fis": 78,
+            "gk": 90
+          }
+        },
+        {
+          "id": "praia_p4",
+          "name": "Cabreúva",
+          "age": 42,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 19
+          }
+        },
+        {
+          "id": "praia_p5",
+          "name": "Andrezinho",
+          "age": 28,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 20
+          }
+        },
+        {
+          "id": "praia_p6",
+          "name": "Rafinha",
+          "age": 34,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 82,
+            "pas": 88,
+            "mar": 93,
+            "dri": 80,
+            "fis": 82,
+            "gk": 21
+          }
+        },
+        {
+          "id": "praia_p7",
+          "name": "Claudinho",
+          "age": 32,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 22
+          }
+        },
+        {
+          "id": "praia_p8",
+          "name": "Bruno Iacovino",
+          "age": 29,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 87,
+            "mar": 82,
+            "dri": 88,
+            "fis": 79,
+            "gk": 23
+          }
+        },
+        {
+          "id": "praia_p9",
+          "name": "Gui Santos",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 24
+          }
+        },
+        {
+          "id": "praia_p10",
+          "name": "Luquinhas",
+          "age": 32,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 25
+          }
+        },
+        {
+          "id": "praia_p11",
+          "name": "Murilo",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 16
+          }
+        },
+        {
+          "id": "praia_p12",
+          "name": "Renan Bazzo",
+          "age": 29,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 17
+          }
+        },
+        {
+          "id": "praia_p13",
+          "name": "Rudi",
+          "age": 31,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 18
+          }
+        },
+        {
+          "id": "praia_p14",
+          "name": "Gui Farinho",
+          "age": 24,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 91,
+            "pas": 83,
+            "mar": 76,
+            "dri": 86,
+            "fis": 81,
+            "gk": 19
+          }
+        },
+        {
+          "id": "praia_p15",
+          "name": "Pesk",
+          "age": 38,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 89,
+            "pas": 81,
+            "mar": 74,
+            "dri": 84,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "praia_p16",
+          "name": "Thiago Gouvêa",
+          "age": 37,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 92,
+            "pas": 84,
+            "mar": 77,
+            "dri": 87,
+            "fis": 82,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "pato",
+      "name": "Pato Futsal",
+      "short": "PAT",
+      "city": "Pato Branco - PR",
+      "coach": "Luciano Bonfim",
+      "color": "#1d4ed8",
+      "logo": "assets/logos/pato.png",
+      "budget": 720000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "pato_p1",
+        "pato_p4",
+        "pato_p7",
+        "pato_p8",
+        "pato_p15"
+      ],
+      "players": [
+        {
+          "id": "pato_p1",
+          "name": "Djony",
+          "age": 41,
+          "pos": "GK",
+          "attrs": {
+            "fin": 47,
+            "pas": 67,
+            "mar": 57,
+            "dri": 47,
+            "fis": 81,
+            "gk": 93
+          }
+        },
+        {
+          "id": "pato_p2",
+          "name": "Renato",
+          "age": 26,
+          "pos": "GK",
+          "attrs": {
+            "fin": 49,
+            "pas": 69,
+            "mar": 59,
+            "dri": 49,
+            "fis": 83,
+            "gk": 95
+          }
+        },
+        {
+          "id": "pato_p3",
+          "name": "Alysson",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 44,
+            "pas": 64,
+            "mar": 54,
+            "dri": 44,
+            "fis": 78,
+            "gk": 90
+          }
+        },
+        {
+          "id": "pato_p4",
+          "name": "Biel",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 80,
+            "pas": 86,
+            "mar": 91,
+            "dri": 78,
+            "fis": 80,
+            "gk": 19
+          }
+        },
+        {
+          "id": "pato_p5",
+          "name": "Gleidson",
+          "age": 29,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 20
+          }
+        },
+        {
+          "id": "pato_p6",
+          "name": "Max",
+          "age": 33,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 21
+          }
+        },
+        {
+          "id": "pato_p7",
+          "name": "Zé Marques",
+          "age": 30,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 84,
+            "mar": 89,
+            "dri": 76,
+            "fis": 78,
+            "gk": 22
+          }
+        },
+        {
+          "id": "pato_p8",
+          "name": "Neto",
+          "age": 39,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 23
+          }
+        },
+        {
+          "id": "pato_p9",
+          "name": "Dudu",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 24
+          }
+        },
+        {
+          "id": "pato_p10",
+          "name": "Léo Catolé",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 25
+          }
+        },
+        {
+          "id": "pato_p11",
+          "name": "Guilherme",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 87,
+            "mar": 82,
+            "dri": 88,
+            "fis": 79,
+            "gk": 16
+          }
+        },
+        {
+          "id": "pato_p12",
+          "name": "Mendes",
+          "age": 41,
+          "pos": "GK",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 17
+          }
+        },
+        {
+          "id": "pato_p13",
+          "name": "Duduzinho",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 18
+          }
+        },
+        {
+          "id": "pato_p14",
+          "name": "Maicon",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 19
+          }
+        },
+        {
+          "id": "pato_p15",
+          "name": "Calvanese",
+          "age": 25,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 89,
+            "pas": 81,
+            "mar": 74,
+            "dri": 84,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "pato_p16",
+          "name": "Gui Reis",
+          "age": 33,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 94,
+            "pas": 86,
+            "mar": 79,
+            "dri": 89,
+            "fis": 84,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "cascavel",
+      "name": "Cascavel Futsal",
+      "short": "CAS",
+      "city": "Cascavel - PR",
+      "coach": "Deividy Hadson",
+      "color": "#2563eb",
+      "logo": "assets/logos/cascavel.png",
+      "budget": 720000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "cascavel_p1",
+        "cascavel_p4",
+        "cascavel_p7",
+        "cascavel_p8",
+        "cascavel_p15"
+      ],
+      "players": [
+        {
+          "id": "cascavel_p1",
+          "name": "Gustavinho",
+          "age": 33,
+          "pos": "GK",
+          "attrs": {
+            "fin": 45,
+            "pas": 65,
+            "mar": 55,
+            "dri": 45,
+            "fis": 79,
+            "gk": 91
+          }
+        },
+        {
+          "id": "cascavel_p2",
+          "name": "Nicolas",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 49,
+            "pas": 69,
+            "mar": 59,
+            "dri": 49,
+            "fis": 83,
+            "gk": 95
+          }
+        },
+        {
+          "id": "cascavel_p3",
+          "name": "Ayran",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 45,
+            "pas": 65,
+            "mar": 55,
+            "dri": 45,
+            "fis": 79,
+            "gk": 91
+          }
+        },
+        {
+          "id": "cascavel_p4",
+          "name": "Carlão",
+          "age": 37,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 82,
+            "pas": 88,
+            "mar": 93,
+            "dri": 80,
+            "fis": 82,
+            "gk": 19
+          }
+        },
+        {
+          "id": "cascavel_p5",
+          "name": "Bob",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 20
+          }
+        },
+        {
+          "id": "cascavel_p6",
+          "name": "Pedro Beraldo",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 21
+          }
+        },
+        {
+          "id": "cascavel_p7",
+          "name": "Geovani",
+          "age": 33,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 84,
+            "mar": 89,
+            "dri": 76,
+            "fis": 78,
+            "gk": 22
+          }
+        },
+        {
+          "id": "cascavel_p8",
+          "name": "Kaio Dantas",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 23
+          }
+        },
+        {
+          "id": "cascavel_p9",
+          "name": "Zequinha",
+          "age": 38,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 89,
+            "pas": 92,
+            "mar": 87,
+            "dri": 93,
+            "fis": 84,
+            "gk": 24
+          }
+        },
+        {
+          "id": "cascavel_p10",
+          "name": "Alejo Gayraud",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 87,
+            "pas": 90,
+            "mar": 85,
+            "dri": 91,
+            "fis": 82,
+            "gk": 25
+          }
+        },
+        {
+          "id": "cascavel_p11",
+          "name": "Leozinho",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 87,
+            "mar": 82,
+            "dri": 88,
+            "fis": 79,
+            "gk": 16
+          }
+        },
+        {
+          "id": "cascavel_p12",
+          "name": "Russo",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 17
+          }
+        },
+        {
+          "id": "cascavel_p13",
+          "name": "Samuel",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 18
+          }
+        },
+        {
+          "id": "cascavel_p14",
+          "name": "Jonas",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 19
+          }
+        },
+        {
+          "id": "cascavel_p15",
+          "name": "Israel",
+          "age": 27,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 89,
+            "pas": 81,
+            "mar": 74,
+            "dri": 84,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "cascavel_p16",
+          "name": "Kaio Nunes",
+          "age": 23,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 93,
+            "pas": 85,
+            "mar": 78,
+            "dri": 88,
+            "fis": 83,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "corinthians",
+      "name": "Corinthians",
+      "short": "COR",
+      "city": "São Paulo - SP",
+      "coach": "Fernando Malafaia",
+      "color": "#475569",
+      "logo": "assets/logos/corinthians.png",
+      "budget": 720000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "corinthians_p1",
+        "corinthians_p4",
+        "corinthians_p6",
+        "corinthians_p7",
+        "corinthians_p14"
+      ],
+      "players": [
+        {
+          "id": "corinthians_p1",
+          "name": "Lucas Oliveira",
+          "age": 36,
+          "pos": "GK",
+          "attrs": {
+            "fin": 47,
+            "pas": 67,
+            "mar": 57,
+            "dri": 47,
+            "fis": 81,
+            "gk": 93
+          }
+        },
+        {
+          "id": "corinthians_p2",
+          "name": "Kelvin Siqueira",
+          "age": 28,
+          "pos": "GK",
+          "attrs": {
+            "fin": 48,
+            "pas": 68,
+            "mar": 58,
+            "dri": 48,
+            "fis": 82,
+            "gk": 94
+          }
+        },
+        {
+          "id": "corinthians_p3",
+          "name": "João Vitor Koji",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 44,
+            "pas": 64,
+            "mar": 54,
+            "dri": 44,
+            "fis": 78,
+            "gk": 90
+          }
+        },
+        {
+          "id": "corinthians_p4",
+          "name": "Lucas Martins",
+          "age": 25,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 19
+          }
+        },
+        {
+          "id": "corinthians_p5",
+          "name": "Caio Barros",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 20
+          }
+        },
+        {
+          "id": "corinthians_p6",
+          "name": "João Vitor Da Bonja",
+          "age": 26,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 21
+          }
+        },
+        {
+          "id": "corinthians_p7",
+          "name": "Maicon",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 22
+          }
+        },
+        {
+          "id": "corinthians_p8",
+          "name": "Kevin William",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 87,
+            "mar": 82,
+            "dri": 88,
+            "fis": 79,
+            "gk": 23
+          }
+        },
+        {
+          "id": "corinthians_p9",
+          "name": "Vandinho",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 24
+          }
+        },
+        {
+          "id": "corinthians_p10",
+          "name": "Renatinho",
+          "age": 38,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 86,
+            "pas": 89,
+            "mar": 84,
+            "dri": 90,
+            "fis": 81,
+            "gk": 25
+          }
+        },
+        {
+          "id": "corinthians_p11",
+          "name": "Fellype Bancatelli",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 82,
+            "pas": 85,
+            "mar": 80,
+            "dri": 86,
+            "fis": 77,
+            "gk": 16
+          }
+        },
+        {
+          "id": "corinthians_p12",
+          "name": "Igor Bredof",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 87,
+            "pas": 90,
+            "mar": 85,
+            "dri": 91,
+            "fis": 82,
+            "gk": 17
+          }
+        },
+        {
+          "id": "corinthians_p13",
+          "name": "Lucas Morales",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 18
+          }
+        },
+        {
+          "id": "corinthians_p14",
+          "name": "Fabinho",
+          "age": 38,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 92,
+            "pas": 84,
+            "mar": 77,
+            "dri": 87,
+            "fis": 82,
+            "gk": 19
+          }
+        },
+        {
+          "id": "corinthians_p15",
+          "name": "Rick",
+          "age": 33,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 87,
+            "pas": 79,
+            "mar": 72,
+            "dri": 82,
+            "fis": 77,
+            "gk": 20
+          }
+        },
+        {
+          "id": "corinthians_p16",
+          "name": "Nícolas Alves",
+          "age": 19,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 91,
+            "pas": 83,
+            "mar": 76,
+            "dri": 86,
+            "fis": 81,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "minas",
+      "name": "Minas Tênis Clube",
+      "short": "MIN",
+      "city": "Belo Horizonte - MG",
+      "coach": "Daniel Lobato",
+      "color": "#0284c7",
+      "logo": "assets/logos/minas.png",
+      "budget": 720000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "minas_p1",
+        "minas_p4",
+        "minas_p7",
+        "minas_p8",
+        "minas_p14"
+      ],
+      "players": [
+        {
+          "id": "minas_p1",
+          "name": "Anderson Gabriel",
+          "age": 28,
+          "pos": "GK",
+          "attrs": {
+            "fin": 45,
+            "pas": 65,
+            "mar": 55,
+            "dri": 45,
+            "fis": 79,
+            "gk": 91
+          }
+        },
+        {
+          "id": "minas_p2",
+          "name": "Luis Felipe Virtuoso",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 48,
+            "pas": 68,
+            "mar": 58,
+            "dri": 48,
+            "fis": 82,
+            "gk": 94
+          }
+        },
+        {
+          "id": "minas_p3",
+          "name": "Thalisson Góes",
+          "age": 23,
+          "pos": "GK",
+          "attrs": {
+            "fin": 44,
+            "pas": 64,
+            "mar": 54,
+            "dri": 44,
+            "fis": 78,
+            "gk": 90
+          }
+        },
+        {
+          "id": "minas_p4",
+          "name": "Felipe Potengi",
+          "age": 31,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 19
+          }
+        },
+        {
+          "id": "minas_p5",
+          "name": "Gabriel Farina",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 90,
+            "mar": 95,
+            "dri": 82,
+            "fis": 84,
+            "gk": 20
+          }
+        },
+        {
+          "id": "minas_p6",
+          "name": "Mineiro",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 81,
+            "pas": 87,
+            "mar": 92,
+            "dri": 79,
+            "fis": 81,
+            "gk": 21
+          }
+        },
+        {
+          "id": "minas_p7",
+          "name": "Alexandre Pintinho",
+          "age": 41,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 87,
+            "pas": 90,
+            "mar": 85,
+            "dri": 91,
+            "fis": 82,
+            "gk": 22
+          }
+        },
+        {
+          "id": "minas_p8",
+          "name": "Bryan Nicholas",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 23
+          }
+        },
+        {
+          "id": "minas_p9",
+          "name": "Marco Túlio Lopes",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 88,
+            "pas": 91,
+            "mar": 86,
+            "dri": 92,
+            "fis": 83,
+            "gk": 24
+          }
+        },
+        {
+          "id": "minas_p10",
+          "name": "Thainan Fernandes",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 25
+          }
+        },
+        {
+          "id": "minas_p11",
+          "name": "Willian Brandão",
+          "age": 32,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 16
+          }
+        },
+        {
+          "id": "minas_p12",
+          "name": "Gabriel Soares",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 87,
+            "pas": 90,
+            "mar": 85,
+            "dri": 91,
+            "fis": 82,
+            "gk": 17
+          }
+        },
+        {
+          "id": "minas_p13",
+          "name": "Pinho",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 18
+          }
+        },
+        {
+          "id": "minas_p14",
+          "name": "Igor da Costa",
+          "age": 26,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 90,
+            "pas": 82,
+            "mar": 75,
+            "dri": 85,
+            "fis": 80,
+            "gk": 19
+          }
+        },
+        {
+          "id": "minas_p15",
+          "name": "Lucas Sena",
+          "age": 21,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 88,
+            "pas": 80,
+            "mar": 73,
+            "dri": 83,
+            "fis": 78,
+            "gk": 20
+          }
+        },
+        {
+          "id": "minas_p16",
+          "name": "Pajé",
+          "age": 28,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 92,
+            "pas": 84,
+            "mar": 77,
+            "dri": 87,
+            "fis": 82,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "campo_mourao",
+      "name": "Campo Mourão",
+      "short": "CMO",
+      "city": "Campo Mourão - PR",
+      "coach": "Sérgio Lacerda",
+      "color": "#0d9488",
+      "logo": "assets/logos/campo_mourao.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "campo_mourao_p1",
+        "campo_mourao_p2",
+        "campo_mourao_p7",
+        "campo_mourao_p8",
+        "campo_mourao_p10"
+      ],
+      "players": [
+        {
+          "id": "campo_mourao_p1",
+          "name": "Françoar",
+          "age": 26,
+          "pos": "GK",
+          "attrs": {
+            "fin": 41,
+            "pas": 61,
+            "mar": 51,
+            "dri": 41,
+            "fis": 75,
+            "gk": 87
+          }
+        },
+        {
+          "id": "campo_mourao_p2",
+          "name": "Gui Lima",
+          "age": 26,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 17
+          }
+        },
+        {
+          "id": "campo_mourao_p3",
+          "name": "Caio Barros",
+          "age": 25,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 75,
+            "pas": 81,
+            "mar": 86,
+            "dri": 73,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "campo_mourao_p4",
+          "name": "Kauê Araújo",
+          "age": 31,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 73,
+            "pas": 79,
+            "mar": 84,
+            "dri": 71,
+            "fis": 73,
+            "gk": 19
+          }
+        },
+        {
+          "id": "campo_mourao_p5",
+          "name": "Léo Oliveira",
+          "age": 25,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 78,
+            "pas": 84,
+            "mar": 89,
+            "dri": 76,
+            "fis": 78,
+            "gk": 20
+          }
+        },
+        {
+          "id": "campo_mourao_p6",
+          "name": "Lucas Selbach",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 84,
+            "pas": 87,
+            "mar": 82,
+            "dri": 88,
+            "fis": 79,
+            "gk": 21
+          }
+        },
+        {
+          "id": "campo_mourao_p7",
+          "name": "Danilo Baron",
+          "age": 41,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 84,
+            "mar": 79,
+            "dri": 85,
+            "fis": 76,
+            "gk": 22
+          }
+        },
+        {
+          "id": "campo_mourao_p8",
+          "name": "Kaduzin",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 23
+          }
+        },
+        {
+          "id": "campo_mourao_p9",
+          "name": "Eduardo Jabá",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 24
+          }
+        },
+        {
+          "id": "campo_mourao_p10",
+          "name": "Pebinha",
+          "age": 33,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 25
+          }
+        },
+        {
+          "id": "campo_mourao_p11",
+          "name": "Samuel",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 77,
+            "pas": 80,
+            "mar": 75,
+            "dri": 81,
+            "fis": 72,
+            "gk": 16
+          }
+        },
+        {
+          "id": "campo_mourao_p12",
+          "name": "Jhonny",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 82,
+            "pas": 85,
+            "mar": 80,
+            "dri": 86,
+            "fis": 77,
+            "gk": 17
+          }
+        },
+        {
+          "id": "campo_mourao_p13",
+          "name": "João Canton",
+          "age": 25,
+          "pos": "GK",
+          "attrs": {
+            "fin": 79,
+            "pas": 82,
+            "mar": 77,
+            "dri": 83,
+            "fis": 74,
+            "gk": 18
+          }
+        },
+        {
+          "id": "campo_mourao_p14",
+          "name": "Gui Vinícius",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 77,
+            "pas": 80,
+            "mar": 75,
+            "dri": 81,
+            "fis": 72,
+            "gk": 19
+          }
+        },
+        {
+          "id": "campo_mourao_p15",
+          "name": "Tom",
+          "age": 35,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 76,
+            "mar": 69,
+            "dri": 79,
+            "fis": 74,
+            "gk": 20
+          }
+        },
+        {
+          "id": "campo_mourao_p16",
+          "name": "Renan Ribeiro",
+          "age": 26,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 88,
+            "pas": 80,
+            "mar": 73,
+            "dri": 83,
+            "fis": 78,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "sao_jose",
+      "name": "São José Futsal",
+      "short": "SJO",
+      "city": "São José dos Campos - SP",
+      "coach": "Gabriel Oliveira",
+      "color": "#0ea5e9",
+      "logo": "assets/logos/sao_jose.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "sao_jose_p1",
+        "sao_jose_p4",
+        "sao_jose_p5",
+        "sao_jose_p8",
+        "sao_jose_p7"
+      ],
+      "players": [
+        {
+          "id": "sao_jose_p1",
+          "name": "Hélio",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 40,
+            "pas": 60,
+            "mar": 50,
+            "dri": 40,
+            "fis": 74,
+            "gk": 86
+          }
+        },
+        {
+          "id": "sao_jose_p2",
+          "name": "David",
+          "age": 23,
+          "pos": "GK",
+          "attrs": {
+            "fin": 43,
+            "pas": 63,
+            "mar": 53,
+            "dri": 43,
+            "fis": 77,
+            "gk": 89
+          }
+        },
+        {
+          "id": "sao_jose_p3",
+          "name": "João Pedro",
+          "age": 20,
+          "pos": "GK",
+          "attrs": {
+            "fin": 39,
+            "pas": 59,
+            "mar": 49,
+            "dri": 39,
+            "fis": 73,
+            "gk": 85
+          }
+        },
+        {
+          "id": "sao_jose_p4",
+          "name": "Gabriel Barbosa",
+          "age": 23,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 74,
+            "pas": 80,
+            "mar": 85,
+            "dri": 72,
+            "fis": 74,
+            "gk": 19
+          }
+        },
+        {
+          "id": "sao_jose_p5",
+          "name": "Juninho",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "sao_jose_p6",
+          "name": "Matheusinho Barros",
+          "age": 20,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 75,
+            "pas": 81,
+            "mar": 86,
+            "dri": 73,
+            "fis": 75,
+            "gk": 21
+          }
+        },
+        {
+          "id": "sao_jose_p7",
+          "name": "Caio Ferreira",
+          "age": 24,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 22
+          }
+        },
+        {
+          "id": "sao_jose_p8",
+          "name": "Biel",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 23
+          }
+        },
+        {
+          "id": "sao_jose_p9",
+          "name": "Dentinho",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 24
+          }
+        },
+        {
+          "id": "sao_jose_p10",
+          "name": "Yan",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 25
+          }
+        },
+        {
+          "id": "sao_jose_p11",
+          "name": "Ronney",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 16
+          }
+        },
+        {
+          "id": "sao_jose_p12",
+          "name": "Kauã",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 84,
+            "mar": 79,
+            "dri": 85,
+            "fis": 76,
+            "gk": 17
+          }
+        },
+        {
+          "id": "sao_jose_p13",
+          "name": "Lukinhas",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "sao_jose_p14",
+          "name": "Fabinho",
+          "age": 28,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 86,
+            "pas": 78,
+            "mar": 71,
+            "dri": 81,
+            "fis": 76,
+            "gk": 19
+          }
+        },
+        {
+          "id": "sao_jose_p15",
+          "name": "Gustavo",
+          "age": 24,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 82,
+            "pas": 74,
+            "mar": 67,
+            "dri": 77,
+            "fis": 72,
+            "gk": 20
+          }
+        },
+        {
+          "id": "sao_jose_p16",
+          "name": "Pedro H. Taubaté",
+          "age": 23,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 86,
+            "pas": 78,
+            "mar": 71,
+            "dri": 81,
+            "fis": 76,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "marreco",
+      "name": "Marreco Futsal",
+      "short": "MAR",
+      "city": "Francisco Beltrão - PR",
+      "coach": "Márcio Borges",
+      "color": "#15803d",
+      "logo": "assets/logos/marreco.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "marreco_p1",
+        "marreco_p4",
+        "marreco_p7",
+        "marreco_p8",
+        "marreco_p15"
+      ],
+      "players": [
+        {
+          "id": "marreco_p1",
+          "name": "Lucas Dagnese",
+          "age": 22,
+          "pos": "GK",
+          "attrs": {
+            "fin": 39,
+            "pas": 59,
+            "mar": 49,
+            "dri": 39,
+            "fis": 73,
+            "gk": 85
+          }
+        },
+        {
+          "id": "marreco_p2",
+          "name": "Léo Parisotto",
+          "age": 25,
+          "pos": "GK",
+          "attrs": {
+            "fin": 43,
+            "pas": 63,
+            "mar": 53,
+            "dri": 43,
+            "fis": 77,
+            "gk": 89
+          }
+        },
+        {
+          "id": "marreco_p3",
+          "name": "Velloso",
+          "age": 37,
+          "pos": "GK",
+          "attrs": {
+            "fin": 40,
+            "pas": 60,
+            "mar": 50,
+            "dri": 40,
+            "fis": 74,
+            "gk": 86
+          }
+        },
+        {
+          "id": "marreco_p4",
+          "name": "Dudu França",
+          "age": 22,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 74,
+            "pas": 80,
+            "mar": 85,
+            "dri": 72,
+            "fis": 74,
+            "gk": 19
+          }
+        },
+        {
+          "id": "marreco_p5",
+          "name": "Amadeu",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "marreco_p6",
+          "name": "Kevin",
+          "age": 31,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 75,
+            "pas": 81,
+            "mar": 86,
+            "dri": 73,
+            "fis": 75,
+            "gk": 21
+          }
+        },
+        {
+          "id": "marreco_p7",
+          "name": "Juninho",
+          "age": 34,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 84,
+            "mar": 79,
+            "dri": 85,
+            "fis": 76,
+            "gk": 22
+          }
+        },
+        {
+          "id": "marreco_p8",
+          "name": "Léo Fernandes",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 23
+          }
+        },
+        {
+          "id": "marreco_p9",
+          "name": "Lucas Reginatto",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 82,
+            "pas": 85,
+            "mar": 80,
+            "dri": 86,
+            "fis": 77,
+            "gk": 24
+          }
+        },
+        {
+          "id": "marreco_p10",
+          "name": "Léo Negrini",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 25
+          }
+        },
+        {
+          "id": "marreco_p11",
+          "name": "Gustavinho",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 16
+          }
+        },
+        {
+          "id": "marreco_p12",
+          "name": "Lucas Freitas",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 17
+          }
+        },
+        {
+          "id": "marreco_p13",
+          "name": "Vicente",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "marreco_p14",
+          "name": "Pulguinha",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 19
+          }
+        },
+        {
+          "id": "marreco_p15",
+          "name": "Vitão",
+          "age": 26,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 84,
+            "pas": 76,
+            "mar": 69,
+            "dri": 79,
+            "fis": 74,
+            "gk": 20
+          }
+        },
+        {
+          "id": "marreco_p16",
+          "name": "Ronald",
+          "age": 23,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 87,
+            "pas": 79,
+            "mar": 72,
+            "dri": 82,
+            "fis": 77,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "santo_andre",
+      "name": "Santo André Intelli",
+      "short": "STA",
+      "city": "Santo André - SP",
+      "coach": "Douglinhas",
+      "color": "#0369a1",
+      "logo": "assets/logos/santo_andre.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "santo_andre_p1",
+        "santo_andre_p4",
+        "santo_andre_p7",
+        "santo_andre_p8",
+        "santo_andre_p11"
+      ],
+      "players": [
+        {
+          "id": "santo_andre_p1",
+          "name": "Eric",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 40,
+            "pas": 60,
+            "mar": 50,
+            "dri": 40,
+            "fis": 74,
+            "gk": 86
+          }
+        },
+        {
+          "id": "santo_andre_p2",
+          "name": "Gabriel Santana",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 43,
+            "pas": 63,
+            "mar": 53,
+            "dri": 43,
+            "fis": 77,
+            "gk": 89
+          }
+        },
+        {
+          "id": "santo_andre_p3",
+          "name": "Rafael Braga",
+          "age": 23,
+          "pos": "GK",
+          "attrs": {
+            "fin": 40,
+            "pas": 60,
+            "mar": 50,
+            "dri": 40,
+            "fis": 74,
+            "gk": 86
+          }
+        },
+        {
+          "id": "santo_andre_p4",
+          "name": "Mancine",
+          "age": 33,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 76,
+            "pas": 82,
+            "mar": 87,
+            "dri": 74,
+            "fis": 76,
+            "gk": 19
+          }
+        },
+        {
+          "id": "santo_andre_p5",
+          "name": "Wesley",
+          "age": 29,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "santo_andre_p6",
+          "name": "Arthur",
+          "age": 20,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 75,
+            "pas": 81,
+            "mar": 86,
+            "dri": 73,
+            "fis": 75,
+            "gk": 21
+          }
+        },
+        {
+          "id": "santo_andre_p7",
+          "name": "Teixeira",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 72,
+            "pas": 78,
+            "mar": 83,
+            "dri": 70,
+            "fis": 72,
+            "gk": 22
+          }
+        },
+        {
+          "id": "santo_andre_p8",
+          "name": "Bruno",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 71,
+            "pas": 77,
+            "mar": 82,
+            "dri": 69,
+            "fis": 71,
+            "gk": 23
+          }
+        },
+        {
+          "id": "santo_andre_p9",
+          "name": "Betinho",
+          "age": 40,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 85,
+            "pas": 88,
+            "mar": 83,
+            "dri": 89,
+            "fis": 80,
+            "gk": 24
+          }
+        },
+        {
+          "id": "santo_andre_p10",
+          "name": "Dinei",
+          "age": 23,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 84,
+            "mar": 79,
+            "dri": 85,
+            "fis": 76,
+            "gk": 25
+          }
+        },
+        {
+          "id": "santo_andre_p11",
+          "name": "Xuxa",
+          "age": 30,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 16
+          }
+        },
+        {
+          "id": "santo_andre_p12",
+          "name": "Marcelinho",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 17
+          }
+        },
+        {
+          "id": "santo_andre_p13",
+          "name": "Dudu",
+          "age": 21,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "santo_andre_p14",
+          "name": "Carlinhos",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 19
+          }
+        },
+        {
+          "id": "santo_andre_p15",
+          "name": "Gui Reis",
+          "age": 33,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 84,
+            "pas": 76,
+            "mar": 69,
+            "dri": 79,
+            "fis": 74,
+            "gk": 20
+          }
+        },
+        {
+          "id": "santo_andre_p16",
+          "name": "Bob",
+          "age": 37,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 88,
+            "pas": 80,
+            "mar": 73,
+            "dri": 83,
+            "fis": 78,
+            "gk": 21
+          }
+        }
+      ]
+    },
+    {
+      "id": "umuarama",
+      "name": "Umuarama Futsal",
+      "short": "UMU",
+      "city": "Umuarama - PR",
+      "coach": "Paulinho Gambier",
+      "color": "#10b981",
+      "logo": "assets/logos/umuarama.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "umuarama_p1",
+        "umuarama_p4",
+        "umuarama_p7",
+        "umuarama_p8",
+        "umuarama_p14"
+      ],
+      "players": [
+        {
+          "id": "umuarama_p1",
+          "name": "Rafa Freitas",
+          "age": 29,
+          "pos": "GK",
+          "attrs": {
+            "fin": 42,
+            "pas": 62,
+            "mar": 52,
+            "dri": 42,
+            "fis": 76,
+            "gk": 88
+          }
+        },
+        {
+          "id": "umuarama_p2",
+          "name": "Rhuan Casillas",
+          "age": 29,
+          "pos": "GK",
+          "attrs": {
+            "fin": 45,
+            "pas": 65,
+            "mar": 55,
+            "dri": 45,
+            "fis": 79,
+            "gk": 91
+          }
+        },
+        {
+          "id": "umuarama_p3",
+          "name": "Victor Hugo Aguiar",
+          "age": 21,
+          "pos": "GK",
+          "attrs": {
+            "fin": 39,
+            "pas": 59,
+            "mar": 49,
+            "dri": 39,
+            "fis": 73,
+            "gk": 85
+          }
+        },
+        {
+          "id": "umuarama_p4",
+          "name": "Léo Brum",
+          "age": 31,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 76,
+            "pas": 82,
+            "mar": 87,
+            "dri": 74,
+            "fis": 76,
+            "gk": 19
+          }
+        },
+        {
+          "id": "umuarama_p5",
+          "name": "Gabriel Ferro",
+          "age": 27,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 79,
+            "pas": 85,
+            "mar": 90,
+            "dri": 77,
+            "fis": 79,
+            "gk": 20
+          }
+        },
+        {
+          "id": "umuarama_p6",
+          "name": "Lucas Cardoso",
+          "age": 23,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 76,
+            "pas": 82,
+            "mar": 87,
+            "dri": 74,
+            "fis": 76,
+            "gk": 21
+          }
+        },
+        {
+          "id": "umuarama_p7",
+          "name": "Vini Moraes",
+          "age": 26,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 81,
+            "pas": 84,
+            "mar": 79,
+            "dri": 85,
+            "fis": 76,
+            "gk": 22
+          }
+        },
+        {
+          "id": "umuarama_p8",
+          "name": "Joãozinho",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 23
+          }
+        },
+        {
+          "id": "umuarama_p9",
+          "name": "Vini Rod",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 82,
+            "pas": 85,
+            "mar": 80,
+            "dri": 86,
+            "fis": 77,
+            "gk": 24
+          }
+        },
+        {
+          "id": "umuarama_p10",
+          "name": "Macau",
+          "age": 22,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 25
+          }
+        },
+        {
+          "id": "umuarama_p11",
+          "name": "Juninho Cardoso",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 16
+          }
+        },
+        {
+          "id": "umuarama_p12",
+          "name": "Heitor Pereira",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 17
+          }
+        },
+        {
+          "id": "umuarama_p13",
+          "name": "Marcus Vinicius Gava",
+          "age": 35,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "umuarama_p14",
+          "name": "Capinha",
+          "age": 26,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 88,
+            "pas": 80,
+            "mar": 73,
+            "dri": 83,
+            "fis": 78,
+            "gk": 19
+          }
+        },
+        {
+          "id": "umuarama_p15",
+          "name": "Vinicius Zarpellon",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 84,
+            "pas": 76,
+            "mar": 69,
+            "dri": 79,
+            "fis": 74,
+            "gk": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "tubarao",
+      "name": "Tubarão Futsal",
+      "short": "TUB",
+      "city": "Tubarão - SC",
+      "coach": "Matheus Nunes",
+      "color": "#6366f1",
+      "logo": "assets/logos/tubarao.png",
+      "budget": 520000,
+      "formation": "3-1",
+      "mentality": "balanced",
+      "starters": [
+        "tubarao_p1",
+        "tubarao_p4",
+        "tubarao_p7",
+        "tubarao_p8",
+        "tubarao_p15"
+      ],
+      "players": [
+        {
+          "id": "tubarao_p1",
+          "name": "Gustavo Pagliari",
+          "age": 26,
+          "pos": "GK",
+          "attrs": {
+            "fin": 39,
+            "pas": 59,
+            "mar": 49,
+            "dri": 39,
+            "fis": 73,
+            "gk": 85
+          }
+        },
+        {
+          "id": "tubarao_p2",
+          "name": "William Gonçalves",
+          "age": 23,
+          "pos": "GK",
+          "attrs": {
+            "fin": 43,
+            "pas": 63,
+            "mar": 53,
+            "dri": 43,
+            "fis": 77,
+            "gk": 89
+          }
+        },
+        {
+          "id": "tubarao_p3",
+          "name": "Erick Kubnik",
+          "age": 19,
+          "pos": "GK",
+          "attrs": {
+            "fin": 39,
+            "pas": 59,
+            "mar": 49,
+            "dri": 39,
+            "fis": 73,
+            "gk": 85
+          }
+        },
+        {
+          "id": "tubarao_p4",
+          "name": "João Rigotti",
+          "age": 26,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 74,
+            "pas": 80,
+            "mar": 85,
+            "dri": 72,
+            "fis": 74,
+            "gk": 19
+          }
+        },
+        {
+          "id": "tubarao_p5",
+          "name": "Bruno Kosloski",
+          "age": 32,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 78,
+            "pas": 84,
+            "mar": 89,
+            "dri": 76,
+            "fis": 78,
+            "gk": 20
+          }
+        },
+        {
+          "id": "tubarao_p6",
+          "name": "Duio",
+          "age": 36,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 77,
+            "pas": 83,
+            "mar": 88,
+            "dri": 75,
+            "fis": 77,
+            "gk": 21
+          }
+        },
+        {
+          "id": "tubarao_p7",
+          "name": "Coxinha",
+          "age": 27,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 22
+          }
+        },
+        {
+          "id": "tubarao_p8",
+          "name": "Pastega",
+          "age": 25,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 77,
+            "pas": 80,
+            "mar": 75,
+            "dri": 81,
+            "fis": 72,
+            "gk": 23
+          }
+        },
+        {
+          "id": "tubarao_p9",
+          "name": "Bigode",
+          "age": 21,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 83,
+            "pas": 86,
+            "mar": 81,
+            "dri": 87,
+            "fis": 78,
+            "gk": 24
+          }
+        },
+        {
+          "id": "tubarao_p10",
+          "name": "Glauber",
+          "age": 26,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 25
+          }
+        },
+        {
+          "id": "tubarao_p11",
+          "name": "Pablinho",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 78,
+            "pas": 81,
+            "mar": 76,
+            "dri": 82,
+            "fis": 73,
+            "gk": 16
+          }
+        },
+        {
+          "id": "tubarao_p12",
+          "name": "Luquinhas",
+          "age": 20,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 82,
+            "pas": 85,
+            "mar": 80,
+            "dri": 86,
+            "fis": 77,
+            "gk": 17
+          }
+        },
+        {
+          "id": "tubarao_p13",
+          "name": "Victor",
+          "age": 24,
+          "pos": "ALA",
+          "attrs": {
+            "fin": 80,
+            "pas": 83,
+            "mar": 78,
+            "dri": 84,
+            "fis": 75,
+            "gk": 18
+          }
+        },
+        {
+          "id": "tubarao_p14",
+          "name": "João Pedro",
+          "age": 23,
+          "pos": "FIXO",
+          "attrs": {
+            "fin": 77,
+            "pas": 80,
+            "mar": 75,
+            "dri": 81,
+            "fis": 72,
+            "gk": 19
+          }
+        },
+        {
+          "id": "tubarao_p15",
+          "name": "Evandro",
+          "age": 23,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 83,
+            "pas": 75,
+            "mar": 68,
+            "dri": 78,
+            "fis": 73,
+            "gk": 20
+          }
+        },
+        {
+          "id": "tubarao_p16",
+          "name": "Iuri",
+          "age": 21,
+          "pos": "PIVO",
+          "attrs": {
+            "fin": 87,
+            "pas": 79,
+            "mar": 72,
+            "dri": 82,
+            "fis": 77,
+            "gk": 21
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,662 @@
+window.FM = window.FM || {};
+
+(function () {
+  function rand() {
+    return Math.random();
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function addDays(dateStr, days) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    const yy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(dt.getUTCDate()).padStart(2, "0");
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function formatDateBR(dateStr) {
+    if (!dateStr) return "";
+    const [y, m, d] = dateStr.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  function generateTrainingCalendar(startDateStr, schedule) {
+    const matchDates = new Set((schedule || []).map((r) => r.date).filter(Boolean));
+    const trainingDays = {};
+    // Cobre ~14 semanas a partir da data inicial, alternando:
+    // semana par (0, 2, 4...): 2 treinos (Terça e Quinta)
+    // semana ímpar (1, 3, 5...): 1 treino (Quinta)
+    for (let w = 0; w < 14; w++) {
+      const weekStart = addDays(startDateStr || "2026-03-01", w * 7);
+      const offsets = w % 2 === 0 ? [2, 4] : [4]; // 2 treinos em uma semana, 1 treino na outra
+      offsets.forEach((off) => {
+        let candidate = addDays(weekStart, off);
+        if (matchDates.has(candidate)) {
+          candidate = addDays(candidate, 1);
+        }
+        if (!matchDates.has(candidate)) {
+          trainingDays[candidate] = { done: false };
+        }
+      });
+    }
+    return trainingDays;
+  }
+
+  function generateSchedule(teams, startDateStr) {
+    const ids = teams.map((t) => t.id);
+    const n = ids.length;
+    const rounds = [];
+    const list = ids.slice();
+    let matchDate = addDays(startDateStr || "2026-03-01", 6); // 1ª rodada em 07/03
+
+    for (let r = 0; r < n - 1; r++) {
+      const matches = [];
+      for (let i = 0; i < n / 2; i++) {
+        const home = list[i];
+        const away = list[n - 1 - i];
+        matches.push(r % 2 === 0 ? { homeId: home, awayId: away } : { homeId: away, awayId: home });
+      }
+      rounds.push({ round: r + 1, date: matchDate, matches, played: false });
+      // Alterna 4 dias e 3 dias (ex: Sábado -> Quarta -> Sábado)
+      matchDate = addDays(matchDate, r % 2 === 0 ? 4 : 3);
+      const last = list.pop();
+      list.splice(1, 0, last);
+    }
+    return rounds;
+  }
+
+  function createStandings(teams) {
+    const map = {};
+    teams.forEach((t) => {
+      map[t.id] = {
+        teamId: t.id,
+        name: t.name,
+        short: t.short,
+        color: t.color,
+        logo: t.logo || "",
+        played: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        gf: 0,
+        ga: 0,
+        pts: 0
+      };
+    });
+    return map;
+  }
+
+  function getOnCourtPlayers(team) {
+    const byId = {};
+    team.players.forEach((p) => {
+      if (!p.suspended && !p.redCard) byId[p.id] = p;
+    });
+    let onCourt = (team.starters || []).map((id) => byId[id]).filter(Boolean);
+    if (onCourt.length < 5) {
+      const used = new Set(onCourt.map((p) => p.id));
+      for (const p of team.players) {
+        if (!p.suspended && !p.redCard && !used.has(p.id) && onCourt.length < 5) {
+          onCourt.push(p);
+          used.add(p.id);
+        }
+      }
+    }
+    return onCourt.slice(0, 5);
+  }
+
+  function effectiveRating(player, key, slotPos) {
+    const energyFactor = 0.65 + (player.energy / 100) * 0.35;
+    const posMult =
+      slotPos && window.FM.Data && window.FM.Data.getPositionPenalty
+        ? window.FM.Data.getPositionPenalty(player.pos, slotPos).multiplier
+        : 1.0;
+    return (player.attrs[key] || 50) * energyFactor * posMult;
+  }
+
+  function getTeamStrength(team, flyGK) {
+    const onCourt = getOnCourtPlayers(team);
+    const slots =
+      window.FM.Data && window.FM.Data.getFormationSlots
+        ? window.FM.Data.getFormationSlots(team.formation)
+        : ["GK", "FIXO", "ALA", "ALA", "PIVO"];
+
+    const gk = onCourt[0];
+    const lineEntries = onCourt.slice(1).map((p, i) => ({ player: p, slot: slots[i + 1] }));
+    const line = lineEntries.map((e) => e.player);
+
+    const avgFin = lineEntries.reduce((s, e) => s + effectiveRating(e.player, "fin", e.slot), 0) / Math.max(1, lineEntries.length);
+    const avgPas = lineEntries.reduce((s, e) => s + effectiveRating(e.player, "pas", e.slot), 0) / Math.max(1, lineEntries.length);
+    const avgMar = lineEntries.reduce((s, e) => s + effectiveRating(e.player, "mar", e.slot), 0) / Math.max(1, lineEntries.length);
+    const avgDri = lineEntries.reduce((s, e) => s + effectiveRating(e.player, "dri", e.slot), 0) / Math.max(1, lineEntries.length);
+    const gkVal = effectiveRating(gk, "gk", slots[0]);
+
+    let atk = avgFin * 0.4 + avgPas * 0.3 + avgDri * 0.3;
+    let def = avgMar * 0.55 + gkVal * 0.45;
+
+    if (team.formation === "4-0") {
+      atk += 2;
+      def -= 1;
+    } else if (team.formation === "2-2") {
+      def += 2;
+    }
+
+    if (team.mentality === "high") {
+      atk += 5;
+      def -= 3;
+    } else if (team.mentality === "low") {
+      atk -= 4;
+      def += 5;
+    }
+
+    if (flyGK) {
+      atk += 12;
+      def -= 18;
+    }
+
+    if ((team.redPenaltyTicks || 0) > 0) {
+      atk -= 10;
+      def -= 14;
+    }
+
+    if (team.trainingFocus === "fin") atk += 3;
+    else if (team.trainingFocus === "pas") atk += 2;
+    else if (team.trainingFocus === "mar") def += 4;
+
+    return { atk, def, gk, line, onCourt };
+  }
+
+  function createMatchState(homeTeam, awayTeam) {
+    // Deep-clone match players so match energy doesn't mutate permanently unless synced
+    const cloneTeam = (t) => ({
+      id: t.id,
+      name: t.name,
+      short: t.short,
+      color: t.color,
+      logo: t.logo || "",
+      formation: t.formation || "3-1",
+      mentality: t.mentality || "balanced",
+      starters: (t.starters || []).slice(),
+      flyGK: false,
+      redPenaltyTicks: 0,
+      timeoutsLeft: 1,
+      fouls: 0,
+      shots: 0,
+      saves: 0,
+      possessionTicks: 0,
+      trainingFocus: t.trainingFocus || "balanced",
+      players: t.players.map((p) => ({
+        ...p,
+        attrs: { ...p.attrs },
+        energy: 100,
+        yellows: 0,
+        redCard: false
+      }))
+    });
+
+    return {
+      home: cloneTeam(homeTeam),
+      away: cloneTeam(awayTeam),
+      half: 1,
+      tick: 0, // 0..40 per half (each tick = 30s -> 20 min)
+      maxTicksPerHalf: 40,
+      homeScore: 0,
+      awayScore: 0,
+      finished: false,
+      halftimePaused: false,
+      ballOwner: "home",
+      ballZone: 0.5, // 0 = home goal, 1 = away goal
+      logs: [
+        { type: "info", text: "00:00 — Bola rolando! Começa o 1º tempo." }
+      ]
+    };
+  }
+
+  function formatClock(half, tick) {
+    const totalSec = tick * 30;
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    const mm = String(mins).padStart(2, "0");
+    const ss = String(secs).padStart(2, "0");
+    return `${half}ºT ${mm}:${ss}`;
+  }
+
+  function drainAndRecover(team) {
+    const onIds = new Set(getOnCourtPlayers(team).map((p) => p.id));
+    const drainMult = team.mentality === "high" ? 1.45 : team.mentality === "low" ? 0.75 : 1.0;
+
+    team.players.forEach((p) => {
+      if (onIds.has(p.id)) {
+        const resFactor = 1.25 - (p.attrs.fis / 100) * 0.55; // ~0.7 to 1.0
+        const baseDrain = p.pos === "GK" ? 0.55 : 2.1 * drainMult * resFactor;
+        p.energy = Math.max(10, p.energy - baseDrain);
+      } else {
+        p.energy = Math.min(100, p.energy + 3.2);
+      }
+    });
+  }
+
+  function aiManageTeam(team, myScore, oppScore, half, tick) {
+    // Substitui jogadores abaixo de 55% de energia
+    const onCourt = getOnCourtPlayers(team);
+    const onIds = new Set(onCourt.map((p) => p.id));
+    const bench = team.players.filter((p) => !onIds.has(p.id));
+
+    onCourt.forEach((p, idx) => {
+      if (p.pos !== "GK" && p.energy < 55) {
+        const candidates = bench
+          .filter((b) => b.pos !== "GK" && b.energy > 75)
+          .sort((a, b) => b.energy - a.energy);
+        if (candidates.length > 0) {
+          const sub = candidates[0];
+          team.starters[idx] = sub.id;
+          onIds.delete(p.id);
+          onIds.add(sub.id);
+          const bIdx = bench.indexOf(sub);
+          if (bIdx >= 0) bench.splice(bIdx, 1);
+        }
+      }
+    });
+
+    // IA usa goleiro-linha nos últimos 4 minutos se estiver perdendo
+    if (half === 2 && tick >= 32 && myScore < oppScore) {
+      team.flyGK = true;
+      team.mentality = "high";
+    } else if (myScore >= oppScore) {
+      team.flyGK = false;
+    }
+  }
+
+  function stepMatch(match, userTeamId) {
+    if (match.finished || match.halftimePaused || match.pendingFreeKick) return;
+
+    match.tick += 1;
+    const clock = formatClock(match.half, match.tick);
+    match.lastAction = { type: "pass", side: match.ballOwner, tick: match.tick };
+
+    if (match.home.redPenaltyTicks > 0) match.home.redPenaltyTicks -= 1;
+    if (match.away.redPenaltyTicks > 0) match.away.redPenaltyTicks -= 1;
+
+    drainAndRecover(match.home);
+    drainAndRecover(match.away);
+
+    if (match.home.id !== userTeamId) {
+      aiManageTeam(match.home, match.homeScore, match.awayScore, match.half, match.tick);
+    }
+    if (match.away.id !== userTeamId) {
+      aiManageTeam(match.away, match.awayScore, match.homeScore, match.half, match.tick);
+    }
+
+    const hStr = getTeamStrength(match.home, match.home.flyGK);
+    const aStr = getTeamStrength(match.away, match.away.flyGK);
+
+    // Define quem tem a posse neste lance
+    const homePossChance = hStr.atk / (hStr.atk + aStr.atk);
+    const isHomeAtk = rand() < homePossChance;
+    const atkTeam = isHomeAtk ? match.home : match.away;
+    const defTeam = isHomeAtk ? match.away : match.home;
+    const atkStr = isHomeAtk ? hStr : aStr;
+    const defStr = isHomeAtk ? aStr : hStr;
+
+    atkTeam.possessionTicks += 1;
+    match.ballOwner = isHomeAtk ? "home" : "away";
+    match.ballZone = isHomeAtk ? 0.65 + rand() * 0.25 : 0.35 - rand() * 0.25;
+
+    const eventRoll = rand();
+
+    // 1. Falta (chance maior se defesa está em pressão alta)
+    const foulChance = defTeam.mentality === "high" ? 0.17 : defTeam.mentality === "low" ? 0.08 : 0.12;
+    if (eventRoll < foulChance) {
+      defTeam.fouls += 1;
+      const fouler = pick(defStr.line);
+
+      if (defTeam.fouls >= 6) {
+        // Se for o time do treinador (usuário) quem vai bater, pausa para escolher o cobrador (inclusive do banco!)
+        if (userTeamId && atkTeam.id === userTeamId) {
+          match.pendingFreeKick = {
+            atkSide: isHomeAtk ? "home" : "away",
+            defSide: isHomeAtk ? "away" : "home",
+            clock
+          };
+          if (window.FM.Sound) window.FM.Sound.playWhistle();
+          match.logs.unshift({
+            type: "penalty",
+            text: `${clock} — ${defTeam.fouls}ª FALTA de ${defTeam.short}! TIRO LIVRE DIRETO (10m) para ${atkTeam.name}! Escolha o cobrador.`
+          });
+          return;
+        }
+
+        // Caso contrário (IA batendo), escolhe o melhor finalizador do elenco (incluindo banco)
+        const bestShooter = atkTeam.players
+          .filter((p) => !p.suspended && !p.redCard)
+          .sort((a, b) => b.attrs.fin - a.attrs.fin)[0] || pick(atkStr.line);
+        executeDirectFreeKick(match, isHomeAtk ? "home" : "away", bestShooter.id, clock);
+      } else {
+        const warn = defTeam.fouls === 5 ? " (PENDURADO - 5 faltas!)" : "";
+        let cardText = "";
+        const cardRoll = rand();
+        if (cardRoll < 0.22 && !fouler.redCard) {
+          fouler.yellows = (fouler.yellows || 0) + 1;
+          if (fouler.yellows >= 2) {
+            fouler.redCard = true;
+            defTeam.redPenaltyTicks = 4; // 2 minutos com 1 a menos
+            cardText = ` 2º AMARELO -> VERMELHO para ${fouler.name}! ${defTeam.short} joga com 1 a menos por 2 min.`;
+          } else {
+            cardText = ` Cartão Amarelo para ${fouler.name}.`;
+          }
+        } else if (cardRoll > 0.96 && !fouler.redCard) {
+          fouler.redCard = true;
+          defTeam.redPenaltyTicks = 4;
+          cardText = ` CARTÃO VERMELHO direto para ${fouler.name}! ${defTeam.short} fica com 1 a menos por 2 min.`;
+        }
+        match.logs.unshift({
+          type: "foul",
+          text: `${clock} — Falta de ${fouler.name} (${defTeam.short}). Total no tempo: ${defTeam.fouls}${warn}.${cardText}`
+        });
+      }
+    } else if (eventRoll < foulChance + 0.42) {
+      // 2. Finalização
+      const shooter = pick(atkStr.line);
+      atkTeam.shots += 1;
+
+      // Se defesa usa goleiro-linha, chute de longe tem chance extra
+      const emptyNetBonus = defTeam.flyGK ? 0.18 : 0;
+      const diff = (atkStr.atk - defStr.def) / 180;
+      const goalProb = Math.min(0.42, Math.max(0.06, 0.14 + diff + emptyNetBonus));
+
+      if (rand() < goalProb) {
+        if (isHomeAtk) match.homeScore += 1;
+        else match.awayScore += 1;
+        shooter.goals += 1;
+        if (defTeam.redPenaltyTicks > 0) {
+          defTeam.redPenaltyTicks = 0; // Regra do futsal: gol sofrido encerra inferioridade numérica
+        }
+        if (window.FM.Sound) window.FM.Sound.playGoal();
+        match.ballZone = isHomeAtk ? 0.97 : 0.03;
+        match.lastAction = { type: "goal", side: isHomeAtk ? "home" : "away", shooterName: shooter.name, tick: match.tick };
+        match.logs.unshift({
+          type: "goal",
+          text: `${clock} — GOOOL DO ${atkTeam.name.toUpperCase()}! ${shooter.name} finaliza com categoria no canto!`
+        });
+      } else if (rand() < 0.65) {
+        defTeam.saves += 1;
+        match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
+        match.logs.unshift({
+          type: "info",
+          text: `${clock} — ${shooter.name} (${atkTeam.short}) solta a bomba, mas ${defStr.gk.name} espalma!`
+        });
+      } else {
+        match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
+        match.logs.unshift({
+          type: "info",
+          text: `${clock} — Quase! ${shooter.name} (${atkTeam.short}) chapa tirando tinta da trave.`
+        });
+      }
+    } else if (rand() < 0.25) {
+      // 3. Lance de posse/drible ocasional para não poluir demais o log
+      const mover = pick(atkStr.line);
+      match.logs.unshift({
+        type: "info",
+        text: `${clock} — ${atkTeam.short} trabalha a bola com ${mover.name} buscando espaço.`
+      });
+    }
+
+    // Fim do 1º tempo ou fim de jogo
+    if (match.tick >= match.maxTicksPerHalf) {
+      if (window.FM.Sound) window.FM.Sound.playWhistle();
+      if (match.half === 1) {
+        match.halftimePaused = true;
+        match.logs.unshift({
+          type: "info",
+          text: `20:00 — Fim do 1º tempo! Placar: ${match.home.short} ${match.homeScore} x ${match.awayScore} ${match.away.short}.`
+        });
+      } else {
+        match.finished = true;
+        if (match.isKnockout && match.homeScore === match.awayScore) {
+          resolvePenalties(match);
+        } else {
+          match.logs.unshift({
+            type: "goal",
+            text: `20:00 — FIM DE JOGO! ${match.home.name} ${match.homeScore} x ${match.awayScore} ${match.away.name}.`
+          });
+        }
+      }
+    }
+  }
+
+  function executeDirectFreeKick(match, atkSide, shooterId, clockLabel) {
+    const isHomeAtk = atkSide === "home";
+    const atkTeam = isHomeAtk ? match.home : match.away;
+    const defTeam = isHomeAtk ? match.away : match.home;
+    const onCourtIds = new Set(getOnCourtPlayers(atkTeam).map((p) => p.id));
+    const defOnCourt = getOnCourtPlayers(defTeam);
+    const defGk = defOnCourt[0] || defTeam.players[0];
+
+    const shooter = atkTeam.players.find((p) => p.id === shooterId) || getOnCourtPlayers(atkTeam)[1] || atkTeam.players[0];
+    const fromBench = !onCourtIds.has(shooter.id);
+    const clock = clockLabel || formatClock(match.half, match.tick);
+
+    const goalProb = Math.min(0.74, Math.max(0.26, (shooter.attrs.fin - defGk.attrs.gk) / 130 + 0.46));
+    atkTeam.shots += 1;
+    match.pendingFreeKick = null;
+
+    const benchNote = fromBench ? " (entrou do banco p/ bater!)" : "";
+
+    if (rand() < goalProb) {
+      if (isHomeAtk) match.homeScore += 1;
+      else match.awayScore += 1;
+      shooter.goals += 1;
+      if (defTeam.redPenaltyTicks > 0) defTeam.redPenaltyTicks = 0;
+      if (window.FM.Sound) window.FM.Sound.playGoal();
+      match.ballZone = isHomeAtk ? 0.97 : 0.03;
+      match.lastAction = { type: "goal", side: atkSide, shooterName: shooter.name, tick: match.tick + 0.5 };
+      match.logs.unshift({
+        type: "penalty",
+        text: `${clock} — TIRO LIVRE DIRETO (${defTeam.fouls}ª falta)! ${shooter.name}${benchNote} solta a bomba... GOOOL DO ${atkTeam.name.toUpperCase()}!`
+      });
+    } else {
+      defTeam.saves += 1;
+      match.lastAction = { type: "shot", side: atkSide, tick: match.tick + 0.5 };
+      match.logs.unshift({
+        type: "foul",
+        text: `${clock} — TIRO LIVRE DIRETO (${defTeam.fouls}ª falta)! ${shooter.name}${benchNote} bate forte, mas ${defGk.name} faz uma defesaça!`
+      });
+    }
+  }
+
+  function resolvePenalties(match) {
+    let hp = 0;
+    let ap = 0;
+    for (let i = 0; i < 5; i++) {
+      if (rand() < 0.78) hp += 1;
+      if (rand() < 0.78) ap += 1;
+    }
+    while (hp === ap) {
+      const hHit = rand() < 0.78;
+      const aHit = rand() < 0.78;
+      if (hHit) hp += 1;
+      if (aHit) ap += 1;
+    }
+    const winnerId = hp > ap ? match.home.id : match.away.id;
+    const winnerName = hp > ap ? match.home.name : match.away.name;
+    match.penalties = { home: hp, away: ap, winnerId };
+    match.logs.unshift({
+      type: "penalty",
+      text: `PÊNALTIS! Após empate em ${match.homeScore}x${match.awayScore}, ${winnerName} vence nos pênaltis (${hp} x ${ap})!`
+    });
+  }
+
+  function getSortedStandings(standings) {
+    return Object.values(standings).sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      const gdA = a.gf - a.ga;
+      const gdB = b.gf - b.ga;
+      if (gdB !== gdA) return gdB - gdA;
+      return b.gf - a.gf;
+    });
+  }
+
+  function createPlayoffBracket(standings, baseDateStr) {
+    const sorted = getSortedStandings(standings);
+    const matchDate = addDays(baseDateStr || "2026-05-01", 5);
+    if (sorted.length >= 8) {
+      return {
+        stage: "Quartas de Final",
+        date: matchDate,
+        championId: null,
+        matches: [
+          { homeId: sorted[0].teamId, awayId: sorted[7].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: sorted[3].teamId, awayId: sorted[4].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: sorted[1].teamId, awayId: sorted[6].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: sorted[2].teamId, awayId: sorted[5].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    return {
+      stage: "Semifinal",
+      date: matchDate,
+      championId: null,
+      matches: [
+        { homeId: sorted[0].teamId, awayId: sorted[3].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+        { homeId: sorted[1].teamId, awayId: sorted[2].teamId, played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+      ]
+    };
+  }
+
+  function createCupBracket(teams, baseDateStr) {
+    const shuffled = teams.slice().sort(() => rand() - 0.5);
+    const n = shuffled.length >= 16 ? 16 : shuffled.length >= 8 ? 8 : 4;
+    const pool = shuffled.slice(0, n);
+    const matches = [];
+    for (let i = 0; i < pool.length; i += 2) {
+      matches.push({
+        homeId: pool[i].id,
+        awayId: pool[i + 1].id,
+        played: false,
+        homeScore: 0,
+        awayScore: 0,
+        penalties: null,
+        winnerId: null
+      });
+    }
+    const stage = n === 16 ? "Oitavas de Final" : n === 8 ? "Quartas de Final" : "Semifinal";
+    return { stage, date: addDays(baseDateStr || "2026-03-01", 6), championId: null, matches };
+  }
+
+  function advancePlayoffStage(playoffs) {
+    if (!playoffs || playoffs.championId) return playoffs;
+    const winners = playoffs.matches.map((m) => m.winnerId).filter(Boolean);
+    if (winners.length < playoffs.matches.length) return playoffs;
+    const nextDate = addDays(playoffs.date || "2026-05-10", 5);
+
+    if (playoffs.stage === "Oitavas de Final") {
+      return {
+        stage: "Quartas de Final",
+        date: nextDate,
+        championId: null,
+        matches: [
+          { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: winners[2], awayId: winners[3], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: winners[4], awayId: winners[5], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: winners[6], awayId: winners[7], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    if (playoffs.stage === "Quartas de Final") {
+      return {
+        stage: "Semifinal",
+        date: nextDate,
+        championId: null,
+        matches: [
+          { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: winners[2], awayId: winners[3], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    if (playoffs.stage === "Semifinal") {
+      return {
+        stage: "Final",
+        date: nextDate,
+        championId: null,
+        matches: [
+          { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    return {
+      ...playoffs,
+      championId: winners[0]
+    };
+  }
+
+  function startSecondHalf(match) {
+    if (match.half !== 1 || !match.halftimePaused) return;
+    match.half = 2;
+    match.tick = 0;
+    match.halftimePaused = false;
+    match.home.fouls = 0;
+    match.away.fouls = 0;
+    match.home.timeoutsLeft = 1;
+    match.away.timeoutsLeft = 1;
+
+    // Recupera fôlego no intervalo
+    [match.home, match.away].forEach((t) => {
+      t.players.forEach((p) => {
+        p.energy = Math.min(100, p.energy + 22);
+      });
+    });
+
+    match.logs.unshift({
+      type: "info",
+      text: "2ºT 00:00 — Começa o 2º tempo! Faltas zeradas."
+    });
+  }
+
+  function quickSimulateMatch(homeTeam, awayTeam, isKnockout) {
+    const m = createMatchState(homeTeam, awayTeam);
+    m.isKnockout = Boolean(isKnockout);
+    while (!m.finished) {
+      if (m.halftimePaused) startSecondHalf(m);
+      stepMatch(m, null);
+    }
+    const winnerId = m.penalties
+      ? m.penalties.winnerId
+      : m.homeScore > m.awayScore
+      ? homeTeam.id
+      : awayTeam.id;
+    return {
+      homeId: homeTeam.id,
+      awayId: awayTeam.id,
+      homeScore: m.homeScore,
+      awayScore: m.awayScore,
+      penalties: m.penalties || null,
+      winnerId,
+      goalScorers: [
+        ...m.home.players.filter((p) => p.goals > 0).map((p) => ({ teamId: homeTeam.id, playerId: p.id, goals: p.goals })),
+        ...m.away.players.filter((p) => p.goals > 0).map((p) => ({ teamId: awayTeam.id, playerId: p.id, goals: p.goals }))
+      ]
+    };
+  }
+
+  window.FM.Engine = {
+    addDays,
+    formatDateBR,
+    generateTrainingCalendar,
+    generateSchedule,
+    createStandings,
+    getSortedStandings,
+    createPlayoffBracket,
+    createCupBracket,
+    advancePlayoffStage,
+    getOnCourtPlayers,
+    createMatchState,
+    stepMatch,
+    executeDirectFreeKick,
+    startSecondHalf,
+    quickSimulateMatch,
+    formatClock
+  };
+})();

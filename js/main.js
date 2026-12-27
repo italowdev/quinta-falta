@@ -1,0 +1,1943 @@
+window.FM = window.FM || {};
+
+(function () {
+  const { Data, Storage, Engine, Court, UI, News } = window.FM;
+
+  function cloneCompetition(src, defaultBudget) {
+    if (!src) return Data.createDefaultLeague();
+    const league = JSON.parse(JSON.stringify(src));
+    league.teams.forEach((t) => {
+      if (typeof t.budget !== "number") t.budget = defaultBudget || 500000;
+      t.players.forEach((p) => {
+        p.energy = 100;
+        p.goals = 0;
+      });
+    });
+    return league;
+  }
+
+  function getDB() {
+    return window.FM.DB || {};
+  }
+
+  function cloneLnf() {
+    return cloneCompetition(getDB().lnf2026, 550000);
+  }
+
+  function cloneSilver() {
+    return cloneCompetition(getDB().silver2026, 400000);
+  }
+
+  function cloneBrasileiro() {
+    return cloneCompetition(getDB().brasileiro2026, 420000);
+  }
+
+  function cloneTacaBrasil() {
+    return cloneCompetition(getDB().tacaBrasil2026, 450000);
+  }
+
+  function buildCopaQuintaFalta() {
+    const db = getDB();
+    const pools = [db.lnf2026, db.silver2026, db.brasileiro2026, db.tacaBrasil2026].filter(Boolean);
+
+    const findClub = (id) => {
+      for (const p of pools) {
+        const found = p.teams.find((t) => t.id === id);
+        if (found) return JSON.parse(JSON.stringify(found));
+      }
+      return null;
+    };
+
+    // 4 Sul + 4 Sudeste + 4 Nordeste + 4 Norte/Centro-Oeste = 16 clubes
+    const selectedIds = [
+      "acbf", "joinville", "jaragua", "pato",
+      "magnus", "corinthians", "praia", "vasco",
+      "atletico_pi", "traipu", "sao_joao_jag", "sport",
+      "sorriso", "juventude", "esmac", "sao_jose_ap"
+    ];
+
+    const teams = selectedIds.map(findClub).filter(Boolean);
+    teams.forEach((t) => {
+      if (typeof t.budget !== "number") t.budget = 500000;
+      t.players.forEach((p) => {
+        p.energy = 100;
+        p.goals = 0;
+      });
+    });
+
+    return {
+      leagueName: "Copa Quinta Falta 2026",
+      season: 2026,
+      teams
+    };
+  }
+
+  const STATE_FED_META = [
+    { uf: "SC", name: "Seleção de Santa Catarina", color: "#dc2626" },
+    { uf: "PR", name: "Seleção do Paraná", color: "#16a34a" },
+    { uf: "RS", name: "Seleção do Rio Grande do Sul", color: "#15803d" },
+    { uf: "SP", name: "Seleção de São Paulo", color: "#ef4444" },
+    { uf: "MG", name: "Seleção de Minas Gerais", color: "#0284c7" },
+    { uf: "RJ", name: "Seleção do Rio de Janeiro", color: "#2563eb" },
+    { uf: "PE", name: "Seleção de Pernambuco", color: "#eab308" },
+    { uf: "CE", name: "Seleção do Ceará", color: "#10b981" },
+    { uf: "PI", name: "Seleção do Piauí", color: "#ca8a04" },
+    { uf: "AL", name: "Seleção de Alagoas", color: "#0ea5e9" },
+    { uf: "RN", name: "Seleção do Rio Grande do Norte", color: "#f97316" },
+    { uf: "MA", name: "Seleção do Maranhão", color: "#6366f1" },
+    { uf: "MT", name: "Seleção do Mato Grosso", color: "#0d9488" },
+    { uf: "MS", name: "Seleção do Mato Grosso do Sul", color: "#22c55e" },
+    { uf: "PA", name: "Seleção do Pará", color: "#b91c1c" },
+    { uf: "AP", name: "Seleção do Amapá", color: "#f59e0b" }
+  ];
+
+  function extractUF(cityStr) {
+    if (!cityStr) return null;
+    const m = cityStr.match(/-\s*([A-Z]{2})\s*$/i);
+    return m ? m[1].toUpperCase() : null;
+  }
+
+  function buildDesafioEstados() {
+    const db = getDB();
+    const allLeagues = [db.lnf2026, db.silver2026, db.brasileiro2026, db.tacaBrasil2026].filter(Boolean);
+    const poolByUF = {};
+    STATE_FED_META.forEach((s) => {
+      poolByUF[s.uf] = [];
+    });
+
+    // Coleta jogadores dos clubes por estado (sem duplicar nome no mesmo estado)
+    const seenByUF = {};
+    STATE_FED_META.forEach((s) => (seenByUF[s.uf] = new Set()));
+
+    allLeagues.forEach((lg) => {
+      lg.teams.forEach((t) => {
+        const uf = extractUF(t.city);
+        if (!uf || !poolByUF[uf]) return;
+        t.players.forEach((p) => {
+          const key = p.name.toLowerCase().trim();
+          if (seenByUF[uf].has(key)) return;
+          seenByUF[uf].add(key);
+          poolByUF[uf].push(JSON.parse(JSON.stringify(p)));
+        });
+      });
+    });
+
+    // Inclui também os Agentes Livres (Extras) de cada estado
+    (window.FM.FREE_AGENTS || []).forEach((p) => {
+      const uf = (p.state || "").toUpperCase();
+      if (!uf || !poolByUF[uf]) return;
+      const key = p.name.toLowerCase().trim();
+      if (seenByUF[uf].has(key)) return;
+      seenByUF[uf].add(key);
+      poolByUF[uf].push(JSON.parse(JSON.stringify(p)));
+    });
+
+    const teams = STATE_FED_META.map((meta) => {
+      const pool = poolByUF[meta.uf].slice().sort((a, b) => Data.calcOverall(b) - Data.calcOverall(a));
+      const picked = [];
+      const used = new Set();
+
+      const takeByPos = (pos, count) => {
+        for (const p of pool) {
+          if (picked.length >= 10) break;
+          if (p.pos === pos && !used.has(p.name)) {
+            picked.push(p);
+            used.add(p.name);
+            count--;
+            if (count <= 0) break;
+          }
+        }
+      };
+
+      // Convocação balanceada de 10 jogadores: 2 GK, 2 FIXO, 4 ALA, 2 PIVO
+      takeByPos("GK", 2);
+      takeByPos("FIXO", 2);
+      takeByPos("ALA", 4);
+      takeByPos("PIVO", 2);
+
+      // Completa até 10 com os melhores restantes do estado
+      for (const p of pool) {
+        if (picked.length >= 10) break;
+        if (!used.has(p.name)) {
+          picked.push(p);
+          used.add(p.name);
+        }
+      }
+
+      // Caso algum estado tenha menos de 10 no banco (ex: PA), completa jovens da base estadual
+      const fallbackPos = ["GK", "FIXO", "ALA", "PIVO"];
+      while (picked.length < 10) {
+        const pos = fallbackPos[picked.length % fallbackPos.length];
+        picked.push(Data.generatePlayer(`est_${meta.uf}_sub_${picked.length}`, pos, 3));
+      }
+
+      // Normaliza IDs e energia
+      const players = picked.map((p, idx) => ({
+        ...p,
+        id: `est_${meta.uf.toLowerCase()}_p${idx + 1}`,
+        energy: 100,
+        goals: 0
+      }));
+
+      const gk = players.find((p) => p.pos === "GK");
+      const fixo = players.find((p) => p.pos === "FIXO");
+      const alas = players.filter((p) => p.pos === "ALA").slice(0, 2);
+      const pivo = players.find((p) => p.pos === "PIVO");
+      const starters = [gk, fixo, ...alas, pivo].filter(Boolean).map((p) => p.id);
+      while (starters.length < 5) {
+        const next = players.find((p) => !starters.includes(p.id));
+        if (next) starters.push(next.id);
+        else break;
+      }
+
+      return {
+        id: `est_${meta.uf.toLowerCase()}`,
+        name: meta.name,
+        short: meta.uf,
+        city: `Federação Estadual (${meta.uf})`,
+        color: meta.color,
+        logo: `assets/logos/fed_${meta.uf.toLowerCase()}.png`,
+        budget: 500000,
+        formation: "3-1",
+        mentality: "balanced",
+        starters,
+        players
+      };
+    });
+
+    return {
+      leagueName: "Desafio dos Estados 2026",
+      season: 2026,
+      teams
+    };
+  }
+
+  function cloneFreeAgents() {
+    if (!Array.isArray(window.FM.FREE_AGENTS)) return [];
+    return JSON.parse(JSON.stringify(window.FM.FREE_AGENTS));
+  }
+
+  function createFreshState(leagueData, userTeamId, division) {
+    const league = leagueData || cloneLnf();
+    league.teams.forEach((t) => {
+      if (typeof t.budget !== "number") t.budget = 450000;
+    });
+    const chosenId =
+      userTeamId && league.teams.some((t) => t.id === userTeamId)
+        ? userTeamId
+        : league.teams[0].id;
+
+    const div = division !== undefined ? division : "lnf";
+    let sisterTeams = null;
+    if (div === "lnf") {
+      sisterTeams = cloneSilver().teams;
+    } else if (div === "silver") {
+      sisterTeams = cloneLnf().teams;
+    }
+
+    const startDate = `${league.season || 2026}-03-01`;
+    const schedule = Engine.generateSchedule(league.teams, startDate);
+    return {
+      league,
+      division: div,
+      sisterTeams,
+      userTeamId: chosenId,
+      currentDate: startDate,
+      schedule,
+      trainingDays: Engine.generateTrainingCalendar(startDate, schedule),
+      standings: Engine.createStandings(league.teams),
+      currentRoundIdx: 0,
+      playoffs: null,
+      history: [],
+      freeAgents: cloneFreeAgents(),
+      news: [
+        {
+          id: "n_welcome",
+          date: startDate,
+          category: "LIGA",
+          title: `Começa a temporada ${league.season || 2026} de ${league.leagueName}!`,
+          body: "A janela de transferências está aberta até 31/03. Clubes já se movimentam nos bastidores atrás de reforços."
+        }
+      ],
+      offers: [],
+      jobOffers: []
+    };
+  }
+
+  const app = {
+    state: null,
+    activeSlot: 1,
+    selectedNewCareerSlot: null,
+    showStartScreen: true,
+    selectedCompetition: "lnf2026",
+    selectedStartClubId: null,
+    activeTab: "squad",
+    selectedSwapStarter: null,
+    liveMatch: null,
+    matchTimer: null,
+    matchSpeed: 1,
+    liveSubOutId: null,
+    editorTeamId: null,
+    marketPosFilter: "ALL",
+    marketStateFilter: "ALL",
+    marketSearchQuery: "",
+    calendarYear: null,
+    calendarMonth: null,
+    selectedCalendarDate: null,
+
+    getPreviewTeamsForComp(comp) {
+      const db = getDB();
+      if (comp === "silver2026" && db.silver2026) return db.silver2026.teams;
+      if (comp === "brasileiro2026" && db.brasileiro2026) return db.brasileiro2026.teams;
+      if (comp === "tacabrasil2026" && db.tacaBrasil2026) return db.tacaBrasil2026.teams;
+      if (comp === "copa") return buildCopaQuintaFalta().teams;
+      if (comp === "estados") return buildDesafioEstados().teams;
+      return db.lnf2026 ? db.lnf2026.teams : Data.createDefaultLeague().teams;
+    },
+
+    startCompetition(comp, clubId, slotNum) {
+      this.stopTimer();
+      this.liveMatch = null;
+      if (slotNum) this.activeSlot = Number(slotNum);
+      if (comp === "silver2026") {
+        this.state = createFreshState(cloneSilver(), clubId, "silver");
+      } else if (comp === "brasileiro2026") {
+        this.state = createFreshState(cloneBrasileiro(), clubId, null);
+      } else if (comp === "tacabrasil2026") {
+        this.state = createFreshState(cloneTacaBrasil(), clubId, null);
+      } else if (comp === "copa") {
+        const league = buildCopaQuintaFalta();
+        const st = createFreshState(league, clubId, null);
+        st.schedule = [];
+        st.currentRoundIdx = 0;
+        st.playoffs = Engine.createCupBracket(league.teams, st.currentDate);
+        this.state = st;
+      } else if (comp === "estados") {
+        const league = buildDesafioEstados();
+        const st = createFreshState(league, clubId, null);
+        st.schedule = [];
+        st.currentRoundIdx = 0;
+        st.playoffs = Engine.createCupBracket(league.teams, st.currentDate);
+        this.state = st;
+      } else {
+        this.state = createFreshState(cloneLnf(), clubId, "lnf");
+      }
+      this.editorTeamId = this.state.userTeamId;
+      this.showStartScreen = false;
+      this.activeTab = "squad";
+      this.save();
+      UI.showToast(`Carreira salva no Slot ${this.activeSlot} (${this.state.league.leagueName})!`);
+      this.render();
+    },
+
+    hydrateLoadedState(saved) {
+      this.state = saved || createFreshState();
+      if (!Array.isArray(this.state.history)) this.state.history = [];
+      if (!Array.isArray(this.state.news)) this.state.news = [];
+      if (!Array.isArray(this.state.offers)) this.state.offers = [];
+      if (!Array.isArray(this.state.jobOffers)) this.state.jobOffers = [];
+      if (this.state.division === undefined) {
+        const ln = (this.state.league.leagueName || "").toLowerCase();
+        if (ln.includes("silver")) {
+          this.state.division = "silver";
+          this.state.sisterTeams = cloneLnf().teams;
+        } else if (ln.includes("lnf")) {
+          this.state.division = "lnf";
+          this.state.sisterTeams = cloneSilver().teams;
+        } else {
+          this.state.division = null;
+          this.state.sisterTeams = null;
+        }
+      }
+      if (!this.state.currentDate) this.state.currentDate = `${this.state.league.season || 2026}-03-01`;
+      let dCursor = Engine.addDays(this.state.currentDate, 6);
+      (this.state.schedule || []).forEach((r, idx) => {
+        if (!r.date) {
+          r.date = dCursor;
+          dCursor = Engine.addDays(dCursor, idx % 2 === 0 ? 4 : 3);
+        }
+      });
+      if (this.state.playoffs && !this.state.playoffs.date) {
+        this.state.playoffs.date = Engine.addDays(this.state.currentDate, 5);
+      }
+      if (!this.state.trainingDays) {
+        this.state.trainingDays = Engine.generateTrainingCalendar(
+          `${this.state.league.season || 2026}-03-01`,
+          this.state.schedule
+        );
+      }
+      if (!Array.isArray(this.state.freeAgents)) {
+        this.state.freeAgents = cloneFreeAgents();
+      } else if (Array.isArray(window.FM.FREE_AGENTS)) {
+        const inTeamsIds = new Set(this.state.league.teams.flatMap((t) => t.players.map((p) => p.id)));
+        window.FM.FREE_AGENTS.forEach((fa) => {
+          if (inTeamsIds.has(fa.id)) return;
+          const idx = this.state.freeAgents.findIndex((p) => p.id === fa.id);
+          if (idx < 0) {
+            this.state.freeAgents.push(JSON.parse(JSON.stringify(fa)));
+          } else {
+            this.state.freeAgents[idx].age = fa.age;
+            this.state.freeAgents[idx].attrs = { ...fa.attrs };
+          }
+        });
+      }
+      this.state.league.teams.forEach((t) => {
+        if (typeof t.budget !== "number") t.budget = 450000;
+        if (!t.logo && getDB().lnf2026) {
+          const match = getDB().lnf2026.teams.find((lt) => lt.id === t.id);
+          if (match && match.logo) {
+            t.logo = match.logo;
+            if (this.state.standings[t.id]) this.state.standings[t.id].logo = match.logo;
+          }
+        }
+      });
+      this.editorTeamId = this.state.userTeamId;
+    },
+
+    init() {
+      const saved = Storage.loadSlot(1);
+      this.hydrateLoadedState(saved);
+      this.bindNav();
+      this.render();
+    },
+
+    getTeamById(id) {
+      return this.state.league.teams.find((t) => t.id === id);
+    },
+
+    getUserTeam() {
+      return this.getTeamById(this.state.userTeamId) || this.state.league.teams[0];
+    },
+
+    save() {
+      Storage.saveSlot(this.activeSlot, this.state);
+    },
+
+    stopTimer() {
+      if (this.matchTimer) {
+        clearInterval(this.matchTimer);
+        this.matchTimer = null;
+      }
+    },
+
+    startTimer() {
+      this.stopTimer();
+      const delay = this.matchSpeed === 4 ? 180 : this.matchSpeed === 2 ? 360 : 700;
+      this.matchTimer = setInterval(() => {
+        if (!this.liveMatch || this.liveMatch.finished || this.liveMatch.halftimePaused || this.liveMatch.pendingFreeKick) {
+          this.stopTimer();
+          this.render();
+          return;
+        }
+        Engine.stepMatch(this.liveMatch, this.state.userTeamId);
+        if (this.liveMatch.pendingFreeKick) {
+          this.stopTimer();
+        }
+        this.render();
+      }, delay);
+    },
+
+    applyResultToStandings(homeId, awayId, homeScore, awayScore, goalScorers) {
+      const h = this.state.standings[homeId];
+      const a = this.state.standings[awayId];
+      if (!h || !a) return;
+
+      h.played += 1;
+      a.played += 1;
+      h.gf += homeScore;
+      h.ga += awayScore;
+      a.gf += awayScore;
+      a.ga += homeScore;
+
+      if (homeScore > awayScore) {
+        h.wins += 1;
+        h.pts += 3;
+        a.losses += 1;
+      } else if (awayScore > homeScore) {
+        a.wins += 1;
+        a.pts += 3;
+        h.losses += 1;
+      } else {
+        h.draws += 1;
+        a.draws += 1;
+        h.pts += 1;
+        a.pts += 1;
+      }
+
+      if (goalScorers) {
+        goalScorers.forEach((gs) => {
+          const team = this.getTeamById(gs.teamId);
+          const player = team && team.players.find((p) => p.id === gs.playerId);
+          if (player) {
+            player.goals = (player.goals || 0) + gs.goals;
+          }
+        });
+      }
+    },
+
+    startLiveRoundMatch() {
+      const round = this.state.schedule[this.state.currentRoundIdx];
+      if (!round) return;
+      const fx = round.matches.find(
+        (m) => m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId
+      );
+      if (!fx) return;
+
+      const home = this.getTeamById(fx.homeId);
+      const away = this.getTeamById(fx.awayId);
+      this.liveMatch = Engine.createMatchState(home, away);
+      this.liveSubOutId = null;
+      this.activeTab = "match";
+      this.render();
+    },
+
+    applyRoundFinances(homeId, awayId, homeScore, awayScore) {
+      const updateTeam = (team, gf, ga) => {
+        if (!team) return;
+        const prize = gf > ga ? 42000 : gf === ga ? 24000 : 14000;
+        const payroll = team.players.reduce((s, p) => s + Data.calcSalary(p), 0);
+        team.budget = Math.max(0, (team.budget || 450000) + prize - Math.round(payroll * 0.4));
+      };
+      updateTeam(this.getTeamById(homeId), homeScore, awayScore);
+      updateTeam(this.getTeamById(awayId), awayScore, homeScore);
+    },
+
+    startPlayoffMatch() {
+      const playoffs = this.state.playoffs;
+      if (!playoffs || playoffs.championId) return;
+      const fx = playoffs.matches.find(
+        (m) => !m.played && (m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId)
+      );
+      if (!fx) return;
+      const home = this.getTeamById(fx.homeId);
+      const away = this.getTeamById(fx.awayId);
+      this.liveMatch = Engine.createMatchState(home, away);
+      this.liveMatch.isKnockout = true;
+      this.liveSubOutId = null;
+      this.activeTab = "match";
+      this.render();
+    },
+
+    simulatePlayoffStage() {
+      const playoffs = this.state.playoffs;
+      if (!playoffs || playoffs.championId) return;
+      playoffs.matches.forEach((fx) => {
+        if (!fx.played) {
+          const res = Engine.quickSimulateMatch(this.getTeamById(fx.homeId), this.getTeamById(fx.awayId), true);
+          fx.played = true;
+          fx.homeScore = res.homeScore;
+          fx.awayScore = res.awayScore;
+          fx.penalties = res.penalties;
+          fx.winnerId = res.winnerId;
+          res.goalScorers.forEach((gs) => {
+            const team = this.getTeamById(gs.teamId);
+            const player = team && team.players.find((p) => p.id === gs.playerId);
+            if (player) player.goals = (player.goals || 0) + gs.goals;
+          });
+        }
+      });
+      this.state.playoffs = Engine.advancePlayoffStage(playoffs);
+      if (this.state.playoffs.championId) {
+        const champ = this.getTeamById(this.state.playoffs.championId);
+        let topName = "-";
+        let topGoals = 0;
+        this.state.league.teams.forEach((t) =>
+          t.players.forEach((p) => {
+            if ((p.goals || 0) > topGoals) {
+              topGoals = p.goals;
+              topName = `${p.name} (${topGoals})`;
+            }
+          })
+        );
+        this.state.history.unshift({
+          season: this.state.league.season,
+          championName: champ.name,
+          topScorer: topName
+        });
+        if (News) {
+          News.addNews(this.state, {
+            category: "LIGA",
+            title: `CAMPEÃO! ${champ.name} conquista ${this.state.league.leagueName}!`,
+            body: `Fim de temporada eletrizante! ${champ.name} levantou a taça e ${topName} terminou como artilheiro.`
+          });
+          News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
+        }
+        UI.showToast(`Fim do campeonato! Campeão: ${champ.name}! Convites chegaram em Notícias.`);
+      } else {
+        UI.showToast(`Avançando para ${this.state.playoffs.stage}!`);
+      }
+      this.save();
+      this.activeTab = "standings";
+      this.render();
+    },
+
+    syncMatchSuspensions(match) {
+      [match.home, match.away].forEach((mTeam) => {
+        const realTeam = this.getTeamById(mTeam.id);
+        if (!realTeam) return;
+        realTeam.players.forEach((rp) => {
+          const mp = mTeam.players.find((p) => p.id === rp.id);
+          if (rp.suspended) {
+            rp.suspended = false; // Cumpriu a suspensão nesta partida
+          } else if (mp && mp.redCard) {
+            rp.suspended = true;
+          }
+        });
+      });
+    },
+
+    finishCurrentRound() {
+      const m = this.liveMatch;
+      if (!m || !m.finished) return;
+
+      this.syncMatchSuspensions(m);
+
+      const goalScorers = [
+        ...m.home.players.filter((p) => p.goals > 0).map((p) => ({ teamId: m.home.id, playerId: p.id, goals: p.goals })),
+        ...m.away.players.filter((p) => p.goals > 0).map((p) => ({ teamId: m.away.id, playerId: p.id, goals: p.goals }))
+      ];
+
+      if (m.isKnockout && this.state.playoffs) {
+        const fx = this.state.playoffs.matches.find(
+          (item) => !item.played && item.homeId === m.home.id && item.awayId === m.away.id
+        );
+        if (fx) {
+          fx.played = true;
+          fx.homeScore = m.homeScore;
+          fx.awayScore = m.awayScore;
+          fx.penalties = m.penalties || null;
+          fx.winnerId = m.penalties ? m.penalties.winnerId : m.homeScore > m.awayScore ? m.home.id : m.away.id;
+        }
+        goalScorers.forEach((gs) => {
+          const team = this.getTeamById(gs.teamId);
+          const player = team && team.players.find((p) => p.id === gs.playerId);
+          if (player) player.goals = (player.goals || 0) + gs.goals;
+        });
+        this.applyRoundFinances(m.home.id, m.away.id, m.homeScore, m.awayScore);
+        this.liveMatch = null;
+        this.stopTimer();
+        this.simulatePlayoffStage();
+        return;
+      }
+
+      this.applyResultToStandings(m.home.id, m.away.id, m.homeScore, m.awayScore, goalScorers);
+      this.applyRoundFinances(m.home.id, m.away.id, m.homeScore, m.awayScore);
+
+      const round = this.state.schedule[this.state.currentRoundIdx];
+      round.matches.forEach((fx) => {
+        if (fx.homeId === m.home.id && fx.awayId === m.away.id) {
+          fx.homeScore = m.homeScore;
+          fx.awayScore = m.awayScore;
+        } else {
+          const res = Engine.quickSimulateMatch(this.getTeamById(fx.homeId), this.getTeamById(fx.awayId), false);
+          fx.homeScore = res.homeScore;
+          fx.awayScore = res.awayScore;
+          this.applyResultToStandings(res.homeId, res.awayId, res.homeScore, res.awayScore, res.goalScorers);
+          this.applyRoundFinances(res.homeId, res.awayId, res.homeScore, res.awayScore);
+        }
+      });
+
+      round.played = true;
+      if (News) News.addRoundSummaryNews(this.state, round, (id) => this.getTeamById(id));
+      if (round.date) {
+        this.state.currentDate = Engine.addDays(round.date, 1);
+      }
+      // Garante que a escalação salva do usuário permaneça intacta após o jogo
+      const userTeamAfter = this.getUserTeam();
+      if (userTeamAfter && userTeamAfter.savedLineup) {
+        const validIds = new Set(userTeamAfter.players.map((p) => p.id));
+        const kept = userTeamAfter.savedLineup.starters.filter((id) => validIds.has(id));
+        if (kept.length === 5) {
+          userTeamAfter.starters = kept.slice();
+          userTeamAfter.formation = userTeamAfter.savedLineup.formation || userTeamAfter.formation;
+          userTeamAfter.mentality = userTeamAfter.savedLineup.mentality || userTeamAfter.mentality;
+        }
+      }
+      this.state.currentRoundIdx += 1;
+      if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
+        this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, this.state.currentDate);
+      }
+      this.liveMatch = null;
+      this.stopTimer();
+      this.save();
+      this.activeTab = "standings";
+      UI.showToast(this.state.playoffs ? "Fase classificatória encerrada! Mata-Mata definido." : "Rodada finalizada! Classificação atualizada.");
+      this.render();
+    },
+
+    bindNav() {
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.activeTab = btn.dataset.tab;
+          this.render();
+        });
+      });
+
+      const btnHome = document.getElementById("btn-home-menu");
+      if (btnHome) {
+        btnHome.addEventListener("click", () => {
+          this.stopTimer();
+          this.showStartScreen = true;
+          this.render();
+        });
+      }
+
+      const btnSound = document.getElementById("btn-toggle-sound");
+      if (btnSound && window.FM.Sound) {
+        btnSound.addEventListener("click", () => {
+          const on = window.FM.Sound.toggle();
+          btnSound.textContent = on ? "Som: ON" : "Som: OFF";
+        });
+      }
+    },
+
+    getNextMatchDate() {
+      const round = this.state.schedule[this.state.currentRoundIdx];
+      if (round && round.date) return round.date;
+      if (this.state.playoffs && !this.state.playoffs.championId && this.state.playoffs.date) {
+        return this.state.playoffs.date;
+      }
+      return null;
+    },
+
+    isTransferWindowOpen() {
+      const seasonOver =
+        this.state.currentRoundIdx >= (this.state.schedule || []).length &&
+        (!this.state.playoffs || Boolean(this.state.playoffs.championId));
+      if (seasonOver) return true;
+      const cur = this.state.currentDate || "2026-03-01";
+      const month = Number(cur.split("-")[1]);
+      return month === 3; // Aberta durante todo o mês de Março (até 31/03)
+    },
+
+    simulateSingleRoundAuto() {
+      const round = this.state.schedule[this.state.currentRoundIdx];
+      if (!round) return false;
+      round.matches.forEach((fx) => {
+        const res = Engine.quickSimulateMatch(this.getTeamById(fx.homeId), this.getTeamById(fx.awayId), false);
+        fx.homeScore = res.homeScore;
+        fx.awayScore = res.awayScore;
+        this.applyResultToStandings(res.homeId, res.awayId, res.homeScore, res.awayScore, res.goalScorers);
+        this.applyRoundFinances(res.homeId, res.awayId, res.homeScore, res.awayScore);
+      });
+      round.played = true;
+      if (News) News.addRoundSummaryNews(this.state, round, (id) => this.getTeamById(id));
+      this.state.currentRoundIdx += 1;
+      if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
+        this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, round.date || this.state.currentDate);
+      }
+      return true;
+    },
+
+    processTrainingOnDate(dateStr, showFeedback) {
+      const tr = (this.state.trainingDays || {})[dateStr];
+      if (!tr || tr.done) return [];
+      tr.done = true;
+      let userUpgrades = [];
+      this.state.league.teams.forEach((t) => {
+        const ups = Data.applyTrainingSession(t);
+        if (t.id === this.state.userTeamId) userUpgrades = ups;
+      });
+      if (showFeedback) {
+        if (userUpgrades.length > 0) {
+          const summary = userUpgrades
+            .slice(0, 3)
+            .map((u) => `${u.name.split(" ")[0]} (+1 ${u.attr})`)
+            .join(", ");
+          UI.showToast(`Treino concluído! Evoluções: ${summary}`);
+        } else {
+          UI.showToast("Treino concluído! Jovens ganharam experiência.");
+        }
+      }
+      return userUpgrades;
+    },
+
+    advanceOneDay() {
+      const nextDate = this.getNextMatchDate();
+      if (nextDate && this.state.currentDate === nextDate) {
+        UI.showToast("Hoje é dia de jogo! Clique em Ir para a Partida.");
+        return;
+      }
+      this.processTrainingOnDate(this.state.currentDate, true);
+      this.state.currentDate = Engine.addDays(this.state.currentDate, 1);
+      this.processTrainingOnDate(this.state.currentDate, true);
+      if (News) {
+        News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
+      }
+      const [y, m] = this.state.currentDate.split("-").map(Number);
+      this.calendarYear = y;
+      this.calendarMonth = m;
+      this.selectedCalendarDate = this.state.currentDate;
+      this.save();
+      this.render();
+    },
+
+    advanceToNextMatch() {
+      const nextDate = this.getNextMatchDate();
+      if (!nextDate) {
+        UI.showToast("Não há mais jogos agendados nesta temporada.");
+        return;
+      }
+      let trainingsRun = 0;
+      let totalUpgrades = 0;
+      let cursor = this.state.currentDate;
+      while (cursor <= nextDate) {
+        this.state.currentDate = cursor;
+        const tr = (this.state.trainingDays || {})[cursor];
+        if (tr && !tr.done) {
+          const ups = this.processTrainingOnDate(cursor, false);
+          trainingsRun++;
+          totalUpgrades += ups.length;
+        }
+        if (cursor !== nextDate && News) {
+          News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
+        }
+        if (cursor === nextDate) break;
+        cursor = Engine.addDays(cursor, 1);
+      }
+      this.state.currentDate = nextDate;
+      const [y, m] = nextDate.split("-").map(Number);
+      this.calendarYear = y;
+      this.calendarMonth = m;
+      this.selectedCalendarDate = nextDate;
+      this.save();
+      const trNote = trainingsRun > 0 ? ` · ${trainingsRun} treino(s) realizado(s) (${totalUpgrades} evolução(ões))` : "";
+      UI.showToast(`Dia de jogo (${Engine.formatDateBR(nextDate)})${trNote}!`);
+      this.render();
+    },
+
+    simUntilDate(targetDate) {
+      if (!targetDate || targetDate <= this.state.currentDate) return;
+      let simCount = 0;
+      let trainingsRun = 0;
+      let cursor = this.state.currentDate;
+      while (cursor <= targetDate) {
+        this.state.currentDate = cursor;
+        const tr = (this.state.trainingDays || {})[cursor];
+        if (tr && !tr.done) {
+          this.processTrainingOnDate(cursor, false);
+          trainingsRun++;
+        }
+        if (News) {
+          News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
+        }
+        const round = this.state.schedule[this.state.currentRoundIdx];
+        if (round && round.date && round.date === cursor) {
+          this.simulateSingleRoundAuto();
+          simCount++;
+        } else if (this.state.playoffs && !this.state.playoffs.championId && this.state.playoffs.date && this.state.playoffs.date === cursor) {
+          this.state.playoffs.matches.forEach((fx) => {
+            if (!fx.played) {
+              const res = Engine.quickSimulateMatch(this.getTeamById(fx.homeId), this.getTeamById(fx.awayId), true);
+              fx.played = true;
+              fx.homeScore = res.homeScore;
+              fx.awayScore = res.awayScore;
+              fx.penalties = res.penalties;
+              fx.winnerId = res.winnerId;
+              this.applyRoundFinances(res.homeId, res.awayId, res.homeScore, res.awayScore);
+            }
+          });
+          this.state.playoffs = Engine.advancePlayoffStage(this.state.playoffs);
+          if (this.state.playoffs.championId && News) {
+            News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
+          }
+          simCount++;
+        }
+        if (cursor === targetDate) break;
+        cursor = Engine.addDays(cursor, 1);
+      }
+      this.state.currentDate = targetDate;
+      const [y, m] = this.state.currentDate.split("-").map(Number);
+      this.calendarYear = y;
+      this.calendarMonth = m;
+      this.selectedCalendarDate = this.state.currentDate;
+      this.save();
+      UI.showToast(`Simulado até ${Engine.formatDateBR(targetDate)}: ${simCount} jogo(s) e ${trainingsRun} treino(s).`);
+      this.render();
+    },
+
+    applyPromotionAndRelegation(newSeason) {
+      if (!this.state.division || !Array.isArray(this.state.sisterTeams) || this.state.sisterTeams.length < 4) {
+        return null;
+      }
+
+      // Simula classificação rápida da outra divisão nesta carreira
+      const sisterStandings = Engine.createStandings(this.state.sisterTeams);
+      const sisterSched = Engine.generateSchedule(this.state.sisterTeams);
+      sisterSched.forEach((r) =>
+        r.matches.forEach((fx) => {
+          const h = this.state.sisterTeams.find((t) => t.id === fx.homeId);
+          const a = this.state.sisterTeams.find((t) => t.id === fx.awayId);
+          const res = Engine.quickSimulateMatch(h, a, false);
+          const sh = sisterStandings[h.id];
+          const sa = sisterStandings[a.id];
+          sh.played++; sa.played++;
+          sh.gf += res.homeScore; sh.ga += res.awayScore;
+          sa.gf += res.awayScore; sa.ga += res.homeScore;
+          if (res.homeScore > res.awayScore) { sh.wins++; sh.pts += 3; sa.losses++; }
+          else if (res.awayScore > res.homeScore) { sa.wins++; sa.pts += 3; sh.losses++; }
+          else { sh.draws++; sa.draws++; sh.pts++; sa.pts++; }
+        })
+      );
+
+      const curSorted = Engine.getSortedStandings(this.state.standings);
+      const sisSorted = Engine.getSortedStandings(sisterStandings);
+
+      let lnfTeams, silverTeams, promoted, relegated;
+
+      if (this.state.division === "lnf") {
+        const relegIds = new Set(curSorted.slice(-4).map((r) => r.teamId));
+        const promoIds = new Set(sisSorted.slice(0, 4).map((r) => r.teamId));
+
+        relegated = this.state.league.teams.filter((t) => relegIds.has(t.id));
+        const stayedLnf = this.state.league.teams.filter((t) => !relegIds.has(t.id));
+        promoted = this.state.sisterTeams.filter((t) => promoIds.has(t.id));
+        const stayedSilver = this.state.sisterTeams.filter((t) => !promoIds.has(t.id));
+
+        lnfTeams = [...stayedLnf, ...promoted];
+        silverTeams = [...stayedSilver, ...relegated];
+      } else {
+        const promoIds = new Set(curSorted.slice(0, 4).map((r) => r.teamId));
+        const relegIds = new Set(sisSorted.slice(-4).map((r) => r.teamId));
+
+        promoted = this.state.league.teams.filter((t) => promoIds.has(t.id));
+        const stayedSilver = this.state.league.teams.filter((t) => !promoIds.has(t.id));
+        relegated = this.state.sisterTeams.filter((t) => relegIds.has(t.id));
+        const stayedLnf = this.state.sisterTeams.filter((t) => !relegIds.has(t.id));
+
+        lnfTeams = [...stayedLnf, ...promoted];
+        silverTeams = [...stayedSilver, ...relegated];
+      }
+
+      // Verifica em qual divisão o clube do usuário vai jogar a nova temporada!
+      const userInLnf = lnfTeams.some((t) => t.id === this.state.userTeamId);
+      if (userInLnf) {
+        this.state.division = "lnf";
+        this.state.league.leagueName = `LNF ${newSeason} (Liga Nacional de Futsal)`;
+        this.state.league.teams = lnfTeams;
+        this.state.sisterTeams = silverTeams;
+      } else {
+        this.state.division = "silver";
+        this.state.league.leagueName = `LNF Silver ${newSeason}`;
+        this.state.league.teams = silverTeams;
+        this.state.sisterTeams = lnfTeams;
+      }
+
+      return {
+        promotedNames: promoted.map((t) => t.name),
+        relegatedNames: relegated.map((t) => t.name),
+        userDivision: this.state.division
+      };
+    },
+
+    updateHeader() {
+      const userTeam = this.getUserTeam();
+      document.getElementById("league-subtitle").textContent = this.state.league.leagueName;
+      const datePill = document.getElementById("date-pill");
+      if (datePill) datePill.textContent = Engine.formatDateBR(this.state.currentDate || "2026-03-01");
+      const pill = document.getElementById("user-team-pill");
+      pill.innerHTML = userTeam.logo
+        ? `<span class="club-inline"><img class="club-logo" src="${userTeam.logo}" width="18" height="18" alt="" /> ${userTeam.name}</span>`
+        : userTeam.name;
+
+      const total = this.state.schedule.length;
+      const current = Math.min(this.state.currentRoundIdx + 1, total);
+      const done = this.state.currentRoundIdx >= total;
+      const po = this.state.playoffs;
+      document.getElementById("round-pill").textContent = !done
+        ? `Rodada ${current}/${total}`
+        : po && !po.championId
+        ? `Mata-Mata · ${po.stage}`
+        : "Temporada Encerrada";
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === this.activeTab);
+      });
+
+      const badge = document.getElementById("news-badge");
+      if (badge) {
+        const pending = (this.state.offers ? this.state.offers.length : 0) + (this.state.jobOffers ? this.state.jobOffers.length : 0);
+        badge.textContent = String(pending);
+        badge.style.display = pending > 0 ? "inline-block" : "none";
+      }
+    },
+
+    render() {
+      const topbar = document.getElementById("app-topbar");
+      const main = document.getElementById("main-content");
+
+      if (this.showStartScreen) {
+        if (topbar) topbar.classList.add("hidden");
+        main.innerHTML = UI.renderStartScreen(this);
+        this.bindStartScreenEvents();
+        return;
+      }
+
+      if (topbar) topbar.classList.remove("hidden");
+      this.updateHeader();
+
+      if (this.activeTab === "squad") main.innerHTML = UI.renderSquadTab(this);
+      else if (this.activeTab === "calendar") main.innerHTML = UI.renderCalendarTab(this);
+      else if (this.activeTab === "news") main.innerHTML = UI.renderNewsTab(this);
+      else if (this.activeTab === "match") main.innerHTML = UI.renderMatchTab(this);
+      else if (this.activeTab === "standings") main.innerHTML = UI.renderStandingsTab(this);
+      else if (this.activeTab === "market") main.innerHTML = UI.renderMarketTab(this);
+      else if (this.activeTab === "editor") main.innerHTML = UI.renderEditorTab(this);
+
+      this.bindViewEvents();
+
+      if (this.activeTab === "match" && this.liveMatch) {
+        Court.syncLiveAnimation(this.liveMatch, Boolean(this.matchTimer), this.matchSpeed);
+      } else if (this.activeTab === "squad") {
+        const preview = document.getElementById("tactical-preview");
+        Court.drawTacticalPreview(preview, this.getUserTeam());
+      }
+    },
+
+    bindStartScreenEvents() {
+      document.querySelectorAll("[data-pick-slot]").forEach((card) => {
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          this.selectedNewCareerSlot = Number(card.dataset.pickSlot);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-load-slot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slot = Number(btn.dataset.loadSlot);
+          const loaded = Storage.loadSlot(slot);
+          if (!loaded) return;
+          this.stopTimer();
+          this.liveMatch = null;
+          this.activeSlot = slot;
+          this.hydrateLoadedState(loaded);
+          this.showStartScreen = false;
+          this.activeTab = "squad";
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-delete-slot]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slot = Number(btn.dataset.deleteSlot);
+          Storage.deleteSlot(slot);
+          this.selectedNewCareerSlot = slot;
+          UI.showToast(`Slot ${slot} apagado!`);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-select-comp]").forEach((card) => {
+        card.addEventListener("click", () => {
+          this.selectedCompetition = card.dataset.selectComp;
+          this.selectedStartClubId = null;
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-select-club]").forEach((card) => {
+        card.addEventListener("click", () => {
+          this.selectedStartClubId = card.dataset.selectClub;
+          this.render();
+        });
+      });
+
+      const btnStartNew = document.getElementById("btn-start-new-career");
+      if (btnStartNew) {
+        btnStartNew.addEventListener("click", () => {
+          const slots = Storage.getSlotsSummary();
+          const firstEmpty = slots.find((s) => s.empty);
+          const slotToUse = this.selectedNewCareerSlot || (firstEmpty ? firstEmpty.slot : 1);
+          const previewTeams = this.getPreviewTeamsForComp(this.selectedCompetition);
+          const clubId =
+            this.selectedStartClubId && previewTeams.some((t) => t.id === this.selectedStartClubId)
+              ? this.selectedStartClubId
+              : previewTeams[0].id;
+          this.startCompetition(this.selectedCompetition, clubId, slotToUse);
+        });
+      }
+
+      const startImport = document.getElementById("start-import-patch");
+      if (startImport) {
+        startImport.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const check = Data.validateLeaguePatch(parsed);
+              if (!check.ok) {
+                UI.showToast(`Erro no patch: ${check.error}`);
+                return;
+              }
+              parsed.teams.forEach((t) => {
+                t.short = t.short || t.name.slice(0, 3).toUpperCase();
+                t.color = t.color || "#3b82f6";
+                t.formation = t.formation || "3-1";
+                t.mentality = t.mentality || "balanced";
+                if (!Array.isArray(t.starters) || t.starters.length < 5) {
+                  t.starters = t.players.slice(0, 5).map((p) => p.id);
+                }
+                t.players.forEach((p) => {
+                  p.energy = 100;
+                  p.goals = 0;
+                  p.age = Number(p.age) || 24;
+                });
+              });
+              this.stopTimer();
+              this.liveMatch = null;
+              this.state = createFreshState(parsed);
+              this.editorTeamId = this.state.userTeamId;
+              this.showStartScreen = false;
+              this.activeTab = "squad";
+              this.save();
+              UI.showToast(`Patch "${parsed.leagueName}" carregado!`);
+              this.render();
+            } catch (err) {
+              UI.showToast("Arquivo JSON inválido.");
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+    },
+
+    bindViewEvents() {
+      const userTeam = this.getUserTeam();
+
+      // Squad events
+      document.querySelectorAll("[data-swap-starter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.swapStarter;
+          if (!this.selectedSwapStarter) {
+            this.selectedSwapStarter = id;
+          } else if (this.selectedSwapStarter === id) {
+            this.selectedSwapStarter = null;
+          } else {
+            // Garante que starters tenha exatamente os 5 em quadra antes de inverter
+            const onCourtIds = Engine.getOnCourtPlayers(userTeam).map((p) => p.id);
+            userTeam.starters = onCourtIds.slice();
+            const idxA = userTeam.starters.indexOf(this.selectedSwapStarter);
+            const idxB = userTeam.starters.indexOf(id);
+            if (idxA >= 0 && idxB >= 0) {
+              const tmp = userTeam.starters[idxA];
+              userTeam.starters[idxA] = userTeam.starters[idxB];
+              userTeam.starters[idxB] = tmp;
+              this.selectedSwapStarter = null;
+              this.save();
+              UI.showToast("Posições invertidas no quinteto titular!");
+            } else {
+              this.selectedSwapStarter = id;
+            }
+          }
+          this.render();
+        });
+      });
+
+      const btnSaveLineup = document.getElementById("btn-save-lineup");
+      if (btnSaveLineup) {
+        btnSaveLineup.addEventListener("click", () => {
+          const onCourtIds = Engine.getOnCourtPlayers(userTeam).map((p) => p.id);
+          userTeam.starters = onCourtIds.slice();
+          userTeam.savedLineup = {
+            starters: onCourtIds.slice(),
+            formation: userTeam.formation,
+            mentality: userTeam.mentality,
+            trainingFocus: userTeam.trainingFocus || "balanced"
+          };
+          this.save();
+          UI.showToast("Escalação salva! Este quinteto será mantido nos próximos jogos.");
+          this.render();
+        });
+      }
+
+      const btnRestoreLineup = document.getElementById("btn-restore-lineup");
+      if (btnRestoreLineup) {
+        btnRestoreLineup.addEventListener("click", () => {
+          if (!userTeam.savedLineup) return;
+          const validIds = new Set(userTeam.players.map((p) => p.id));
+          const restored = userTeam.savedLineup.starters.filter((id) => validIds.has(id));
+          if (restored.length === 5) {
+            userTeam.starters = restored.slice();
+          }
+          userTeam.formation = userTeam.savedLineup.formation || userTeam.formation;
+          userTeam.mentality = userTeam.savedLineup.mentality || userTeam.mentality;
+          userTeam.trainingFocus = userTeam.savedLineup.trainingFocus || "balanced";
+          this.selectedSwapStarter = null;
+          this.save();
+          UI.showToast("Escalação salva restaurada!");
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-swap-bench]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.selectedSwapStarter) return;
+          const benchId = btn.dataset.swapBench;
+          const onCourtIds = Engine.getOnCourtPlayers(userTeam).map((p) => p.id);
+          userTeam.starters = onCourtIds.slice();
+          const idx = userTeam.starters.indexOf(this.selectedSwapStarter);
+          if (idx >= 0) {
+            userTeam.starters[idx] = benchId;
+            this.selectedSwapStarter = null;
+            this.save();
+            this.render();
+          }
+        });
+      });
+
+      const selForm = document.getElementById("sel-formation");
+      if (selForm) {
+        selForm.addEventListener("change", (e) => {
+          userTeam.formation = e.target.value;
+          this.save();
+          this.render();
+        });
+      }
+
+      const selMent = document.getElementById("sel-mentality");
+      if (selMent) {
+        selMent.addEventListener("change", (e) => {
+          userTeam.mentality = e.target.value;
+          this.save();
+        });
+      }
+
+      const selTrain = document.getElementById("sel-training");
+      if (selTrain) {
+        selTrain.addEventListener("change", (e) => {
+          userTeam.trainingFocus = e.target.value;
+          this.save();
+          UI.showToast("Foco de treino atualizado!");
+        });
+      }
+
+      const selClub = document.getElementById("sel-user-club");
+      if (selClub) {
+        selClub.addEventListener("change", (e) => {
+          if (this.liveMatch) {
+            UI.showToast("Finalize a partida atual antes de trocar de clube.");
+            e.target.value = this.state.userTeamId;
+            return;
+          }
+          this.state.userTeamId = e.target.value;
+          this.selectedSwapStarter = null;
+          this.save();
+          this.render();
+        });
+      }
+
+      const btnSquadAdvance = document.getElementById("btn-squad-advance");
+      if (btnSquadAdvance) {
+        btnSquadAdvance.addEventListener("click", () => this.advanceToNextMatch());
+      }
+
+      const btnGoMatch = document.getElementById("btn-go-match");
+      if (btnGoMatch) {
+        btnGoMatch.addEventListener("click", () => this.startLiveRoundMatch());
+      }
+
+      const btnGoPlayoffs = document.getElementById("btn-go-playoffs");
+      if (btnGoPlayoffs) {
+        btnGoPlayoffs.addEventListener("click", () => {
+          this.activeTab = "match";
+          this.render();
+        });
+      }
+
+      const btnStartPlayoff = document.getElementById("btn-start-playoff-match");
+      if (btnStartPlayoff) {
+        btnStartPlayoff.addEventListener("click", () => this.startPlayoffMatch());
+      }
+
+      const btnSimPlayoff = document.getElementById("btn-sim-playoff-stage");
+      if (btnSimPlayoff) {
+        btnSimPlayoff.addEventListener("click", () => this.simulatePlayoffStage());
+      }
+
+      const btnNewSeason = document.getElementById("btn-new-season");
+      if (btnNewSeason) {
+        btnNewSeason.addEventListener("click", () => {
+          const prevDivision = this.state.division;
+          this.state.league.season = (this.state.league.season || 2026) + 1;
+          const newStart = `${this.state.league.season}-03-01`;
+
+          const mov = this.applyPromotionAndRelegation(this.state.league.season);
+
+          this.state.currentDate = newStart;
+          Data.progressSeasonPlayers(this.state.league.teams);
+          if (Array.isArray(this.state.sisterTeams)) {
+            Data.progressSeasonPlayers(this.state.sisterTeams);
+          }
+          this.state.schedule = Engine.generateSchedule(this.state.league.teams, newStart);
+          this.state.trainingDays = Engine.generateTrainingCalendar(newStart, this.state.schedule);
+          this.state.standings = Engine.createStandings(this.state.league.teams);
+          this.state.currentRoundIdx = 0;
+          this.state.playoffs = null;
+          this.state.jobOffers = [];
+          this.state.offers = [];
+          this.calendarYear = this.state.league.season;
+          this.calendarMonth = 3;
+          this.selectedCalendarDate = newStart;
+
+          if (mov && News) {
+            News.addNews(this.state, {
+              date: newStart,
+              category: "LIGA",
+              title: `Acesso & Rebaixamento ${this.state.league.season}: sobem 4, caem 4!`,
+              body: `Subiram para a LNF: ${mov.promotedNames.join(", ")}. Rebaixados para a LNF Silver: ${mov.relegatedNames.join(", ")}.`
+            });
+          }
+
+          this.save();
+          if (mov && prevDivision === "silver" && mov.userDivision === "lnf") {
+            UI.showToast(`PARABÉNS! Você subiu para a Elite da LNF ${this.state.league.season}!`);
+          } else if (mov && prevDivision === "lnf" && mov.userDivision === "silver") {
+            UI.showToast(`Rebaixado! Você disputará a LNF Silver ${this.state.league.season}.`);
+          } else {
+            UI.showToast(`Temporada ${this.state.league.season} iniciada! Elencos evoluíram.`);
+          }
+          this.render();
+        });
+      }
+
+      // Calendar events
+      const btnCalPrev = document.getElementById("btn-cal-prev");
+      if (btnCalPrev) {
+        btnCalPrev.addEventListener("click", () => {
+          const [cy, cm] = (this.state.currentDate || "2026-03-01").split("-").map(Number);
+          let y = this.calendarYear || cy;
+          let m = (this.calendarMonth || cm) - 1;
+          if (m < 1) { m = 12; y -= 1; }
+          this.calendarYear = y;
+          this.calendarMonth = m;
+          this.render();
+        });
+      }
+
+      const btnCalNext = document.getElementById("btn-cal-next");
+      if (btnCalNext) {
+        btnCalNext.addEventListener("click", () => {
+          const [cy, cm] = (this.state.currentDate || "2026-03-01").split("-").map(Number);
+          let y = this.calendarYear || cy;
+          let m = (this.calendarMonth || cm) + 1;
+          if (m > 12) { m = 1; y += 1; }
+          this.calendarYear = y;
+          this.calendarMonth = m;
+          this.render();
+        });
+      }
+
+      const btnCalToday = document.getElementById("btn-cal-today");
+      if (btnCalToday) {
+        btnCalToday.addEventListener("click", () => {
+          const [cy, cm] = (this.state.currentDate || "2026-03-01").split("-").map(Number);
+          this.calendarYear = cy;
+          this.calendarMonth = cm;
+          this.selectedCalendarDate = this.state.currentDate;
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-cal-date]").forEach((cell) => {
+        cell.addEventListener("click", () => {
+          this.selectedCalendarDate = cell.dataset.calDate;
+          this.render();
+        });
+      });
+
+      const btnRunTr = document.getElementById("btn-run-training-today");
+      if (btnRunTr) {
+        btnRunTr.addEventListener("click", () => {
+          this.processTrainingOnDate(this.state.currentDate, true);
+          this.save();
+          this.render();
+        });
+      }
+
+      const btnAdvDay = document.getElementById("btn-advance-day");
+      if (btnAdvDay) btnAdvDay.addEventListener("click", () => this.advanceOneDay());
+
+      const btnAdvNext = document.getElementById("btn-advance-next-match");
+      if (btnAdvNext) btnAdvNext.addEventListener("click", () => this.advanceToNextMatch());
+
+      const btnCalPlayToday = document.getElementById("btn-cal-play-today");
+      if (btnCalPlayToday) {
+        btnCalPlayToday.addEventListener("click", () => {
+          if (this.state.schedule[this.state.currentRoundIdx]) this.startLiveRoundMatch();
+          else if (this.state.playoffs) this.startPlayoffMatch();
+        });
+      }
+
+      const btnSimUntil = document.getElementById("btn-sim-until-date");
+      if (btnSimUntil) {
+        btnSimUntil.addEventListener("click", () => this.simUntilDate(btnSimUntil.dataset.targetDate));
+      }
+
+      // News & Offers events
+      document.querySelectorAll("[data-accept-offer]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const offers = this.state.offers || [];
+          const idx = offers.findIndex((o) => o.id === btn.dataset.acceptOffer);
+          if (idx < 0) return;
+          const off = offers[idx];
+          if (userTeam.players.length <= 6) {
+            UI.showToast("Você precisa manter pelo menos 6 atletas no elenco.");
+            return;
+          }
+          const buyer = this.getTeamById(off.buyerTeamId);
+          const pIdx = userTeam.players.findIndex((p) => p.id === off.playerId);
+          if (!buyer || pIdx < 0) {
+            offers.splice(idx, 1);
+            this.render();
+            return;
+          }
+          const player = userTeam.players.splice(pIdx, 1)[0];
+          userTeam.starters = userTeam.starters.filter((id) => id !== player.id);
+          while (userTeam.starters.length < 5) {
+            const next = userTeam.players.find((p) => !userTeam.starters.includes(p.id));
+            if (next) userTeam.starters.push(next.id);
+            else break;
+          }
+          userTeam.budget = (userTeam.budget || 0) + off.amount;
+          buyer.budget = Math.max(0, (buyer.budget || 0) - off.amount);
+          buyer.players.push(player);
+          offers.splice(idx, 1);
+          if (News) {
+            News.addNews(this.state, {
+              category: "MERCADO",
+              title: `NEGÓCIO FECHADO! ${userTeam.short} vende ${player.name} ao ${buyer.short}`,
+              body: `Transferência oficializada por ${Data.formatMoney(off.amount)}.`
+            });
+          }
+          this.save();
+          UI.showToast(`${player.name} vendido ao ${buyer.name} por ${Data.formatMoney(off.amount)}!`);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-reject-offer]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.state.offers = (this.state.offers || []).filter((o) => o.id !== btn.dataset.rejectOffer);
+          this.save();
+          UI.showToast("Proposta recusada.");
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-accept-job]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const job = (this.state.jobOffers || []).find((j) => j.id === btn.dataset.acceptJob);
+          if (!job) return;
+          this.state.userTeamId = job.teamId;
+          this.editorTeamId = job.teamId;
+          this.state.jobOffers = [];
+          this.state.offers = [];
+          this.selectedSwapStarter = null;
+          if (News) {
+            News.addNews(this.state, {
+              category: "CARREIRA",
+              title: `NOVO COMANDO! Você assumiu o ${job.clubName}!`,
+              body: `A diretoria apresentou você oficialmente como novo treinador para a próxima temporada.`
+            });
+          }
+          this.save();
+          this.activeTab = "squad";
+          UI.showToast(`Bem-vindo ao ${job.clubName}!`);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-reject-job]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.state.jobOffers = (this.state.jobOffers || []).filter((j) => j.id !== btn.dataset.rejectJob);
+          this.save();
+          UI.showToast("Convite recusado.");
+          this.render();
+        });
+      });
+
+      // Market events
+      const marketSearch = document.getElementById("market-search-input");
+      if (marketSearch) {
+        marketSearch.addEventListener("input", (e) => {
+          const pos = e.target.selectionStart;
+          this.marketSearchQuery = e.target.value;
+          this.render();
+          const nextInput = document.getElementById("market-search-input");
+          if (nextInput) {
+            nextInput.focus();
+            if (typeof pos === "number") nextInput.setSelectionRange(pos, pos);
+          }
+        });
+      }
+
+      const marketStateFilter = document.getElementById("market-state-filter");
+      if (marketStateFilter) {
+        marketStateFilter.addEventListener("change", (e) => {
+          this.marketStateFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      const marketFilter = document.getElementById("market-pos-filter");
+      if (marketFilter) {
+        marketFilter.addEventListener("change", (e) => {
+          this.marketPosFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-sign-free]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.isTransferWindowOpen()) {
+            UI.showToast("Janela de transferências fechada! Aguarde o fim da temporada.");
+            return;
+          }
+          const list = this.state.freeAgents || [];
+          const idx = list.findIndex((p) => p.id === btn.dataset.signFree);
+          if (idx < 0) return;
+          const player = list[idx];
+          const fee = Data.calcFreeAgentFee(player);
+          if ((userTeam.budget || 0) < fee) {
+            UI.showToast("Saldo insuficiente!");
+            return;
+          }
+          list.splice(idx, 1);
+          userTeam.budget -= fee;
+          userTeam.players.push(player);
+          this.save();
+          UI.showToast(`${player.name} (${player.state}) assinou com ${userTeam.short} por ${Data.formatMoney(fee)}!`);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-buy-player]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.isTransferWindowOpen()) {
+            UI.showToast("Janela de transferências fechada! Aguarde o fim da temporada.");
+            return;
+          }
+          const fromTeam = this.getTeamById(btn.dataset.buyTeam);
+          const pIdx = fromTeam.players.findIndex((p) => p.id === btn.dataset.buyPlayer);
+          if (pIdx < 0 || fromTeam.players.length <= 6) return;
+          const player = fromTeam.players[pIdx];
+          const price = Data.calcBuyPrice(player);
+          if ((userTeam.budget || 0) < price) {
+            UI.showToast("Saldo insuficiente!");
+            return;
+          }
+          fromTeam.players.splice(pIdx, 1);
+          fromTeam.starters = fromTeam.starters.filter((id) => id !== player.id);
+          while (fromTeam.starters.length < 5) {
+            const next = fromTeam.players.find((p) => !fromTeam.starters.includes(p.id));
+            if (next) fromTeam.starters.push(next.id);
+            else break;
+          }
+          fromTeam.budget = (fromTeam.budget || 450000) + price;
+          userTeam.budget -= price;
+          userTeam.players.push(player);
+          this.save();
+          UI.showToast(`${player.name} contratado por ${Data.formatMoney(price)}!`);
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-sell-player]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.isTransferWindowOpen()) {
+            UI.showToast("Janela de transferências fechada! Aguarde o fim da temporada.");
+            return;
+          }
+          if (userTeam.players.length <= 6) return;
+          const pIdx = userTeam.players.findIndex((p) => p.id === btn.dataset.sellPlayer);
+          if (pIdx < 0) return;
+          const player = userTeam.players[pIdx];
+          const price = Data.calcSellValue(player);
+          userTeam.players.splice(pIdx, 1);
+          userTeam.starters = userTeam.starters.filter((id) => id !== player.id);
+          while (userTeam.starters.length < 5) {
+            const next = userTeam.players.find((p) => !userTeam.starters.includes(p.id));
+            if (next) userTeam.starters.push(next.id);
+            else break;
+          }
+          userTeam.budget = (userTeam.budget || 450000) + price;
+          // Coloca o jogador em outro clube aleatório da liga
+          const others = this.state.league.teams.filter((t) => t.id !== userTeam.id);
+          const buyer = others[Math.floor(Math.random() * others.length)];
+          if (buyer) buyer.players.push(player);
+          this.save();
+          UI.showToast(`${player.name} vendido por ${Data.formatMoney(price)}!`);
+          this.render();
+        });
+      });
+
+      // Match events
+      const btnStartMatch = document.getElementById("btn-start-match");
+      if (btnStartMatch) {
+        btnStartMatch.addEventListener("click", () => this.startLiveRoundMatch());
+      }
+
+      const btnTogglePlay = document.getElementById("btn-toggle-play");
+      if (btnTogglePlay) {
+        btnTogglePlay.addEventListener("click", () => {
+          if (this.matchTimer) this.stopTimer();
+          else this.startTimer();
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-speed]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.matchSpeed = Number(btn.dataset.speed);
+          if (this.matchTimer) this.startTimer();
+          this.render();
+        });
+      });
+
+      const btnSecondHalf = document.getElementById("btn-second-half");
+      if (btnSecondHalf) {
+        btnSecondHalf.addEventListener("click", () => {
+          Engine.startSecondHalf(this.liveMatch);
+          this.startTimer();
+          this.render();
+        });
+      }
+
+      const btnFinishRound = document.getElementById("btn-finish-round");
+      if (btnFinishRound) {
+        btnFinishRound.addEventListener("click", () => this.finishCurrentRound());
+      }
+
+      const btnTimeout = document.getElementById("btn-timeout");
+      if (btnTimeout && this.liveMatch) {
+        btnTimeout.addEventListener("click", () => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          if (team.timeoutsLeft <= 0) return;
+          team.timeoutsLeft -= 1;
+          this.stopTimer();
+          team.players.forEach((p) => (p.energy = Math.min(100, p.energy + 10)));
+          this.liveMatch.logs.unshift({
+            type: "info",
+            text: `TEMPO TÉCNICO pedido por ${team.name}! Equipe recupera fôlego (+10%).`
+          });
+          this.render();
+        });
+      }
+
+      const btnFlyGK = document.getElementById("btn-fly-gk");
+      if (btnFlyGK && this.liveMatch) {
+        btnFlyGK.addEventListener("click", () => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          team.flyGK = !team.flyGK;
+          this.liveMatch.logs.unshift({
+            type: "info",
+            text: `${team.short} ${team.flyGK ? "ativou o GOLEIRO-LINHA!" : "desativou o goleiro-linha."}`
+          });
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-take-fk]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.liveMatch || !this.liveMatch.pendingFreeKick) return;
+          const fk = this.liveMatch.pendingFreeKick;
+          Engine.executeDirectFreeKick(this.liveMatch, fk.atkSide, btn.dataset.takeFk, fk.clock);
+          this.startTimer();
+          this.render();
+        });
+      });
+
+      const btnQuickSim = document.getElementById("btn-quick-sim");
+      if (btnQuickSim && this.liveMatch) {
+        btnQuickSim.addEventListener("click", () => {
+          this.stopTimer();
+          while (!this.liveMatch.finished) {
+            if (this.liveMatch.halftimePaused) Engine.startSecondHalf(this.liveMatch);
+            if (this.liveMatch.pendingFreeKick) {
+              const fk = this.liveMatch.pendingFreeKick;
+              const team = fk.atkSide === "home" ? this.liveMatch.home : this.liveMatch.away;
+              const best = team.players.slice().sort((a, b) => b.attrs.fin - a.attrs.fin)[0];
+              Engine.executeDirectFreeKick(this.liveMatch, fk.atkSide, best.id, fk.clock);
+            }
+            Engine.stepMatch(this.liveMatch, null);
+          }
+          this.render();
+        });
+      }
+
+      const liveForm = document.getElementById("live-formation");
+      if (liveForm && this.liveMatch) {
+        liveForm.addEventListener("change", (e) => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          team.formation = e.target.value;
+          this.render();
+        });
+      }
+
+      const liveMent = document.getElementById("live-mentality");
+      if (liveMent && this.liveMatch) {
+        liveMent.addEventListener("change", (e) => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          team.mentality = e.target.value;
+        });
+      }
+
+      document.querySelectorAll("[data-live-out]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.liveOut;
+          if (!this.liveSubOutId) {
+            this.liveSubOutId = id;
+          } else if (this.liveSubOutId === id) {
+            this.liveSubOutId = null;
+          } else if (this.liveMatch) {
+            const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+            const onCourtIds = Engine.getOnCourtPlayers(team).map((p) => p.id);
+            team.starters = onCourtIds.slice();
+            const idxA = team.starters.indexOf(this.liveSubOutId);
+            const idxB = team.starters.indexOf(id);
+            if (idxA >= 0 && idxB >= 0) {
+              const tmp = team.starters[idxA];
+              team.starters[idxA] = team.starters[idxB];
+              team.starters[idxB] = tmp;
+              this.liveSubOutId = null;
+            }
+          }
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-live-in]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.liveSubOutId || !this.liveMatch) return;
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          const idx = team.starters.indexOf(this.liveSubOutId);
+          if (idx >= 0) {
+            const outP = team.players.find((p) => p.id === this.liveSubOutId);
+            const inP = team.players.find((p) => p.id === btn.dataset.liveIn);
+            team.starters[idx] = btn.dataset.liveIn;
+            this.liveSubOutId = null;
+            this.liveMatch.logs.unshift({
+              type: "info",
+              text: `Substituição (${team.short}): Sai ${outP.name}, entra ${inP.name}.`
+            });
+            this.render();
+          }
+        });
+      });
+
+      // Editor & Patch events
+      const btnLoadLnf = document.getElementById("btn-load-lnf-2026");
+      if (btnLoadLnf && window.FM.LNF_2026_PATCH) {
+        btnLoadLnf.addEventListener("click", () => {
+          const patch = cloneLnfPatch();
+          this.stopTimer();
+          this.liveMatch = null;
+          this.state = createFreshState(patch);
+          this.editorTeamId = this.state.userTeamId;
+          this.save();
+          UI.showToast(`Patch "${patch.leagueName}" restaurado com 16 times!`);
+          this.render();
+        });
+      }
+
+      const btnLoadSilver = document.getElementById("btn-load-silver-2026");
+      if (btnLoadSilver && window.FM.LNF_SILVER_2026_PATCH) {
+        btnLoadSilver.addEventListener("click", () => {
+          const patch = cloneSilverPatch();
+          this.stopTimer();
+          this.liveMatch = null;
+          this.state = createFreshState(patch);
+          this.editorTeamId = this.state.userTeamId;
+          this.save();
+          UI.showToast(`Patch "${patch.leagueName}" carregado com 16 times!`);
+          this.render();
+        });
+      }
+
+      const btnLoadBrasileiro = document.getElementById("btn-load-brasileiro-2026");
+      if (btnLoadBrasileiro && window.FM.BRASILEIRO_2026_PATCH) {
+        btnLoadBrasileiro.addEventListener("click", () => {
+          const patch = cloneBrasileiroPatch();
+          this.stopTimer();
+          this.liveMatch = null;
+          this.state = createFreshState(patch);
+          this.editorTeamId = this.state.userTeamId;
+          this.save();
+          UI.showToast(`Patch "${patch.leagueName}" carregado com 10 times!`);
+          this.render();
+        });
+      }
+
+      const btnLoadTaca = document.getElementById("btn-load-taca-2026");
+      if (btnLoadTaca && window.FM.TACA_BRASIL_2026_PATCH) {
+        btnLoadTaca.addEventListener("click", () => {
+          const patch = cloneTacaBrasilPatch();
+          this.stopTimer();
+          this.liveMatch = null;
+          this.state = createFreshState(patch);
+          this.editorTeamId = this.state.userTeamId;
+          this.save();
+          UI.showToast(`Patch "${patch.leagueName}" carregado com 10 times!`);
+          this.render();
+        });
+      }
+
+      const btnExport = document.getElementById("btn-export-patch");
+      if (btnExport) {
+        btnExport.addEventListener("click", () => {
+          Storage.downloadLeagueJson(this.state.league);
+          UI.showToast("Patch .json exportado!");
+        });
+      }
+
+      const inputImport = document.getElementById("input-import-patch");
+      if (inputImport) {
+        inputImport.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              const check = Data.validateLeaguePatch(parsed);
+              if (!check.ok) {
+                UI.showToast(`Erro no patch: ${check.error}`);
+                return;
+              }
+              // Normaliza campos opcionais
+              parsed.teams.forEach((t) => {
+                t.short = t.short || t.name.slice(0, 3).toUpperCase();
+                t.color = t.color || "#3b82f6";
+                t.formation = t.formation || "3-1";
+                t.mentality = t.mentality || "balanced";
+                if (!Array.isArray(t.starters) || t.starters.length < 5) {
+                  t.starters = t.players.slice(0, 5).map((p) => p.id);
+                }
+                t.players.forEach((p) => {
+                  p.energy = 100;
+                  p.goals = 0;
+                  p.age = Number(p.age) || 24;
+                });
+              });
+
+              this.stopTimer();
+              this.liveMatch = null;
+              this.state = createFreshState(parsed);
+              this.editorTeamId = this.state.userTeamId;
+              this.save();
+              UI.showToast(`Patch "${parsed.leagueName}" carregado com sucesso!`);
+              this.render();
+            } catch (err) {
+              UI.showToast("Arquivo JSON inválido.");
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      const btnReset = document.getElementById("btn-reset-default");
+      if (btnReset) {
+        btnReset.addEventListener("click", () => {
+          this.stopTimer();
+          this.liveMatch = null;
+          Storage.clearState();
+          this.state = createFreshState(Data.createDefaultLeague());
+          this.editorTeamId = this.state.userTeamId;
+          this.save();
+          UI.showToast("Liga Fictícia (8 times) carregada!");
+          this.render();
+        });
+      }
+
+      const edSelectTeam = document.getElementById("ed-select-team");
+      if (edSelectTeam) {
+        edSelectTeam.addEventListener("change", (e) => {
+          this.editorTeamId = e.target.value;
+          this.render();
+        });
+      }
+
+      const btnSaveTeam = document.getElementById("btn-save-team-info");
+      if (btnSaveTeam) {
+        btnSaveTeam.addEventListener("click", () => {
+          const team = this.getTeamById(this.editorTeamId);
+          const name = document.getElementById("ed-team-name").value.trim();
+          const short = document.getElementById("ed-team-short").value.trim().toUpperCase();
+          const color = document.getElementById("ed-team-color").value;
+          if (!name || !short) {
+            UI.showToast("Preencha nome e sigla do time.");
+            return;
+          }
+          team.name = name;
+          team.short = short;
+          team.color = color;
+          if (this.state.standings[team.id]) {
+            this.state.standings[team.id].name = name;
+            this.state.standings[team.id].short = short;
+            this.state.standings[team.id].color = color;
+          }
+          this.save();
+          UI.showToast("Dados do time salvos!");
+          this.render();
+        });
+      }
+
+      const btnAddPlayer = document.getElementById("btn-add-player");
+      if (btnAddPlayer) {
+        btnAddPlayer.addEventListener("click", () => {
+          const team = this.getTeamById(this.editorTeamId);
+          const name = document.getElementById("new-p-name").value.trim();
+          const age = Number(document.getElementById("new-p-age").value) || 23;
+          const pos = document.getElementById("new-p-pos").value;
+          if (!name) {
+            UI.showToast("Digite o nome do jogador.");
+            return;
+          }
+          const newP = Data.generatePlayer(`custom_${Date.now()}`, pos, 3);
+          newP.name = name;
+          newP.age = age;
+          team.players.push(newP);
+          this.save();
+          UI.showToast(`${name} adicionado ao elenco!`);
+          this.render();
+        });
+      }
+
+      document.querySelectorAll("[data-ed-p]").forEach((input) => {
+        input.addEventListener("change", () => {
+          const team = this.getTeamById(this.editorTeamId);
+          const p = team.players.find((pl) => pl.id === input.dataset.edP);
+          if (!p) return;
+          if (input.dataset.field) {
+            p[input.dataset.field] = input.dataset.field === "age" ? Number(input.value) : input.value;
+          } else if (input.dataset.attr) {
+            p.attrs[input.dataset.attr] = Math.max(1, Math.min(99, Number(input.value) || 50));
+          }
+          this.save();
+        });
+      });
+
+      document.querySelectorAll("[data-del-p]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const team = this.getTeamById(this.editorTeamId);
+          if (team.players.length <= 5) return;
+          const id = btn.dataset.delP;
+          team.players = team.players.filter((p) => p.id !== id);
+          team.starters = team.starters.filter((sid) => sid !== id);
+          while (team.starters.length < 5) {
+            const next = team.players.find((p) => !team.starters.includes(p.id));
+            if (next) team.starters.push(next.id);
+            else break;
+          }
+          this.save();
+          this.render();
+        });
+      });
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => app.init());
+})();

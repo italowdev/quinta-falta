@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quinta Falta — Manager de Futsal</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo-quinta-falta.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header id="app-topbar" class="topbar">
+      <div id="btn-home-menu" class="brand clickable" title="Voltar à Tela Inicial">
+        <img class="brand-logo-img" src="assets/logo-quinta-falta.svg" alt="Quinta Falta" />
+        <div>
+          <h1>Quinta Falta</h1>
+          <span id="league-subtitle" class="subtitle">LNF 2026</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button class="nav-btn active" data-tab="squad">Elenco &amp; Tática</button>
+        <button class="nav-btn" data-tab="calendar">Calendário</button>
+        <button class="nav-btn" data-tab="news">Notícias <span id="news-badge" style="display:none;background:var(--red);color:#fff;padding:1px 6px;border-radius:999px;font-size:0.7rem;margin-left:4px">0</span></button>
+        <button class="nav-btn" data-tab="match">Partida ao Vivo</button>
+        <button class="nav-btn" data-tab="standings">Tabela &amp; Jogos</button>
+        <button class="nav-btn" data-tab="market">Mercado</button>
+        <button class="nav-btn" data-tab="editor">Editor</button>
+      </nav>
+
+      <div class="topbar-club">
+        <button class="btn btn-sm" id="btn-toggle-sound" title="Ligar/Desligar sons">Som: ON</button>
+        <span id="date-pill" class="club-pill" style="color:var(--blue)">01/03/2026</span>
+        <span id="user-team-pill" class="club-pill">Meu Clube</span>
+        <span id="round-pill" class="round-pill">Rodada 1/7</span>
+      </div>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- Conteúdo renderizado dinamicamente -->
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script defer src="js/data.js"></script>
+  <script defer src="js/database.js"></script>
+  <script defer src="js/free-agents.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/news.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/court.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
