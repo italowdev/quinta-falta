@@ -116,7 +116,7 @@ window.FM = window.FM || {};
             <table>
               <thead>
                 <tr>
-                  <th>Vaga</th><th>Pos</th><th>Jogador</th><th>Idade</th><th>OVR</th><th>FIN</th><th>PAS</th><th>MAR</th><th>GOL</th><th>Ação</th>
+                  <th>Vaga</th><th class="hide-mobile">Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,25 +128,25 @@ window.FM = window.FM || {};
                     return `
                   <tr class="${app.selectedSwapStarter === p.id ? "highlight-row" : ""}">
                     <td><span class="pos-badge pos-${slotPos}">${slotPos}</span></td>
-                    <td><span class="pos-badge pos-${p.pos}" style="opacity:0.85">${p.pos}</span></td>
+                    <td class="hide-mobile"><span class="pos-badge pos-${p.pos}" style="opacity:0.85">${p.pos}</span></td>
                     <td>
                       <strong>${esc(p.name)}</strong>
                       ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}
-                      ${fit.penalty > 0 ? `<span style="color:var(--red);font-size:0.74rem;font-weight:700;margin-left:4px">(-${fit.penalty} OVR)</span>` : ""}
+                      ${fit.penalty > 0 ? `<span style="color:var(--red);font-size:0.74rem;font-weight:700;margin-left:4px">(-${fit.penalty})</span>` : ""}
                       ${(() => {
                         const pot = window.FM.Data.ensurePlayerPotential(p);
                         const baseOvr = calcOverall(p);
                         return p.age < 30 && pot > baseOvr
-                          ? `<span class="muted" style="font-size:0.7rem;margin-left:4px">POT ${pot}</span>`
+                          ? `<span class="muted hide-mobile" style="font-size:0.7rem;margin-left:4px">POT ${pot}</span>`
                           : "";
                       })()}
                     </td>
-                    <td>${p.age}</td>
+                    <td class="hide-mobile">${p.age}</td>
                     <td>${renderOvrBadge(effOvr)}</td>
-                    <td>${p.attrs.fin}</td>
-                    <td>${p.attrs.pas}</td>
-                    <td>${p.attrs.mar}</td>
-                    <td>${p.attrs.gk}</td>
+                    <td class="hide-mobile">${p.attrs.fin}</td>
+                    <td class="hide-mobile">${p.attrs.pas}</td>
+                    <td class="hide-mobile">${p.attrs.mar}</td>
+                    <td class="hide-mobile">${p.attrs.gk}</td>
                     <td>
                       <button class="btn btn-sm ${app.selectedSwapStarter === p.id ? "btn-primary" : app.selectedSwapStarter ? "btn-amber" : ""}" data-swap-starter="${p.id}">
                         ${app.selectedSwapStarter === p.id ? "Selecionado" : app.selectedSwapStarter ? "Inverter" : "Trocar"}
@@ -164,7 +164,7 @@ window.FM = window.FM || {};
             <table>
               <thead>
                 <tr>
-                  <th>Pos</th><th>Jogador</th><th>Idade</th><th>OVR</th><th>FIN</th><th>PAS</th><th>MAR</th><th>GOL</th><th>Ação</th>
+                  <th>Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
                 </tr>
               </thead>
               <tbody>
@@ -174,12 +174,12 @@ window.FM = window.FM || {};
                   <tr>
                     <td><span class="pos-badge pos-${p.pos}">${p.pos}</span></td>
                     <td>${esc(p.name)} ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}</td>
-                    <td>${p.age}</td>
+                    <td class="hide-mobile">${p.age}</td>
                     <td>${renderOvrBadge(calcOverall(p))}</td>
-                    <td>${p.attrs.fin}</td>
-                    <td>${p.attrs.pas}</td>
-                    <td>${p.attrs.mar}</td>
-                    <td>${p.attrs.gk}</td>
+                    <td class="hide-mobile">${p.attrs.fin}</td>
+                    <td class="hide-mobile">${p.attrs.pas}</td>
+                    <td class="hide-mobile">${p.attrs.mar}</td>
+                    <td class="hide-mobile">${p.attrs.gk}</td>
                     <td>
                       <button class="btn btn-sm btn-blue" data-swap-bench="${p.id}" ${app.selectedSwapStarter && !p.suspended ? "" : "disabled"}>
                         Entrar
@@ -703,7 +703,7 @@ window.FM = window.FM || {};
             <table>
               <thead>
                 <tr>
-                  <th>#</th><th>Time</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th>
+                  <th>#</th><th>Time</th><th>P</th><th>J</th><th>V</th><th class="hide-mobile">E</th><th class="hide-mobile">D</th><th class="hide-mobile">GP</th><th class="hide-mobile">GC</th><th>SG</th>
                 </tr>
               </thead>
               <tbody>
@@ -731,10 +731,10 @@ window.FM = window.FM || {};
                     <td><strong>${r.pts}</strong></td>
                     <td>${r.played}</td>
                     <td>${r.wins}</td>
-                    <td>${r.draws}</td>
-                    <td>${r.losses}</td>
-                    <td>${r.gf}</td>
-                    <td>${r.ga}</td>
+                    <td class="hide-mobile">${r.draws}</td>
+                    <td class="hide-mobile">${r.losses}</td>
+                    <td class="hide-mobile">${r.gf}</td>
+                    <td class="hide-mobile">${r.ga}</td>
                     <td>${r.gf - r.ga}</td>
                   </tr>`;
                   })
@@ -1266,7 +1266,7 @@ window.FM = window.FM || {};
               <h2 class="card-title">2. Escolha seu Clube</h2>
               <p class="muted">Clique no clube que você deseja comandar e inicie a temporada.</p>
             </div>
-            <button class="btn btn-primary" id="btn-start-new-career" style="padding:11px 22px;font-size:0.96rem">
+            <button class="btn btn-primary" data-start-new-career="1" style="padding:11px 22px;font-size:0.96rem">
               ${targetSlotObj && !targetSlotObj.empty ? `Sobrescrever Slot ${targetSlot} e Iniciar` : `Iniciar Nova Carreira no Slot ${targetSlot}`}
             </button>
           </div>
@@ -1284,6 +1284,12 @@ window.FM = window.FM || {};
               </div>`
               )
               .join("")}
+          </div>
+
+          <div class="mobile-only" style="margin-top:14px">
+            <button class="btn btn-primary" data-start-new-career="1" style="width:100%;padding:12px 18px;font-size:0.95rem">
+              ${targetSlotObj && !targetSlotObj.empty ? `Sobrescrever Slot ${targetSlot} e Iniciar` : `Iniciar Nova Carreira no Slot ${targetSlot}`}
+            </button>
           </div>
         </div>
       </div>

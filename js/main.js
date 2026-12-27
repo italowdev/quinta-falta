@@ -1069,8 +1069,7 @@ window.FM = window.FM || {};
         });
       });
 
-      const btnStartNew = document.getElementById("btn-start-new-career");
-      if (btnStartNew) {
+      document.querySelectorAll("[data-start-new-career]").forEach((btnStartNew) => {
         btnStartNew.addEventListener("click", () => {
           const slots = Storage.getSlotsSummary();
           const firstEmpty = slots.find((s) => s.empty);
@@ -1082,7 +1081,7 @@ window.FM = window.FM || {};
               : previewTeams[0].id;
           this.startCompetition(this.selectedCompetition, clubId, slotToUse);
         });
-      }
+      });
 
       const startImport = document.getElementById("start-import-patch");
       if (startImport) {
