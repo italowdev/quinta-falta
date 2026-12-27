@@ -315,9 +315,19 @@ window.FM = window.FM || {};
       } else if (comp === "estados") {
         const league = buildDesafioEstados();
         const st = createFreshState(league, clubId, null);
+        st.isNationalMode = true;
         st.schedule = [];
         st.currentRoundIdx = 0;
         st.playoffs = Engine.createCupBracket(league.teams, st.currentDate);
+        st.news = [
+          {
+            id: "n_welcome_est",
+            date: st.currentDate,
+            category: "LIGA",
+            title: "Começa o Desafio dos Estados 2026!",
+            body: "As 16 seleções estaduais entram em quadra em mata-mata direto. Mercado desativado — vença com os 10 convocados do seu estado!"
+          }
+        ];
         this.state = st;
       } else {
         this.state = createFreshState(cloneLnf(), clubId, "lnf");
@@ -336,6 +346,13 @@ window.FM = window.FM || {};
       if (!Array.isArray(this.state.news)) this.state.news = [];
       if (!Array.isArray(this.state.offers)) this.state.offers = [];
       if (!Array.isArray(this.state.jobOffers)) this.state.jobOffers = [];
+      if (this.state.isNationalMode === undefined) {
+        this.state.isNationalMode = (this.state.league.leagueName || "").toLowerCase().includes("desafio dos estados");
+      }
+      if (this.state.isNationalMode) {
+        this.state.offers = [];
+        this.state.jobOffers = [];
+      }
       if (this.state.division === undefined) {
         const ln = (this.state.league.leagueName || "").toLowerCase();
         if (ln.includes("silver")) {
@@ -701,6 +718,7 @@ window.FM = window.FM || {};
     },
 
     isTransferWindowOpen() {
+      if (this.state && this.state.isNationalMode) return false;
       const seasonOver =
         this.state.currentRoundIdx >= (this.state.schedule || []).length &&
         (!this.state.playoffs || Boolean(this.state.playoffs.championId));
@@ -950,7 +968,15 @@ window.FM = window.FM || {};
         ? `Mata-Mata · ${po.stage}`
         : "Temporada Encerrada";
 
+      const isCupOnly = (this.state.schedule || []).length === 0;
+      const isNat = Boolean(this.state.isNationalMode);
       document.querySelectorAll(".nav-btn").forEach((btn) => {
+        if (btn.dataset.tab === "market") {
+          btn.style.display = isNat ? "none" : "";
+        }
+        if (btn.dataset.tab === "standings") {
+          btn.textContent = isCupOnly ? "Chaveamento" : "Tabela & Jogos";
+        }
         btn.classList.toggle("active", btn.dataset.tab === this.activeTab);
       });
 
@@ -1271,11 +1297,13 @@ window.FM = window.FM || {};
           if (Array.isArray(this.state.sisterTeams)) {
             Data.progressSeasonPlayers(this.state.sisterTeams);
           }
-          this.state.schedule = Engine.generateSchedule(this.state.league.teams, newStart);
+          this.state.schedule =
+            this.state.schedule.length === 0 ? [] : Engine.generateSchedule(this.state.league.teams, newStart);
           this.state.trainingDays = Engine.generateTrainingCalendar(newStart, this.state.schedule);
           this.state.standings = Engine.createStandings(this.state.league.teams);
           this.state.currentRoundIdx = 0;
-          this.state.playoffs = null;
+          this.state.playoffs =
+            this.state.schedule.length === 0 ? Engine.createCupBracket(this.state.league.teams, newStart) : null;
           this.state.jobOffers = [];
           this.state.offers = [];
           this.calendarYear = this.state.league.season;

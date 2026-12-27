@@ -841,6 +841,80 @@ canvas#tactical-preview {
   line-height: 1.2;
 }
 
+/* Knockout Bracket (Chaveamento) */
+.bracket-wrap {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+
+.bracket-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bracket-col-title {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--gold);
+  text-align: center;
+  padding: 6px 8px;
+  background: rgba(7, 11, 20, 0.72);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.bracket-matches {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1;
+  gap: 10px;
+}
+
+.bracket-match {
+  background: rgba(11, 18, 34, 0.9);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bracket-match.user-match {
+  border-color: var(--blue);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+}
+
+.bracket-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+}
+
+.bracket-team + .bracket-team {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bracket-team.winner {
+  background: rgba(34, 197, 94, 0.16);
+  color: #dcfce7;
+  font-weight: 700;
+}
+
+.bracket-score {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
 /* Calendar Grid (FIFA Career Style) */
 .cal-weekdays,
 .cal-grid {

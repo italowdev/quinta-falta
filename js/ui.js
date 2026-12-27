@@ -78,7 +78,7 @@ window.FM = window.FM || {};
               ${renderClubLogo(userTeam, 42)}
               <div>
                 <h2 class="card-title">Elenco — ${esc(userTeam.name)}</h2>
-                <p class="muted">${userTeam.city ? `${esc(userTeam.city)} · ` : ""}${userTeam.coach ? `Téc. ${esc(userTeam.coach)} · ` : ""}Caixa: <strong>${window.FM.Data.formatMoney(userTeam.budget || 0)}</strong></p>
+                <p class="muted">${userTeam.city ? `${esc(userTeam.city)}` : ""}${userTeam.coach ? ` · Téc. ${esc(userTeam.coach)}` : ""}${app.state.isNationalMode ? " · Modo Seleções (10 convocados)" : ` · Caixa: <strong>${window.FM.Data.formatMoney(userTeam.budget || 0)}</strong>`}</p>
               </div>
             </div>
             <div class="btn-group" style="align-items:center">
@@ -541,16 +541,131 @@ window.FM = window.FM || {};
     `;
   }
 
-  function renderStandingsTab(app) {
-    const rows = Object.values(app.state.standings).sort((a, b) => {
-      if (b.pts !== a.pts) return b.pts - a.pts;
-      const gdA = a.gf - a.ga;
-      const gdB = b.gf - b.ga;
-      if (gdB !== gdA) return gdB - gdA;
-      return b.gf - a.gf;
-    });
-    const div = app.state.division || null;
+  function renderKnockoutBracket(app, scorers) {
+    const po = app.state.playoffs;
+    const stageOrder = ["Oitavas de Final", "Quartas de Final", "Semifinal", "Final"];
+    const expectedCounts = { "Oitavas de Final": 8, "Quartas de Final": 4, Semifinal: 2, Final: 1 };
 
+    const byStage = {};
+    if (po && Array.isArray(po.historyStages)) {
+      po.historyStages.forEach((st) => {
+        byStage[st.stage] = st.matches;
+      });
+    }
+    if (po && po.stage && !byStage[po.stage]) {
+      byStage[po.stage] = po.matches;
+    }
+
+    const renderMatchCard = (fx) => {
+      if (!fx) {
+        return `
+          <div class="bracket-match" style="opacity:0.5">
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+          </div>`;
+      }
+      const h = app.getTeamById(fx.homeId);
+      const a = app.getTeamById(fx.awayId);
+      const isUser = fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId;
+      const hWin = fx.played && fx.winnerId === fx.homeId;
+      const aWin = fx.played && fx.winnerId === fx.awayId;
+      const hScore = fx.played ? `${fx.homeScore}${fx.penalties ? ` (${fx.penalties.home})` : ""}` : "-";
+      const aScore = fx.played ? `${fx.awayScore}${fx.penalties ? ` (${fx.penalties.away})` : ""}` : "-";
+
+      return `
+        <div class="bracket-match ${isUser ? "user-match" : ""}">
+          <div class="bracket-team ${hWin ? "winner" : ""}">
+            <span class="club-inline">${renderClubLogo(h, 20)} <span>${esc(h ? h.name : "?")}</span></span>
+            <span class="bracket-score">${hScore}</span>
+          </div>
+          <div class="bracket-team ${aWin ? "winner" : ""}">
+            <span class="club-inline">${renderClubLogo(a, 20)} <span>${esc(a ? a.name : "?")}</span></span>
+            <span class="bracket-score">${aScore}</span>
+          </div>
+        </div>`;
+    };
+
+    const champ = po && po.championId ? app.getTeamById(po.championId) : null;
+
+    return `
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Chaveamento — ${esc(app.state.league.leagueName)}</h2>
+            <p class="muted">Mata-mata em jogo único (empate decide nos pênaltis). ${po && !po.championId ? `Fase atual: <strong>${esc(po.stage)}</strong>` : ""}</p>
+          </div>
+          ${
+            champ
+              ? `<span class="club-pill club-inline" style="border-color:var(--accent);color:#4ade80">
+                  ${renderClubLogo(champ, 22)} Campeão: <strong>${esc(champ.name)}</strong>
+                </span>`
+              : ""
+          }
+        </div>
+
+        <div class="bracket-wrap">
+          ${stageOrder
+            .map((stageName) => {
+              const matches = byStage[stageName] || [];
+              const count = expectedCounts[stageName];
+              const cards = [];
+              for (let i = 0; i < count; i++) {
+                cards.push(renderMatchCard(matches[i] || null));
+              }
+              return `
+                <div class="bracket-col">
+                  <div class="bracket-col-title">${stageName}</div>
+                  <div class="bracket-matches">${cards.join("")}</div>
+                </div>`;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Artilheiros do Torneio</h2></div>
+          ${
+            scorers.length === 0
+              ? `<p class="muted">Nenhum gol marcado ainda.</p>`
+              : `
+            <table>
+              <thead><tr><th>Jogador</th><th>Seleção / Clube</th><th>Gols</th></tr></thead>
+              <tbody>
+                ${scorers
+                  .slice(0, 10)
+                  .map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.team)}</td><td><strong>${s.goals}</strong></td></tr>`)
+                  .join("")}
+              </tbody>
+            </table>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Sala de Troféus</h2></div>
+          ${
+            app.state.history && app.state.history.length > 0
+              ? `
+            <div class="sub-list">
+              ${app.state.history
+                .map(
+                  (h) => `
+                <div class="sub-row">
+                  <span>Temp. ${h.season}</span>
+                  <strong>${esc(h.championName)}</strong>
+                  <span class="muted">Artilheiro: ${esc(h.topScorer)}</span>
+                </div>`
+                )
+                .join("")}
+            </div>`
+              : `<p class="muted">Conquiste o mata-mata para registrar o primeiro campeão!</p>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStandingsTab(app) {
     const scorers = [];
     app.state.league.teams.forEach((t) => {
       t.players.forEach((p) => {
@@ -560,6 +675,20 @@ window.FM = window.FM || {};
       });
     });
     scorers.sort((a, b) => b.goals - a.goals);
+
+    // Em modos Mata-Mata puro (Desafio dos Estados / Copa), exibe o Chaveamento em vez de tabela
+    if ((app.state.schedule || []).length === 0 && app.state.playoffs) {
+      return renderKnockoutBracket(app, scorers);
+    }
+
+    const rows = Object.values(app.state.standings).sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      const gdA = a.gf - a.ga;
+      const gdB = b.gf - b.ga;
+      if (gdB !== gdA) return gdB - gdA;
+      return b.gf - a.gf;
+    });
+    const div = app.state.division || null;
 
     const currentRound = app.state.schedule[app.state.currentRoundIdx];
 
@@ -1432,7 +1561,9 @@ window.FM = window.FM || {};
 
           <h3 style="font-size:0.9rem;color:var(--blue);margin-bottom:8px">Propostas por Jogadores Seus (${offers.length})</h3>
           ${
-            offers.length === 0
+            app.state.isNationalMode
+              ? `<p class="muted" style="margin-bottom:10px">Modo Seleções: negociações e propostas ficam desativadas. Foque no título do Desafio dos Estados!</p>`
+              : offers.length === 0
               ? `<p class="muted" style="margin-bottom:10px">Nenhuma proposta pendente no momento. Avance os dias durante a janela de transferências (Março) para receber ofertas.</p>`
               : `
             <div class="sub-list">

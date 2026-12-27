@@ -543,7 +543,7 @@ window.FM = window.FM || {};
       });
     }
     const stage = n === 16 ? "Oitavas de Final" : n === 8 ? "Quartas de Final" : "Semifinal";
-    return { stage, date: addDays(baseDateStr || "2026-03-01", 6), championId: null, matches };
+    return { stage, date: addDays(baseDateStr || "2026-03-01", 6), championId: null, matches, historyStages: [] };
   }
 
   function advancePlayoffStage(playoffs) {
@@ -551,12 +551,19 @@ window.FM = window.FM || {};
     const winners = playoffs.matches.map((m) => m.winnerId).filter(Boolean);
     if (winners.length < playoffs.matches.length) return playoffs;
     const nextDate = addDays(playoffs.date || "2026-05-10", 5);
+    const prevHistory = Array.isArray(playoffs.historyStages) ? playoffs.historyStages.slice() : [];
+    prevHistory.push({
+      stage: playoffs.stage,
+      date: playoffs.date,
+      matches: playoffs.matches.map((m) => ({ ...m }))
+    });
 
     if (playoffs.stage === "Oitavas de Final") {
       return {
         stage: "Quartas de Final",
         date: nextDate,
         championId: null,
+        historyStages: prevHistory,
         matches: [
           { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
           { homeId: winners[2], awayId: winners[3], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
@@ -570,6 +577,7 @@ window.FM = window.FM || {};
         stage: "Semifinal",
         date: nextDate,
         championId: null,
+        historyStages: prevHistory,
         matches: [
           { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
           { homeId: winners[2], awayId: winners[3], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
@@ -581,6 +589,7 @@ window.FM = window.FM || {};
         stage: "Final",
         date: nextDate,
         championId: null,
+        historyStages: prevHistory,
         matches: [
           { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
         ]
@@ -588,6 +597,7 @@ window.FM = window.FM || {};
     }
     return {
       ...playoffs,
+      historyStages: prevHistory,
       championId: winners[0]
     };
   }

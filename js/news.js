@@ -229,7 +229,7 @@ window.FM = window.FM || {};
 
   function runDailyWorldEvents(state, userTeamId, isWindowOpen, Engine, Data) {
     let didSomething = false;
-    if (isWindowOpen) {
+    if (isWindowOpen && !state.isNationalMode) {
       if (rand() < 0.72) {
         didSomething = runRivalTransfer(state, userTeamId, Data) || didSomething;
       }
@@ -243,6 +243,10 @@ window.FM = window.FM || {};
   }
 
   function generateEndOfSeasonJobOffers(state, userTeamId, Engine) {
+    if (state.isNationalMode) {
+      state.jobOffers = [];
+      return;
+    }
     if (!Array.isArray(state.jobOffers)) state.jobOffers = [];
     state.jobOffers = [];
 
