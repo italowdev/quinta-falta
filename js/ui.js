@@ -29,10 +29,13 @@ window.FM = window.FM || {};
     overlay.id = "fm-event-overlay";
     overlay.className = "event-overlay";
 
-    const confettiColors = ["#facc15", "#22c55e", "#38bdf8", "#f97316", "#ec4899", "#ffffff"];
+    const confettiColors =
+      kind === "signing"
+        ? ["#38bdf8", "#22c55e", "#facc15", "#ffffff"]
+        : ["#facc15", "#22c55e", "#38bdf8", "#f97316", "#ec4899", "#ffffff"];
     const confettiHtml =
-      kind === "champion"
-        ? `<div class="event-confetti-layer">${Array.from({ length: 28 })
+      kind === "champion" || kind === "signing"
+        ? `<div class="event-confetti-layer">${Array.from({ length: kind === "champion" ? 28 : 18 })
             .map((_, i) => {
               const left = ((i * 37) % 98) + 1;
               const delay = ((i * 19) % 22) / 10;
@@ -42,6 +45,31 @@ window.FM = window.FM || {};
             })
             .join("")}</div>`
         : "";
+
+    let playerCardHtml = "";
+    if (kind === "signing" && opts.player && window.FM.Data) {
+      const pl = opts.player;
+      const ovr = window.FM.Data.calcOverall(pl);
+      const a = pl.attrs || {};
+      const fourthLbl = pl.pos === "GK" ? "GOL" : "DRI";
+      const fourthVal = pl.pos === "GK" ? a.gk || 60 : a.dri || 60;
+      playerCardHtml = `
+        <div class="signing-fut-card">
+          <div class="signing-fut-top">
+            <div style="text-align:left">
+              <div class="signing-fut-ovr">${ovr}</div>
+              <span class="pos-badge pos-${esc(pl.pos)}">${esc(pl.pos)}</span>
+            </div>
+            <div>${opts.club ? renderClubLogo(opts.club, 52) : ""}</div>
+          </div>
+          <div class="signing-fut-attrs">
+            <div><strong>${a.fin || 60}</strong><span class="muted">FIN</span></div>
+            <div><strong>${a.pas || 60}</strong><span class="muted">PAS</span></div>
+            <div><strong>${a.mar || 60}</strong><span class="muted">MAR</span></div>
+            <div><strong>${fourthVal}</strong><span class="muted">${fourthLbl}</span></div>
+          </div>
+        </div>`;
+    }
 
     const crestHtml = opts.club
       ? `<div class="event-crest-ring">${renderClubLogo(opts.club, 60)}</div>`
@@ -74,10 +102,13 @@ window.FM = window.FM || {};
         ${confettiHtml}
         <div class="event-body">
           <div class="event-kicker">${esc(opts.kicker || "EVENTO")}</div>
-          <div class="event-hero-visual">
+          ${
+            playerCardHtml ||
+            `<div class="event-hero-visual">
             ${trophyHtml || iconHtml}
             ${crestHtml}
-          </div>
+          </div>`
+          }
           <h2 class="event-title">${esc(opts.title || "")}</h2>
           <p class="event-subtitle">${esc(opts.subtitle || "")}</p>
           ${opts.highlight ? `<div class="event-highlight-pill">${esc(opts.highlight)}</div>` : ""}

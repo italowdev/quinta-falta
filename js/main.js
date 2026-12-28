@@ -2165,19 +2165,22 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} (${player.state}) assinou com ${userTeam.short} por ${Data.formatMoney(fee)}!`);
           this.render();
-          UI.showEventScreen({
-            kind: "signing",
-            kicker: "NOVA CONTRATAÇÃO",
-            club: userTeam,
-            title: player.name,
-            subtitle: `Reforço dos Extras (${player.state}) apresentado oficialmente no ${userTeam.name}!`,
-            highlight: Data.formatMoney(fee),
-            stats: [
-              { label: "Posição", value: player.pos },
-              { label: "Overall", value: String(Data.calcOverall(player)) },
-              { label: "Idade", value: `${player.age} anos` }
-            ],
-            cta: "Bem-vindo ao Clube!"
+          requestAnimationFrame(() => {
+            UI.showEventScreen({
+              kind: "signing",
+              kicker: "NOVA CONTRATAÇÃO",
+              club: userTeam,
+              player,
+              title: player.name,
+              subtitle: `Reforço dos Extras (${player.state}) apresentado oficialmente no ${userTeam.name}!`,
+              highlight: Data.formatMoney(fee),
+              stats: [
+                { label: "Posição", value: player.pos },
+                { label: "Overall", value: String(Data.calcOverall(player)) },
+                { label: "Idade", value: `${player.age} anos` }
+              ],
+              cta: "Bem-vindo ao Clube!"
+            });
           });
         });
       });
@@ -2210,19 +2213,22 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} contratado por ${Data.formatMoney(price)}!`);
           this.render();
-          UI.showEventScreen({
-            kind: "signing",
-            kicker: "NOVA CONTRATAÇÃO",
-            club: userTeam,
-            title: player.name,
-            subtitle: `Chega do ${fromTeam.name} para vestir a camisa do ${userTeam.name}!`,
-            highlight: Data.formatMoney(price),
-            stats: [
-              { label: "Posição", value: player.pos },
-              { label: "Overall", value: String(Data.calcOverall(player)) },
-              { label: "Idade", value: `${player.age} anos` }
-            ],
-            cta: "Apresentar Reforço"
+          requestAnimationFrame(() => {
+            UI.showEventScreen({
+              kind: "signing",
+              kicker: "NOVA CONTRATAÇÃO",
+              club: userTeam,
+              player,
+              title: player.name,
+              subtitle: `Chega do ${fromTeam.name} para vestir a camisa do ${userTeam.name}!`,
+              highlight: Data.formatMoney(price),
+              stats: [
+                { label: "Posição", value: player.pos },
+                { label: "Overall", value: String(Data.calcOverall(player)) },
+                { label: "Idade", value: `${player.age} anos` }
+              ],
+              cta: "Apresentar Reforço"
+            });
           });
         });
       });
