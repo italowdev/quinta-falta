@@ -197,6 +197,7 @@ window.FM = window.FM || {};
           ...p,
           attrs: { ...p.attrs },
           energy: startEnergy,
+          startEnergy,
           matchMaxEnergy: startEnergy,
           ticksPlayed: 0,
           yellows: 0,
@@ -238,32 +239,33 @@ window.FM = window.FM || {};
     if (team.flyGK) drainMult *= 1.15;
 
     team.players.forEach((p) => {
-      if (typeof p.matchMaxEnergy !== "number") p.matchMaxEnergy = Math.max(35, p.energy || 100);
+      if (typeof p.matchMaxEnergy !== "number") p.matchMaxEnergy = Math.max(25, p.energy || 100);
       if (onIds.has(p.id)) {
         p.ticksPlayed = (p.ticksPlayed || 0) + 1;
         const resFactor = 1.32 - (((p.attrs && p.attrs.fis) || 70) / 100) * 0.62;
-        const ageFactor = p.age >= 34 ? 1.18 : p.age <= 23 ? 0.92 : 1.0;
-        const baseDrain = p.pos === "GK" ? 0.65 : 2.65 * drainMult * resFactor * ageFactor;
-        const capDrain = p.pos === "GK" ? 0.22 : 0.68 * drainMult * resFactor * ageFactor;
+        const ageFactor = p.age >= 34 ? 1.2 : p.age <= 23 ? 0.92 : 1.0;
+        // Futsal real: em ~8-10 min seguidos (16-20 ticks) o jogador de linha já entra no vermelho
+        const baseDrain = p.pos === "GK" ? 0.75 : 4.25 * drainMult * resFactor * ageFactor;
+        const capDrain = p.pos === "GK" ? 0.28 : 1.05 * drainMult * resFactor * ageFactor;
         p.energy = Math.max(5, p.energy - baseDrain);
-        p.matchMaxEnergy = Math.max(26, p.matchMaxEnergy - capDrain);
+        p.matchMaxEnergy = Math.max(20, p.matchMaxEnergy - capDrain);
       } else {
-        // Recupera fôlego no banco, mas limitado ao teto físico da partida (estilo FIFA)
-        p.energy = Math.min(p.matchMaxEnergy, p.energy + 3.8);
+        // Recupera fôlego rápido no banco (rodízio do futsal), mas limitado ao teto físico da partida
+        p.energy = Math.min(p.matchMaxEnergy, p.energy + 5.6);
       }
     });
   }
 
   function aiManageTeam(team, myScore, oppScore, half, tick) {
-    // Substitui jogadores abaixo de 58% de energia (rodízio inteligente)
+    // Substitui jogadores abaixo de 62% de energia (rodízio realista de futsal)
     const onCourt = getOnCourtPlayers(team);
     const onIds = new Set(onCourt.map((p) => p.id));
     const bench = team.players.filter((p) => !onIds.has(p.id) && !p.suspended && !p.redCard);
 
     onCourt.forEach((p, idx) => {
-      if (p.pos !== "GK" && p.energy < 58) {
+      if (p.pos !== "GK" && p.energy < 62) {
         const candidates = bench
-          .filter((b) => b.pos !== "GK" && b.energy > Math.max(62, p.energy + 12))
+          .filter((b) => b.pos !== "GK" && b.energy > Math.max(58, p.energy + 10))
           .sort((a, b) => b.energy - a.energy);
         if (candidates.length > 0) {
           const sub = candidates[0];
@@ -646,9 +648,9 @@ window.FM = window.FM || {};
 
     // Recupera fôlego no intervalo (com limite de fadiga acumulada)
     [match.home, match.away].forEach((t) => {
-      const recBonus = t.trainingFocus === "rec" ? 24 : 18;
+      const recBonus = t.trainingFocus === "rec" ? 18 : 13;
       t.players.forEach((p) => {
-        const cap = Math.min(100, (p.matchMaxEnergy || 100) + 12);
+        const cap = Math.min(100, (p.matchMaxEnergy || 100) + 6);
         p.matchMaxEnergy = cap;
         p.energy = Math.min(cap, p.energy + recBonus);
       });
@@ -661,11 +663,16 @@ window.FM = window.FM || {};
   }
 
   function computePostMatchEnergy(mp) {
-    if (!mp.ticksPlayed) {
-      return Math.min(100, Math.round((mp.energy || 100) + 4));
+    const startE = typeof mp.startEnergy === "number" ? mp.startEnergy : 100;
+    const ticks = mp.ticksPlayed || 0;
+    if (ticks === 0) {
+      return Math.min(100, Math.round(startE + 5));
     }
-    const maxCap = typeof mp.matchMaxEnergy === "number" ? mp.matchMaxEnergy : mp.energy;
-    return Math.max(22, Math.min(100, Math.round(mp.energy * 0.55 + maxCap * 0.45)));
+    const ageFactor = mp.age >= 34 ? 1.15 : mp.age <= 23 ? 0.92 : 1.0;
+    const exertion = (mp.pos === "GK" ? ticks * 0.28 : ticks * 0.96) * ageFactor;
+    const byLoad = Math.max(18, Math.round(startE - exertion));
+    const cap = typeof mp.matchMaxEnergy === "number" ? Math.round(mp.matchMaxEnergy) : byLoad;
+    return Math.max(18, Math.min(100, Math.min(byLoad, cap)));
   }
 
   function quickSimulateMatch(homeTeam, awayTeam, isKnockout) {

@@ -191,13 +191,13 @@ window.FM = window.FM || {};
   function recoverDailyEnergy(teams, days) {
     const count = Math.max(1, days || 1);
     (teams || []).forEach((team) => {
-      const recFocusBonus = team.trainingFocus === "rec" ? 5 : 0;
+      const recFocusBonus = team.trainingFocus === "rec" ? 4 : 0;
       (team.players || []).forEach((p) => {
         if (typeof p.energy !== "number") p.energy = 100;
-        const baseRec = p.pos === "GK" ? 22 : 17;
-        const fisBonus = (((p.attrs && p.attrs.fis) || 70) - 70) * 0.15;
-        const ageMod = p.age >= 34 ? -3 : p.age <= 24 ? 2 : 0;
-        const dailyGain = Math.max(10, Math.round(baseRec + fisBonus + ageMod + recFocusBonus));
+        const baseRec = p.pos === "GK" ? 14 : 9.5;
+        const fisBonus = (((p.attrs && p.attrs.fis) || 70) - 70) * 0.1;
+        const ageMod = p.age >= 34 ? -2 : p.age <= 24 ? 1.5 : 0;
+        const dailyGain = Math.max(5, Math.round(baseRec + fisBonus + ageMod + recFocusBonus));
         p.energy = clamp(Math.round(p.energy + dailyGain * count), 0, 100);
       });
     });
@@ -210,7 +210,7 @@ window.FM = window.FM || {};
     if (focus === "rec") {
       team.players.forEach((p) => {
         if (typeof p.energy !== "number") p.energy = 100;
-        p.energy = clamp(Math.round(p.energy + 15), 0, 100);
+        p.energy = clamp(Math.round(p.energy + 12), 0, 100);
       });
       return upgraded;
     }
@@ -219,8 +219,8 @@ window.FM = window.FM || {};
       ensurePlayerPotential(p);
       // Treino intenso consome fôlego (estilo FIFA)
       if (typeof p.energy !== "number") p.energy = 100;
-      const drain = p.pos === "GK" ? 4 : p.age >= 34 ? 10 : 8;
-      p.energy = Math.max(35, Math.round(p.energy - drain));
+      const drain = p.pos === "GK" ? 4 : p.age >= 34 ? 13 : 10;
+      p.energy = Math.max(25, Math.round(p.energy - drain));
 
       const ovr = calcOverall(p);
       // Apenas jogadores com menos de 30 anos e abaixo do seu Potencial evoluem nos treinos
