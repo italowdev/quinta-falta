@@ -665,10 +665,10 @@ window.FM = window.FM || {};
     }
     const name = String(leagueName || "").toLowerCase();
     if (division === "lnf" || (name.includes("lnf") && !name.includes("silver"))) {
-      return { champion: 600000, runnerUp: 300000, semi: 150000, matchWin: 45000, matchDraw: 25000, matchLoss: 14000 };
+      return { champion: 2500000, runnerUp: 1100000, semi: 500000, matchWin: 45000, matchDraw: 25000, matchLoss: 14000 };
     }
     if (division === "silver" || name.includes("silver")) {
-      return { champion: 320000, runnerUp: 160000, semi: 85000, matchWin: 28000, matchDraw: 16000, matchLoss: 9000 };
+      return { champion: 1500000, runnerUp: 650000, semi: 300000, matchWin: 28000, matchDraw: 16000, matchLoss: 9000 };
     }
     if (name.includes("brasileiro") || name.includes("taça brasil") || name.includes("taca brasil")) {
       return { champion: 450000, runnerUp: 220000, semi: 100000, matchWin: 38000, matchDraw: 20000, matchLoss: 12000 };
