@@ -244,9 +244,9 @@ window.FM = window.FM || {};
         p.ticksPlayed = (p.ticksPlayed || 0) + 1;
         const resFactor = 1.32 - (((p.attrs && p.attrs.fis) || 70) / 100) * 0.62;
         const ageFactor = p.age >= 34 ? 1.2 : p.age <= 23 ? 0.92 : 1.0;
-        // Futsal real: em ~8-10 min seguidos (16-20 ticks) o jogador de linha já entra no vermelho
-        const baseDrain = p.pos === "GK" ? 0.75 : 4.25 * drainMult * resFactor * ageFactor;
-        const capDrain = p.pos === "GK" ? 0.28 : 1.05 * drainMult * resFactor * ageFactor;
+        // Futsal real: em ~11-12 min seguidos o jogador de linha entra no vermelho
+        const baseDrain = p.pos === "GK" ? 0.65 : 3.45 * drainMult * resFactor * ageFactor;
+        const capDrain = p.pos === "GK" ? 0.24 : 0.88 * drainMult * resFactor * ageFactor;
         p.energy = Math.max(5, p.energy - baseDrain);
         p.matchMaxEnergy = Math.max(20, p.matchMaxEnergy - capDrain);
       } else {
@@ -926,7 +926,7 @@ window.FM = window.FM || {};
       return Math.min(100, Math.round(startE + 5));
     }
     const ageFactor = mp.age >= 34 ? 1.15 : mp.age <= 23 ? 0.92 : 1.0;
-    const exertion = (mp.pos === "GK" ? ticks * 0.28 : ticks * 0.96) * ageFactor;
+    const exertion = (mp.pos === "GK" ? ticks * 0.24 : ticks * 0.84) * ageFactor;
     const byLoad = Math.max(18, Math.round(startE - exertion));
     const cap = typeof mp.matchMaxEnergy === "number" ? Math.round(mp.matchMaxEnergy) : byLoad;
     return Math.max(18, Math.min(100, Math.min(byLoad, cap)));
