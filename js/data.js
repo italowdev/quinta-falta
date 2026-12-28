@@ -188,16 +188,23 @@ window.FM = window.FM || {};
     };
   }
 
+  function getAgeFatigueFactor(age) {
+    const a = typeof age === "number" ? age : 27;
+    // 18 anos -> 0.72 (cansa 28% menos) | 27 anos -> 1.00 | 35 anos -> 1.26 | 39 anos -> 1.38 | 42+ -> 1.50
+    const factor = 1.0 + (a - 27) * 0.032;
+    return Math.max(0.72, Math.min(1.52, Number(factor.toFixed(2))));
+  }
+
   function recoverDailyEnergy(teams, days) {
     const count = Math.max(1, days || 1);
     (teams || []).forEach((team) => {
       const recFocusBonus = team.trainingFocus === "rec" ? 4 : 0;
       (team.players || []).forEach((p) => {
         if (typeof p.energy !== "number") p.energy = 100;
-        const baseRec = p.pos === "GK" ? 14 : 9.5;
-        const fisBonus = (((p.attrs && p.attrs.fis) || 70) - 70) * 0.1;
-        const ageMod = p.age >= 34 ? -2 : p.age <= 24 ? 1.5 : 0;
-        const dailyGain = Math.max(5, Math.round(baseRec + fisBonus + ageMod + recFocusBonus));
+        const ageFactor = getAgeFatigueFactor(p.age);
+        const baseRec = (p.pos === "GK" ? 14 : 9.8) / ageFactor;
+        const fisBonus = (((p.attrs && p.attrs.fis) || 70) - 70) * 0.08;
+        const dailyGain = Math.max(4, Math.round(baseRec + fisBonus + recFocusBonus));
         p.energy = clamp(Math.round(p.energy + dailyGain * count), 0, 100);
       });
     });
@@ -217,9 +224,10 @@ window.FM = window.FM || {};
 
     team.players.forEach((p) => {
       ensurePlayerPotential(p);
-      // Treino intenso consome fôlego (estilo FIFA)
+      // Treino intenso consome mais fôlego conforme a idade avança
       if (typeof p.energy !== "number") p.energy = 100;
-      const drain = p.pos === "GK" ? 4 : p.age >= 34 ? 13 : 10;
+      const ageFactor = getAgeFatigueFactor(p.age);
+      const drain = p.pos === "GK" ? Math.round(4 * ageFactor) : Math.round(10 * ageFactor);
       p.energy = Math.max(25, Math.round(p.energy - drain));
 
       const ovr = calcOverall(p);
@@ -365,6 +373,7 @@ window.FM = window.FM || {};
     getFormationSlots,
     getPositionPenalty,
     getFatiguePenalty,
+    getAgeFatigueFactor,
     recoverDailyEnergy,
     calcOverall,
     calcEffectiveOverall,
