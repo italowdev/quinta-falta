@@ -1115,13 +1115,20 @@ window.FM = window.FM || {};
       this.state.currentRoundIdx += 1;
       this.maybeCreateCopaLnf(false);
       if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
-        this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, this.state.currentDate);
+        const topCount = this.state.division === "silver" ? 4 : 8;
+        this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, this.state.currentDate, topCount);
       }
       this.liveMatch = null;
       this.stopTimer();
       this.save();
       this.activeTab = "standings";
-      UI.showToast(this.state.playoffs ? "Fase classificatória encerrada! Mata-Mata definido." : "Rodada finalizada! Classificação atualizada.");
+      UI.showToast(
+        this.state.playoffs
+          ? this.state.division === "silver"
+            ? "G-4 definido com acesso garantido à LNF! Começa a Semifinal da LNF Silver."
+            : "Fase classificatória encerrada! Mata-Mata definido."
+          : "Rodada finalizada! Classificação atualizada."
+      );
       this.render();
     },
 
@@ -1228,7 +1235,12 @@ window.FM = window.FM || {};
       this.state.currentRoundIdx += 1;
       this.maybeCreateCopaLnf(true);
       if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
-        this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, round.date || this.state.currentDate);
+        const topCount = this.state.division === "silver" ? 4 : 8;
+        this.state.playoffs = Engine.createPlayoffBracket(
+          this.state.standings,
+          round.date || this.state.currentDate,
+          topCount
+        );
       }
       return true;
     },

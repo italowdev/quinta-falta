@@ -612,10 +612,10 @@ window.FM = window.FM || {};
     });
   }
 
-  function createPlayoffBracket(standings, baseDateStr) {
+  function createPlayoffBracket(standings, baseDateStr, topCount) {
     const sorted = getSortedStandings(standings);
     const matchDate = addDays(baseDateStr || "2026-05-01", 5);
-    if (sorted.length >= 8) {
+    if (topCount !== 4 && sorted.length >= 8) {
       return {
         stage: "Quartas de Final",
         date: matchDate,
