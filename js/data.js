@@ -281,8 +281,8 @@ window.FM = window.FM || {};
             });
           }
         } else if (p.age >= 40) {
-          // Dos 30 aos 39: estável (0). A partir dos 40: declínio (-2 a -3)
-          const drop = randInt(2, 3);
+          // Dos 30 aos 39: estável (0). De 40 a 42: declínio suave (-1 a -2). 43+: reta final (-2 a -3)
+          const drop = p.age >= 43 ? randInt(2, 3) : randInt(1, 2);
           Object.keys(p.attrs).forEach((k) => {
             if (p.pos !== "GK" && k === "gk") return;
             p.attrs[k] = clamp(p.attrs[k] - drop, 20, 97);
