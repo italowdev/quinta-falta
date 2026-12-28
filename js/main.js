@@ -594,6 +594,9 @@ window.FM = window.FM || {};
         if (!realTeam) return;
         realTeam.players.forEach((rp) => {
           const mp = mTeam.players.find((p) => p.id === rp.id);
+          if (mp && Engine.computePostMatchEnergy) {
+            rp.energy = Engine.computePostMatchEnergy(mp);
+          }
           if (rp.suspended) {
             rp.suspended = false; // Cumpriu a suspensão nesta partida
           } else if (mp && mp.redCard) {
@@ -757,14 +760,17 @@ window.FM = window.FM || {};
         if (t.id === this.state.userTeamId) userUpgrades = ups;
       });
       if (showFeedback) {
-        if (userUpgrades.length > 0) {
+        const userTeam = this.getUserTeam();
+        if (userTeam && userTeam.trainingFocus === "rec") {
+          UI.showToast("Treino de Recuperação concluído! Elenco ganhou +15% de fôlego.");
+        } else if (userUpgrades.length > 0) {
           const summary = userUpgrades
             .slice(0, 3)
             .map((u) => `${u.name.split(" ")[0]} (+1 ${u.attr})`)
             .join(", ");
           UI.showToast(`Treino concluído! Evoluções: ${summary}`);
         } else {
-          UI.showToast("Treino concluído! Jovens ganharam experiência.");
+          UI.showToast("Treino concluído! Jovens ganharam experiência (-fôlego).");
         }
       }
       return userUpgrades;
@@ -778,6 +784,7 @@ window.FM = window.FM || {};
       }
       this.processTrainingOnDate(this.state.currentDate, true);
       this.state.currentDate = Engine.addDays(this.state.currentDate, 1);
+      Data.recoverDailyEnergy(this.state.league.teams, 1);
       this.processTrainingOnDate(this.state.currentDate, true);
       if (News) {
         News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
@@ -812,6 +819,7 @@ window.FM = window.FM || {};
         }
         if (cursor === nextDate) break;
         cursor = Engine.addDays(cursor, 1);
+        Data.recoverDailyEnergy(this.state.league.teams, 1);
       }
       this.state.currentDate = nextDate;
       const [y, m] = nextDate.split("-").map(Number);
@@ -863,6 +871,7 @@ window.FM = window.FM || {};
         }
         if (cursor === targetDate) break;
         cursor = Engine.addDays(cursor, 1);
+        Data.recoverDailyEnergy(this.state.league.teams, 1);
       }
       this.state.currentDate = targetDate;
       const [y, m] = this.state.currentDate.split("-").map(Number);
@@ -1175,6 +1184,36 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast("Escalação salva! Este quinteto será mantido nos próximos jogos.");
           this.render();
+        });
+      }
+
+      const btnAutoRotate = document.getElementById("btn-auto-rotate");
+      if (btnAutoRotate) {
+        btnAutoRotate.addEventListener("click", () => {
+          const slots = Data.getFormationSlots(userTeam.formation);
+          const available = userTeam.players.filter((p) => !p.suspended);
+          const chosen = [];
+          const used = new Set();
+          slots.forEach((slotPos) => {
+            const best = available
+              .filter((p) => !used.has(p.id))
+              .sort((a, b) => {
+                const scoreA = Data.calcEffectiveOverall(a, slotPos) * Data.getFatiguePenalty(a.energy).multiplier;
+                const scoreB = Data.calcEffectiveOverall(b, slotPos) * Data.getFatiguePenalty(b.energy).multiplier;
+                return scoreB - scoreA;
+              })[0];
+            if (best) {
+              chosen.push(best.id);
+              used.add(best.id);
+            }
+          });
+          if (chosen.length === 5) {
+            userTeam.starters = chosen;
+            this.selectedSwapStarter = null;
+            this.save();
+            UI.showToast("Quinteto ajustado com os jogadores mais descansados e eficientes!");
+            this.render();
+          }
         });
       }
 
@@ -1645,10 +1684,14 @@ window.FM = window.FM || {};
           if (team.timeoutsLeft <= 0) return;
           team.timeoutsLeft -= 1;
           this.stopTimer();
-          team.players.forEach((p) => (p.energy = Math.min(100, p.energy + 10)));
+          team.players.forEach((p) => {
+            const cap = Math.min(100, (p.matchMaxEnergy || 100) + 6);
+            p.matchMaxEnergy = cap;
+            p.energy = Math.min(cap, p.energy + 12);
+          });
           this.liveMatch.logs.unshift({
             type: "info",
-            text: `TEMPO TÉCNICO pedido por ${team.name}! Equipe recupera fôlego (+10%).`
+            text: `TEMPO TÉCNICO pedido por ${team.name}! Equipe recupera fôlego (+12%).`
           });
           this.render();
         });

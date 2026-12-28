@@ -33,13 +33,25 @@ window.FM = window.FM || {};
     return `<span class="ovr-badge ${cls}">${ovr}</span>`;
   }
 
-  function renderEnergyBar(energy) {
-    const e = Math.round(energy);
-    const color = e > 65 ? "#22c55e" : e > 40 ? "#f59e0b" : "#ef4444";
+  function renderEnergyBar(energy, maxCap) {
+    const e = Math.round(typeof energy === "number" ? energy : 100);
+    const cap = typeof maxCap === "number" ? Math.max(e, Math.min(100, Math.round(maxCap))) : null;
+    const color = e >= 75 ? "#22c55e" : e >= 55 ? "#84cc16" : e >= 35 ? "#f59e0b" : "#ef4444";
+    const lowCls = e < 35 ? " energy-low" : "";
+    const capHtml =
+      cap !== null && cap < 99
+        ? `<span class="energy-cap" style="width:${cap}%"></span>`
+        : "";
     return `
-      <span class="energy-bar"><span class="energy-fill" style="width:${e}%;background:${color}"></span></span>
-      <span>${e}%</span>
+      <span class="energy-bar" title="Fôlego: ${e}%${cap !== null ? ` (teto na partida: ${cap}%)` : ""}">${capHtml}<span class="energy-fill${lowCls}" style="width:${e}%;background:${color}"></span></span>
+      <span class="${e < 35 ? "energy-text-low" : ""}">${e}%</span>
     `;
+  }
+
+  function renderFatigueBadge(energy) {
+    const fat = window.FM.Data && window.FM.Data.getFatiguePenalty ? window.FM.Data.getFatiguePenalty(energy) : null;
+    if (!fat || fat.ovrDrop <= 0) return "";
+    return `<span class="fatigue-badge fatigue-${fat.severity}" title="Queda de rendimento por cansaço">${fat.label} (-${fat.ovrDrop})</span>`;
   }
 
   function renderSquadTab(app) {
@@ -82,6 +94,7 @@ window.FM = window.FM || {};
               </div>
             </div>
             <div class="btn-group" style="align-items:center">
+              <button class="btn btn-sm" id="btn-auto-rotate" title="Escalar automaticamente os 5 jogadores mais descansados e eficientes">Rodízio</button>
               <button class="btn btn-blue" id="btn-save-lineup">Salvar Escalação</button>
               ${
                 userTeam.savedLineup
@@ -116,7 +129,7 @@ window.FM = window.FM || {};
             <table>
               <thead>
                 <tr>
-                  <th>Vaga</th><th class="hide-mobile">Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
+                  <th>Vaga</th><th class="hide-mobile">Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th>Físico</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,6 +138,7 @@ window.FM = window.FM || {};
                     const slotPos = slots[idx] || "ALA";
                     const fit = getPositionPenalty(p.pos, slotPos);
                     const effOvr = calcEffectiveOverall(p, slotPos);
+                    const pEnergy = typeof p.energy === "number" ? p.energy : 100;
                     return `
                   <tr class="${app.selectedSwapStarter === p.id ? "highlight-row" : ""}">
                     <td><span class="pos-badge pos-${slotPos}">${slotPos}</span></td>
@@ -133,6 +147,7 @@ window.FM = window.FM || {};
                       <strong>${esc(p.name)}</strong>
                       ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}
                       ${fit.penalty > 0 ? `<span style="color:var(--red);font-size:0.74rem;font-weight:700;margin-left:4px">(-${fit.penalty})</span>` : ""}
+                      ${renderFatigueBadge(pEnergy)}
                       ${(() => {
                         const pot = window.FM.Data.ensurePlayerPotential(p);
                         const baseOvr = calcOverall(p);
@@ -143,6 +158,7 @@ window.FM = window.FM || {};
                     </td>
                     <td class="hide-mobile">${p.age}</td>
                     <td>${renderOvrBadge(effOvr)}</td>
+                    <td style="white-space:nowrap;font-size:0.78rem">${renderEnergyBar(pEnergy)}</td>
                     <td class="hide-mobile">${p.attrs.fin}</td>
                     <td class="hide-mobile">${p.attrs.pas}</td>
                     <td class="hide-mobile">${p.attrs.mar}</td>
@@ -164,18 +180,20 @@ window.FM = window.FM || {};
             <table>
               <thead>
                 <tr>
-                  <th>Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
+                  <th>Pos</th><th>Jogador</th><th class="hide-mobile">Idade</th><th>OVR</th><th>Físico</th><th class="hide-mobile">FIN</th><th class="hide-mobile">PAS</th><th class="hide-mobile">MAR</th><th class="hide-mobile">GOL</th><th>Ação</th>
                 </tr>
               </thead>
               <tbody>
                 ${bench
-                  .map(
-                    (p) => `
+                  .map((p) => {
+                    const pEnergy = typeof p.energy === "number" ? p.energy : 100;
+                    return `
                   <tr>
                     <td><span class="pos-badge pos-${p.pos}">${p.pos}</span></td>
-                    <td>${esc(p.name)} ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""}</td>
+                    <td>${esc(p.name)} ${p.suspended ? `<span class="pos-badge pos-PIVO">SUSP</span>` : ""} ${renderFatigueBadge(pEnergy)}</td>
                     <td class="hide-mobile">${p.age}</td>
                     <td>${renderOvrBadge(calcOverall(p))}</td>
+                    <td style="white-space:nowrap;font-size:0.78rem">${renderEnergyBar(pEnergy)}</td>
                     <td class="hide-mobile">${p.attrs.fin}</td>
                     <td class="hide-mobile">${p.attrs.pas}</td>
                     <td class="hide-mobile">${p.attrs.mar}</td>
@@ -185,8 +203,8 @@ window.FM = window.FM || {};
                         Entrar
                       </button>
                     </td>
-                  </tr>`
-                  )
+                  </tr>`;
+                  })
                   .join("")}
               </tbody>
             </table>
@@ -229,6 +247,7 @@ window.FM = window.FM || {};
               <option value="fin" ${userTeam.trainingFocus === "fin" ? "selected" : ""}>Finalização (+Ataque)</option>
               <option value="pas" ${userTeam.trainingFocus === "pas" ? "selected" : ""}>Passe &amp; Posse (+Armação)</option>
               <option value="mar" ${userTeam.trainingFocus === "mar" ? "selected" : ""}>Marcação (+Defesa)</option>
+              <option value="rec" ${userTeam.trainingFocus === "rec" ? "selected" : ""}>Recuperação Física (+Fôlego / Descanso)</option>
             </select>
           </div>
 
@@ -499,16 +518,21 @@ window.FM = window.FM || {};
             </div>
           </div>
 
+          ${
+            onCourt.some((p) => p.pos !== "GK" && p.energy < 40)
+              ? `<div class="fatigue-alert-banner">⚠️ Jogador(es) esgotado(s) em quadra! Rendimento caiu e risco de falta subiu — faça rodízio!</div>`
+              : ""
+          }
           <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--accent)">Em Quadra (5)</h3>
           <div class="sub-list" style="margin-bottom:14px">
             ${onCourt
               .map(
                 (p) => `
-              <div class="sub-row ${app.liveSubOutId === p.id ? "selected" : ""}">
+              <div class="sub-row ${app.liveSubOutId === p.id ? "selected" : ""} ${p.energy < 35 ? "sub-row-exhausted" : ""}">
                 <div>
                   <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                  <strong>${esc(p.name)}</strong>
-                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy)}</div>
+                  <strong>${esc(p.name)}</strong> ${renderFatigueBadge(p.energy)}
+                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy, p.matchMaxEnergy)}</div>
                 </div>
                 <button class="btn btn-sm ${app.liveSubOutId === p.id ? "btn-primary" : app.liveSubOutId ? "btn-amber" : ""}" data-live-out="${p.id}" ${m.finished ? "disabled" : ""}>
                   ${app.liveSubOutId === p.id ? "Selecionado" : app.liveSubOutId ? "Inverter" : "Substituir"}
@@ -526,8 +550,8 @@ window.FM = window.FM || {};
               <div class="sub-row">
                 <div>
                   <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                  <span>${esc(p.name)}</span>
-                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy)}</div>
+                  <span>${esc(p.name)}</span> ${renderFatigueBadge(p.energy)}
+                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy, p.matchMaxEnergy)}</div>
                 </div>
                 <button class="btn btn-sm btn-blue" data-live-in="${p.id}" ${app.liveSubOutId && !m.finished ? "" : "disabled"}>
                   Entrar

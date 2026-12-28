@@ -109,7 +109,10 @@ window.FM = window.FM || {};
   }
 
   function effectiveRating(player, key, slotPos) {
-    const energyFactor = 0.65 + (player.energy / 100) * 0.35;
+    const energyFactor =
+      window.FM.Data && window.FM.Data.getFatiguePenalty
+        ? window.FM.Data.getFatiguePenalty(player.energy).multiplier
+        : 0.45 + (player.energy / 100) * 0.55;
     const posMult =
       slotPos && window.FM.Data && window.FM.Data.getPositionPenalty
         ? window.FM.Data.getPositionPenalty(player.pos, slotPos).multiplier
@@ -188,13 +191,18 @@ window.FM = window.FM || {};
       saves: 0,
       possessionTicks: 0,
       trainingFocus: t.trainingFocus || "balanced",
-      players: t.players.map((p) => ({
-        ...p,
-        attrs: { ...p.attrs },
-        energy: 100,
-        yellows: 0,
-        redCard: false
-      }))
+      players: t.players.map((p) => {
+        const startEnergy = typeof p.energy === "number" ? Math.max(20, Math.min(100, Math.round(p.energy))) : 100;
+        return {
+          ...p,
+          attrs: { ...p.attrs },
+          energy: startEnergy,
+          matchMaxEnergy: startEnergy,
+          ticksPlayed: 0,
+          yellows: 0,
+          redCard: false
+        };
+      })
     });
 
     return {
@@ -226,29 +234,36 @@ window.FM = window.FM || {};
 
   function drainAndRecover(team) {
     const onIds = new Set(getOnCourtPlayers(team).map((p) => p.id));
-    const drainMult = team.mentality === "high" ? 1.45 : team.mentality === "low" ? 0.75 : 1.0;
+    let drainMult = team.mentality === "high" ? 1.55 : team.mentality === "low" ? 0.72 : 1.0;
+    if (team.flyGK) drainMult *= 1.15;
 
     team.players.forEach((p) => {
+      if (typeof p.matchMaxEnergy !== "number") p.matchMaxEnergy = Math.max(35, p.energy || 100);
       if (onIds.has(p.id)) {
-        const resFactor = 1.25 - (p.attrs.fis / 100) * 0.55; // ~0.7 to 1.0
-        const baseDrain = p.pos === "GK" ? 0.55 : 2.1 * drainMult * resFactor;
-        p.energy = Math.max(10, p.energy - baseDrain);
+        p.ticksPlayed = (p.ticksPlayed || 0) + 1;
+        const resFactor = 1.32 - (((p.attrs && p.attrs.fis) || 70) / 100) * 0.62;
+        const ageFactor = p.age >= 34 ? 1.18 : p.age <= 23 ? 0.92 : 1.0;
+        const baseDrain = p.pos === "GK" ? 0.65 : 2.65 * drainMult * resFactor * ageFactor;
+        const capDrain = p.pos === "GK" ? 0.22 : 0.68 * drainMult * resFactor * ageFactor;
+        p.energy = Math.max(5, p.energy - baseDrain);
+        p.matchMaxEnergy = Math.max(26, p.matchMaxEnergy - capDrain);
       } else {
-        p.energy = Math.min(100, p.energy + 3.2);
+        // Recupera fôlego no banco, mas limitado ao teto físico da partida (estilo FIFA)
+        p.energy = Math.min(p.matchMaxEnergy, p.energy + 3.8);
       }
     });
   }
 
   function aiManageTeam(team, myScore, oppScore, half, tick) {
-    // Substitui jogadores abaixo de 55% de energia
+    // Substitui jogadores abaixo de 58% de energia (rodízio inteligente)
     const onCourt = getOnCourtPlayers(team);
     const onIds = new Set(onCourt.map((p) => p.id));
-    const bench = team.players.filter((p) => !onIds.has(p.id));
+    const bench = team.players.filter((p) => !onIds.has(p.id) && !p.suspended && !p.redCard);
 
     onCourt.forEach((p, idx) => {
-      if (p.pos !== "GK" && p.energy < 55) {
+      if (p.pos !== "GK" && p.energy < 58) {
         const candidates = bench
-          .filter((b) => b.pos !== "GK" && b.energy > 75)
+          .filter((b) => b.pos !== "GK" && b.energy > Math.max(62, p.energy + 12))
           .sort((a, b) => b.energy - a.energy);
         if (candidates.length > 0) {
           const sub = candidates[0];
@@ -307,8 +322,12 @@ window.FM = window.FM || {};
 
     const eventRoll = rand();
 
-    // 1. Falta (chance maior se defesa está em pressão alta)
-    const foulChance = defTeam.mentality === "high" ? 0.17 : defTeam.mentality === "low" ? 0.08 : 0.12;
+    // 1. Falta (chance maior se defesa está em pressão alta ou cansada)
+    const defAvgEnergy =
+      defStr.line.reduce((s, p) => s + (p.energy || 100), 0) / Math.max(1, defStr.line.length);
+    const fatigueFoulBonus = defAvgEnergy < 55 ? ((55 - defAvgEnergy) / 55) * 0.075 : 0;
+    const foulChance =
+      (defTeam.mentality === "high" ? 0.17 : defTeam.mentality === "low" ? 0.08 : 0.12) + fatigueFoulBonus;
     if (eventRoll < foulChance) {
       defTeam.fouls += 1;
       const fouler = pick(defStr.line);
@@ -398,10 +417,19 @@ window.FM = window.FM || {};
     } else if (rand() < 0.25) {
       // 3. Lance de posse/drible ocasional para não poluir demais o log
       const mover = pick(atkStr.line);
-      match.logs.unshift({
-        type: "info",
-        text: `${clock} — ${atkTeam.short} trabalha a bola com ${mover.name} buscando espaço.`
-      });
+      const exhaustedPlayer =
+        userTeamId && (match.home.id === userTeamId ? hStr.line : aStr.line).find((p) => p.energy < 30);
+      if (exhaustedPlayer && rand() < 0.35) {
+        match.logs.unshift({
+          type: "foul",
+          text: `${clock} — ⚠️ ${exhaustedPlayer.name} está ESGOTADO (${Math.round(exhaustedPlayer.energy)}%)! Rendimento despencando — faça substituição!`
+        });
+      } else {
+        match.logs.unshift({
+          type: "info",
+          text: `${clock} — ${atkTeam.short} trabalha a bola com ${mover.name} buscando espaço.`
+        });
+      }
     }
 
     // Fim do 1º tempo ou fim de jogo
@@ -439,7 +467,11 @@ window.FM = window.FM || {};
     const fromBench = !onCourtIds.has(shooter.id);
     const clock = clockLabel || formatClock(match.half, match.tick);
 
-    const goalProb = Math.min(0.74, Math.max(0.26, (shooter.attrs.fin - defGk.attrs.gk) / 130 + 0.46));
+    const shooterFatigue =
+      window.FM.Data && window.FM.Data.getFatiguePenalty
+        ? 0.85 + 0.15 * window.FM.Data.getFatiguePenalty(shooter.energy).multiplier
+        : 1.0;
+    const goalProb = Math.min(0.76, Math.max(0.24, ((shooter.attrs.fin * shooterFatigue - defGk.attrs.gk) / 130) + 0.46));
     atkTeam.shots += 1;
     match.pendingFreeKick = null;
 
@@ -612,10 +644,13 @@ window.FM = window.FM || {};
     match.home.timeoutsLeft = 1;
     match.away.timeoutsLeft = 1;
 
-    // Recupera fôlego no intervalo
+    // Recupera fôlego no intervalo (com limite de fadiga acumulada)
     [match.home, match.away].forEach((t) => {
+      const recBonus = t.trainingFocus === "rec" ? 24 : 18;
       t.players.forEach((p) => {
-        p.energy = Math.min(100, p.energy + 22);
+        const cap = Math.min(100, (p.matchMaxEnergy || 100) + 12);
+        p.matchMaxEnergy = cap;
+        p.energy = Math.min(cap, p.energy + recBonus);
       });
     });
 
@@ -625,6 +660,14 @@ window.FM = window.FM || {};
     });
   }
 
+  function computePostMatchEnergy(mp) {
+    if (!mp.ticksPlayed) {
+      return Math.min(100, Math.round((mp.energy || 100) + 4));
+    }
+    const maxCap = typeof mp.matchMaxEnergy === "number" ? mp.matchMaxEnergy : mp.energy;
+    return Math.max(22, Math.min(100, Math.round(mp.energy * 0.55 + maxCap * 0.45)));
+  }
+
   function quickSimulateMatch(homeTeam, awayTeam, isKnockout) {
     const m = createMatchState(homeTeam, awayTeam);
     m.isKnockout = Boolean(isKnockout);
@@ -632,6 +675,17 @@ window.FM = window.FM || {};
       if (m.halftimePaused) startSecondHalf(m);
       stepMatch(m, null);
     }
+    // Sincroniza fadiga pós-jogo nos elencos simulados
+    [
+      [m.home, homeTeam],
+      [m.away, awayTeam]
+    ].forEach(([mTeam, realTeam]) => {
+      if (!realTeam || !realTeam.players) return;
+      realTeam.players.forEach((rp) => {
+        const mp = mTeam.players.find((p) => p.id === rp.id);
+        if (mp) rp.energy = computePostMatchEnergy(mp);
+      });
+    });
     const winnerId = m.penalties
       ? m.penalties.winnerId
       : m.homeScore > m.awayScore
@@ -666,6 +720,7 @@ window.FM = window.FM || {};
     stepMatch,
     executeDirectFreeKick,
     startSecondHalf,
+    computePostMatchEnergy,
     quickSimulateMatch,
     formatClock
   };

@@ -156,12 +156,72 @@ window.FM = window.FM || {};
     return p.pot;
   }
 
+  function getFatiguePenalty(energy) {
+    const e = typeof energy === "number" ? clamp(energy, 0, 100) : 100;
+    if (e >= 80) {
+      return { multiplier: 1.0, ovrDrop: 0, label: "", severity: "fresh" };
+    }
+    if (e >= 60) {
+      const ratio = (e - 60) / 20;
+      return {
+        multiplier: 0.90 + ratio * 0.10,
+        ovrDrop: Math.max(1, Math.round((80 - e) * 0.25)),
+        label: "Cansado",
+        severity: "tired"
+      };
+    }
+    if (e >= 35) {
+      const ratio = (e - 35) / 25;
+      return {
+        multiplier: 0.68 + ratio * 0.22,
+        ovrDrop: Math.round(5 + (60 - e) * 0.36),
+        label: "Fadigado",
+        severity: "fatigued"
+      };
+    }
+    const ratio = e / 35;
+    return {
+      multiplier: 0.45 + ratio * 0.23,
+      ovrDrop: Math.round(14 + (35 - e) * 0.45),
+      label: "Exausto",
+      severity: "exhausted"
+    };
+  }
+
+  function recoverDailyEnergy(teams, days) {
+    const count = Math.max(1, days || 1);
+    (teams || []).forEach((team) => {
+      const recFocusBonus = team.trainingFocus === "rec" ? 5 : 0;
+      (team.players || []).forEach((p) => {
+        if (typeof p.energy !== "number") p.energy = 100;
+        const baseRec = p.pos === "GK" ? 22 : 17;
+        const fisBonus = (((p.attrs && p.attrs.fis) || 70) - 70) * 0.15;
+        const ageMod = p.age >= 34 ? -3 : p.age <= 24 ? 2 : 0;
+        const dailyGain = Math.max(10, Math.round(baseRec + fisBonus + ageMod + recFocusBonus));
+        p.energy = clamp(Math.round(p.energy + dailyGain * count), 0, 100);
+      });
+    });
+  }
+
   function applyTrainingSession(team) {
     const focus = team.trainingFocus || "balanced";
     const upgraded = [];
 
+    if (focus === "rec") {
+      team.players.forEach((p) => {
+        if (typeof p.energy !== "number") p.energy = 100;
+        p.energy = clamp(Math.round(p.energy + 15), 0, 100);
+      });
+      return upgraded;
+    }
+
     team.players.forEach((p) => {
       ensurePlayerPotential(p);
+      // Treino intenso consome fôlego (estilo FIFA)
+      if (typeof p.energy !== "number") p.energy = 100;
+      const drain = p.pos === "GK" ? 4 : p.age >= 34 ? 10 : 8;
+      p.energy = Math.max(35, Math.round(p.energy - drain));
+
       const ovr = calcOverall(p);
       // Apenas jogadores com menos de 30 anos e abaixo do seu Potencial evoluem nos treinos
       if (p.age >= 30 || ovr >= p.pot) return;
@@ -304,6 +364,8 @@ window.FM = window.FM || {};
     FORMATION_SLOTS,
     getFormationSlots,
     getPositionPenalty,
+    getFatiguePenalty,
+    recoverDailyEnergy,
     calcOverall,
     calcEffectiveOverall,
     calcMarketValue,

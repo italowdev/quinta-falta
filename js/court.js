@@ -499,6 +499,18 @@ window.FM = window.FM || {};
     }
   }
 
+  function drawMiniStaminaBar(ctx, px, py, energy) {
+    const e = Math.max(0, Math.min(100, typeof energy === "number" ? energy : 100));
+    const bw = 24;
+    const bh = 3.5;
+    const bx = px - bw / 2;
+    const by = py + 16;
+    ctx.fillStyle = "rgba(5, 10, 22, 0.85)";
+    ctx.fillRect(bx - 0.5, by - 0.5, bw + 1, bh + 1);
+    ctx.fillStyle = e >= 75 ? "#22c55e" : e >= 55 ? "#84cc16" : e >= 35 ? "#f59e0b" : "#ef4444";
+    ctx.fillRect(bx, by, (bw * e) / 100, bh);
+  }
+
   function renderLiveFrame(canvas, match) {
     if (!canvas || !match) return;
     const W = 680;
@@ -532,6 +544,7 @@ window.FM = window.FM || {};
         isFlyGK: idx === 0 && match.home.flyGK,
         radius: 14
       });
+      drawMiniStaminaBar(ctx, px, py, p.energy);
     });
 
     // Desenha jogadores visitantes
@@ -553,6 +566,7 @@ window.FM = window.FM || {};
         isFlyGK: idx === 0 && match.away.flyGK,
         radius: 14
       });
+      drawMiniStaminaBar(ctx, px, py, p.energy);
     });
 
     // Ondas de impacto de passe / defesa
