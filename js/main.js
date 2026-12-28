@@ -326,6 +326,11 @@ window.FM = window.FM || {};
     editorTeamId: null,
     marketPosFilter: "ALL",
     marketStateFilter: "ALL",
+    marketClubFilter: "ALL",
+    marketAgeFilter: "ALL",
+    marketMinOvr: 0,
+    marketSortBy: "ovr",
+    marketAffordableOnly: false,
     marketSearchQuery: "",
     calendarYear: null,
     calendarMonth: null,
@@ -2140,6 +2145,68 @@ window.FM = window.FM || {};
       if (marketFilter) {
         marketFilter.addEventListener("change", (e) => {
           this.marketPosFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      const marketClubPos = document.getElementById("market-club-pos-filter");
+      if (marketClubPos) {
+        marketClubPos.addEventListener("change", (e) => {
+          this.marketPosFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      const marketClubFilter = document.getElementById("market-club-filter");
+      if (marketClubFilter) {
+        marketClubFilter.addEventListener("change", (e) => {
+          this.marketClubFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      const marketAgeFilter = document.getElementById("market-age-filter");
+      if (marketAgeFilter) {
+        marketAgeFilter.addEventListener("change", (e) => {
+          this.marketAgeFilter = e.target.value;
+          this.render();
+        });
+      }
+
+      const marketOvrFilter = document.getElementById("market-ovr-filter");
+      if (marketOvrFilter) {
+        marketOvrFilter.addEventListener("change", (e) => {
+          this.marketMinOvr = Number(e.target.value) || 0;
+          this.render();
+        });
+      }
+
+      const marketSortFilter = document.getElementById("market-sort-filter");
+      if (marketSortFilter) {
+        marketSortFilter.addEventListener("change", (e) => {
+          this.marketSortBy = e.target.value;
+          this.render();
+        });
+      }
+
+      const btnMarketAffordable = document.getElementById("btn-market-affordable");
+      if (btnMarketAffordable) {
+        btnMarketAffordable.addEventListener("click", () => {
+          this.marketAffordableOnly = !this.marketAffordableOnly;
+          this.render();
+        });
+      }
+
+      const btnMarketReset = document.getElementById("btn-market-reset-filters");
+      if (btnMarketReset) {
+        btnMarketReset.addEventListener("click", () => {
+          this.marketPosFilter = "ALL";
+          this.marketClubFilter = "ALL";
+          this.marketAgeFilter = "ALL";
+          this.marketMinOvr = 0;
+          this.marketSortBy = "ovr";
+          this.marketAffordableOnly = false;
+          this.marketSearchQuery = "";
           this.render();
         });
       }

@@ -1366,7 +1366,16 @@ window.FM = window.FM || {};
     const payroll = userTeam.players.reduce((s, p) => s + calcSalary(p), 0);
     const filter = app.marketPosFilter || "ALL";
     const stateFilter = app.marketStateFilter || "ALL";
+    const clubFilter = app.marketClubFilter || "ALL";
+    const ageFilter = app.marketAgeFilter || "ALL";
+    const minOvr = Number(app.marketMinOvr) || 0;
+    const sortBy = app.marketSortBy || "ovr";
+    const affordableOnly = Boolean(app.marketAffordableOnly);
     const searchQuery = (app.marketSearchQuery || "").trim();
+    const otherClubs = app.state.league.teams
+      .filter((t) => t.id !== userTeam.id)
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name));
     const normStr = (s) =>
       String(s || "")
         .normalize("NFD")
@@ -1391,22 +1400,36 @@ window.FM = window.FM || {};
     const available = [];
     app.state.league.teams.forEach((t) => {
       if (t.id === userTeam.id) return;
+      if (clubFilter !== "ALL" && t.id !== clubFilter) return;
       t.players.forEach((p) => {
         if (filter !== "ALL" && p.pos !== filter) return;
+        if (ageFilter === "u23" && p.age > 23) return;
+        if (ageFilter === "prime" && (p.age < 24 || p.age > 30)) return;
+        if (ageFilter === "vet" && p.age < 31) return;
+        const ovr = calcOverall(p);
+        if (minOvr > 0 && ovr < minOvr) return;
+        const value = calcBuyPrice(p);
+        if (affordableOnly && value > budget) return;
         if (normQ && !normStr(p.name).includes(normQ) && !normStr(t.name).includes(normQ) && !normStr(t.short).includes(normQ)) {
           return;
         }
         available.push({
           team: t,
           player: p,
-          ovr: calcOverall(p),
+          ovr,
           pot: window.FM.Data.ensurePlayerPotential(p),
-          value: calcBuyPrice(p),
+          value,
           salary: calcSalary(p)
         });
       });
     });
-    available.sort((a, b) => b.ovr - a.ovr);
+    if (sortBy === "pot") available.sort((a, b) => b.pot - a.pot || b.ovr - a.ovr);
+    else if (sortBy === "price_asc") available.sort((a, b) => a.value - b.value || b.ovr - a.ovr);
+    else if (sortBy === "age_asc") available.sort((a, b) => a.player.age - b.player.age || b.ovr - a.ovr);
+    else available.sort((a, b) => b.ovr - a.ovr);
+
+    const hasActiveClubFilters =
+      filter !== "ALL" || clubFilter !== "ALL" || ageFilter !== "ALL" || minOvr > 0 || affordableOnly || Boolean(searchQuery);
 
     return `
       <div class="card" style="margin-bottom:14px;padding:12px 16px;border-color:${windowOpen ? "rgba(34,197,94,0.55)" : "rgba(239,68,68,0.6)"};background:${windowOpen ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.12)"}">
@@ -1498,8 +1521,48 @@ window.FM = window.FM || {};
               id="market-search-input"
               placeholder="Pesquisar jogador ou clube..."
               value="${esc(searchQuery)}"
-              style="min-width:210px;flex:1;max-width:280px"
+              style="min-width:190px;flex:1;max-width:260px"
             />
+          </div>
+
+          <div class="btn-group" style="margin-bottom:12px;gap:6px">
+            <select id="market-club-pos-filter" style="flex:1 1 110px">
+              <option value="ALL" ${filter === "ALL" ? "selected" : ""}>Posição: Todas</option>
+              <option value="GK" ${filter === "GK" ? "selected" : ""}>Goleiro (GK)</option>
+              <option value="FIXO" ${filter === "FIXO" ? "selected" : ""}>Fixo</option>
+              <option value="ALA" ${filter === "ALA" ? "selected" : ""}>Ala</option>
+              <option value="PIVO" ${filter === "PIVO" ? "selected" : ""}>Pivô</option>
+            </select>
+            <select id="market-club-filter" style="flex:1 1 130px">
+              <option value="ALL" ${clubFilter === "ALL" ? "selected" : ""}>Clube: Todos</option>
+              ${otherClubs.map((c) => `<option value="${c.id}" ${clubFilter === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+            </select>
+            <select id="market-age-filter" style="flex:1 1 115px">
+              <option value="ALL" ${ageFilter === "ALL" ? "selected" : ""}>Idade: Todas</option>
+              <option value="u23" ${ageFilter === "u23" ? "selected" : ""}>Jovens (≤ 23)</option>
+              <option value="prime" ${ageFilter === "prime" ? "selected" : ""}>Auge (24–30)</option>
+              <option value="vet" ${ageFilter === "vet" ? "selected" : ""}>Experientes (31+)</option>
+            </select>
+            <select id="market-ovr-filter" style="flex:1 1 100px">
+              <option value="0" ${minOvr === 0 ? "selected" : ""}>OVR: Todos</option>
+              <option value="75" ${minOvr === 75 ? "selected" : ""}>OVR 75+</option>
+              <option value="80" ${minOvr === 80 ? "selected" : ""}>OVR 80+</option>
+              <option value="85" ${minOvr === 85 ? "selected" : ""}>OVR 85+</option>
+            </select>
+            <select id="market-sort-filter" style="flex:1 1 125px">
+              <option value="ovr" ${sortBy === "ovr" ? "selected" : ""}>Ordenar: OVR</option>
+              <option value="pot" ${sortBy === "pot" ? "selected" : ""}>Maior Potencial</option>
+              <option value="price_asc" ${sortBy === "price_asc" ? "selected" : ""}>Menor Preço</option>
+              <option value="age_asc" ${sortBy === "age_asc" ? "selected" : ""}>Mais Jovem</option>
+            </select>
+            <button class="btn btn-sm ${affordableOnly ? "btn-primary" : ""}" id="btn-market-affordable" title="Mostrar apenas jogadores que cabem no seu caixa atual">
+              ${affordableOnly ? "✓ No meu caixa" : "No meu caixa"}
+            </button>
+            ${
+              hasActiveClubFilters
+                ? `<button class="btn btn-sm" id="btn-market-reset-filters">Limpar</button>`
+                : ""
+            }
           </div>
 
           <div class="table-wrap" style="max-height:480px;overflow-y:auto">
