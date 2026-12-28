@@ -206,6 +206,8 @@ window.FM = window.FM || {};
                   ? `<button class="btn btn-primary" id="btn-new-season">Iniciar Nova Temporada</button>`
                   : !isMatchDay && nextMatchDate
                   ? `<button class="btn btn-amber" id="btn-squad-advance">Avançar (${window.FM.Engine.formatDateBR(nextMatchDate).slice(0, 5)})</button>`
+                  : nextInfo && nextInfo.kind === "preseason"
+                  ? `<button class="btn btn-blue" id="btn-go-preseason">⚡ Jogar Pré-Temporada</button>`
                   : nextInfo && nextInfo.kind === "copaLnf"
                   ? `<button class="btn btn-amber" id="btn-go-copa-lnf">🏆 Jogar Copa LNF</button>`
                   : currentRound
@@ -788,6 +790,102 @@ window.FM = window.FM || {};
     `;
   }
 
+  function renderPreseasonBracket(app) {
+    const pre = app.state.preseason;
+    if (!pre) return `<div class="card"><p class="muted">Torneio de Pré-Temporada indisponível nesta competição.</p></div>`;
+
+    const stageOrder = ["Quartas de Final", "Semifinal", "Final"];
+    const expectedCounts = { "Quartas de Final": 4, Semifinal: 2, Final: 1 };
+    const byStage = {};
+    if (Array.isArray(pre.historyStages)) {
+      pre.historyStages.forEach((st) => {
+        byStage[st.stage] = st.matches;
+      });
+    }
+    if (pre.stage && !byStage[pre.stage]) {
+      byStage[pre.stage] = pre.matches;
+    }
+
+    const renderPreCard = (fx) => {
+      if (!fx) {
+        return `
+          <div class="bracket-match tbd">
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+          </div>`;
+      }
+      const h = app.getTeamById(fx.homeId);
+      const a = app.getTeamById(fx.awayId);
+      if (!h || !a) return "";
+      const hWin = fx.played && fx.winnerId === h.id;
+      const aWin = fx.played && fx.winnerId === a.id;
+      const isUser = h.id === app.state.userTeamId || a.id === app.state.userTeamId;
+      const penNote = fx.penalties ? `<div class="bracket-pen">Pênaltis: ${fx.penalties.home} x ${fx.penalties.away}</div>` : "";
+      return `
+        <div class="bracket-match ${isUser ? "user-match" : ""}">
+          <div class="bracket-team ${hWin ? "winner" : fx.played ? "loser" : ""}">
+            <span class="club-inline">${renderClubLogo(h, 20)}<span>${esc(h.name)}</span></span>
+            <span class="bracket-score">${fx.played ? fx.homeScore : "-"}</span>
+          </div>
+          <div class="bracket-team ${aWin ? "winner" : fx.played ? "loser" : ""}">
+            <span class="club-inline">${renderClubLogo(a, 20)}<span>${esc(a.name)}</span></span>
+            <span class="bracket-score">${fx.played ? fx.awayScore : "-"}</span>
+          </div>
+          ${penNote}
+        </div>`;
+    };
+
+    const champ = pre.championId ? app.getTeamById(pre.championId) : null;
+    const userFx = app.getUserPreseasonFixture ? app.getUserPreseasonFixture() : null;
+    const isPreDay = Boolean(userFx && pre.date && (app.state.currentDate || "") >= pre.date);
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">⚡ Torneio de Pré-Temporada ${app.state.league.season}</h2>
+            <p class="muted">
+              Clubes sorteados de todas as ligas do Brasil (sem seleções estaduais) ·
+              <strong>Campeão: R$ 180 mil</strong> · Vice: R$ 90 mil · Vitória: R$ 30 mil
+            </p>
+          </div>
+          <div class="btn-group">
+            ${
+              champ
+                ? `<span class="pos-badge pos-ALA">🏆 ${esc(champ.name)}</span>`
+                : isPreDay
+                ? `<button class="btn btn-blue" id="btn-go-preseason">⚡ Jogar ${esc(pre.stage)}</button>`
+                : ""
+            }
+            ${
+              !champ
+                ? `<button class="btn btn-sm" id="btn-skip-preseason" title="Simular rapidamente todo o torneio de pré-temporada">Simular Pré-Temp.</button>`
+                : ""
+            }
+          </div>
+        </div>
+
+        <div class="bracket-grid" style="grid-template-columns:repeat(3,minmax(210px,1fr))">
+          ${stageOrder
+            .map((stName) => {
+              const matches = byStage[stName] || [];
+              const count = expectedCounts[stName];
+              const cards = [];
+              for (let i = 0; i < count; i++) {
+                cards.push(renderPreCard(matches[i] || null));
+              }
+              return `
+                <div class="bracket-col ${pre.stage === stName && !champ ? "active-stage" : ""}">
+                  <div class="bracket-col-title">${stName}</div>
+                  <div class="bracket-matches">${cards.join("")}</div>
+                </div>`;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function renderCopaLnfBracket(app, leagueRows) {
     const copa = app.state.copaLnf;
     if (!copa) {
@@ -939,21 +1037,53 @@ window.FM = window.FM || {};
     });
     const div = app.state.division || null;
     const hasCopaLnf = div === "lnf" || div === "silver";
-    const subNavHtml = hasCopaLnf
-      ? `
+    const hasPreseason = Boolean(app.state.preseason);
+    const prizes = window.FM.Engine.getCompetitionPrizes(
+      div,
+      app.state.league.leagueName,
+      app.state.isNationalMode
+    );
+    const subNavHtml =
+      hasCopaLnf || hasPreseason
+        ? `
       <div class="btn-group" style="margin-bottom:14px">
-        <button class="btn ${app.standingsView !== "copaLnf" ? "btn-primary" : ""}" data-standings-view="league">
+        <button class="btn ${app.standingsView !== "copaLnf" && app.standingsView !== "preseason" ? "btn-primary" : ""}" data-standings-view="league">
           Tabela &amp; Jogos (${esc(app.state.league.leagueName)})
         </button>
-        <button class="btn ${app.standingsView === "copaLnf" ? "btn-amber" : ""}" data-standings-view="copaLnf">
-          🏆 Copa LNF ${app.state.copaLnf ? `(${esc(app.state.copaLnf.championId ? "Encerrada" : app.state.copaLnf.stage)})` : "(G-8 x G-8)"}
-        </button>
+        ${
+          hasPreseason
+            ? `<button class="btn ${app.standingsView === "preseason" ? "btn-blue" : ""}" data-standings-view="preseason">
+                ⚡ Pré-Temporada ${app.state.preseason.championId ? "(Encerrada)" : `(${esc(app.state.preseason.stage)})`}
+              </button>`
+            : ""
+        }
+        ${
+          hasCopaLnf
+            ? `<button class="btn ${app.standingsView === "copaLnf" ? "btn-amber" : ""}" data-standings-view="copaLnf">
+                🏆 Copa LNF ${app.state.copaLnf ? `(${esc(app.state.copaLnf.championId ? "Encerrada" : app.state.copaLnf.stage)})` : "(G-8 x G-8)"}
+              </button>`
+            : ""
+        }
       </div>`
-      : "";
+        : "";
 
+    if (hasPreseason && app.standingsView === "preseason") {
+      return subNavHtml + renderPreseasonBracket(app);
+    }
     if (hasCopaLnf && app.standingsView === "copaLnf") {
       return subNavHtml + renderCopaLnfBracket(app, rows);
     }
+
+    const prizeStripHtml =
+      prizes.champion > 0
+        ? `<div class="muted" style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(7,12,24,0.65);border:1px solid rgba(250,204,21,0.22);font-size:0.8rem">
+            <strong style="color:var(--gold)">Premiações da Temporada:</strong>
+            🏆 Campeão: <strong>${window.FM.Data.formatMoney(prizes.champion)}</strong> ·
+            🥈 Vice: <strong>${window.FM.Data.formatMoney(prizes.runnerUp)}</strong> ·
+            🥉 Semifinal: <strong>${window.FM.Data.formatMoney(prizes.semi)}</strong> ·
+            Vitória/jogo: <strong>${window.FM.Data.formatMoney(prizes.matchWin)}</strong>
+          </div>`
+        : "";
 
     const currentRound = app.state.schedule[app.state.currentRoundIdx];
 
@@ -1008,6 +1138,7 @@ window.FM = window.FM || {};
               </tbody>
             </table>
           </div>
+          ${prizeStripHtml}
         </div>
 
         <div class="card">
@@ -1591,6 +1722,34 @@ window.FM = window.FM || {};
         };
       }
     });
+
+    if (app.state.preseason) {
+      const allPreStages = [
+        ...(Array.isArray(app.state.preseason.historyStages) ? app.state.preseason.historyStages : []),
+        ...(!app.state.preseason.championId
+          ? [{ stage: app.state.preseason.stage, date: app.state.preseason.date, matches: app.state.preseason.matches }]
+          : [])
+      ];
+      allPreStages.forEach((st) => {
+        if (!st.date) return;
+        const fx = (st.matches || []).find(
+          (m) => m.homeId === app.state.userTeamId || m.awayId === app.state.userTeamId
+        );
+        if (fx) {
+          const isHome = fx.homeId === app.state.userTeamId;
+          const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
+          eventsByDate[st.date] = {
+            kind: "preseason",
+            label: `⚡ Pré-Temp. (${st.stage.split(" ")[0]})`,
+            isHome,
+            opp,
+            played: Boolean(fx.played),
+            homeScore: fx.homeScore,
+            awayScore: fx.awayScore
+          };
+        }
+      });
+    }
 
     if (app.state.copaLnf) {
       const allCopaStages = [

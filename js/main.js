@@ -217,6 +217,47 @@ window.FM = window.FM || {};
     return JSON.parse(JSON.stringify(window.FM.FREE_AGENTS));
   }
 
+  function buildPreseasonGuests(excludeTeam) {
+    const db = getDB();
+    // Todos os clubes do jogo (LNF + LNF Silver + Brasileiro + Taça Brasil), MENOS Seleções Estaduais
+    const sources = [
+      db.lnf2026 ? db.lnf2026.teams : [],
+      db.silver2026 ? db.silver2026.teams : [],
+      db.brasileiro2026 ? db.brasileiro2026.teams : [],
+      db.tacaBrasil2026 ? db.tacaBrasil2026.teams : []
+    ];
+    const seenNames = new Set();
+    const excludeId = excludeTeam ? excludeTeam.id : "";
+    const excludeName = excludeTeam ? String(excludeTeam.name || "").toLowerCase().trim() : "";
+    if (excludeName) seenNames.add(excludeName);
+
+    const pool = [];
+    sources.forEach((list) => {
+      list.forEach((t) => {
+        const norm = String(t.name || "").toLowerCase().trim();
+        if (!t.id || t.id === excludeId || !norm || seenNames.has(norm)) return;
+        seenNames.add(norm);
+        pool.push(t);
+      });
+    });
+
+    const shuffled = pool.sort(() => Math.random() - 0.5).slice(0, 7);
+    return shuffled.map((t) => {
+      const clone = JSON.parse(JSON.stringify(t));
+      clone.formation = clone.formation || "3-1";
+      clone.mentality = clone.mentality || "balanced";
+      clone.budget = typeof clone.budget === "number" ? clone.budget : 450000;
+      (clone.players || []).forEach((p) => {
+        p.energy = 100;
+        p.goals = 0;
+      });
+      if (!Array.isArray(clone.starters) || clone.starters.length < 5) {
+        clone.starters = (clone.players || []).slice(0, 5).map((p) => p.id);
+      }
+      return clone;
+    });
+  }
+
   function createFreshState(leagueData, userTeamId, division) {
     const league = leagueData || cloneLnf();
     league.teams.forEach((t) => {
@@ -226,6 +267,7 @@ window.FM = window.FM || {};
       userTeamId && league.teams.some((t) => t.id === userTeamId)
         ? userTeamId
         : league.teams[0].id;
+    const chosenTeam = league.teams.find((t) => t.id === chosenId) || league.teams[0];
 
     const div = division !== undefined ? division : "lnf";
     let sisterTeams = null;
@@ -237,6 +279,7 @@ window.FM = window.FM || {};
 
     const startDate = `${league.season || 2026}-03-01`;
     const schedule = Engine.generateSchedule(league.teams, startDate);
+    const preseason = Engine.createPreseasonBracket(chosenTeam, buildPreseasonGuests(chosenTeam), startDate);
     return {
       league,
       division: div,
@@ -249,6 +292,7 @@ window.FM = window.FM || {};
       currentRoundIdx: 0,
       playoffs: null,
       copaLnf: null,
+      preseason,
       history: [],
       freeAgents: cloneFreeAgents(),
       news: [
@@ -257,7 +301,7 @@ window.FM = window.FM || {};
           date: startDate,
           category: "LIGA",
           title: `Começa a temporada ${league.season || 2026} de ${league.leagueName}!`,
-          body: "A janela de transferências está aberta até 31/03. Clubes já se movimentam nos bastidores atrás de reforços."
+          body: "Torneio de Pré-Temporada confirmado antes da 1ª rodada (premiação de R$ 180 mil)! Janela de transferências aberta até 31/03."
         }
       ],
       offers: [],
@@ -311,6 +355,7 @@ window.FM = window.FM || {};
         const league = buildCopaQuintaFalta();
         const st = createFreshState(league, clubId, null);
         st.schedule = [];
+        st.preseason = null;
         st.currentRoundIdx = 0;
         st.playoffs = Engine.createCupBracket(league.teams, st.currentDate);
         this.state = st;
@@ -319,6 +364,7 @@ window.FM = window.FM || {};
         const st = createFreshState(league, clubId, null);
         st.isNationalMode = true;
         st.schedule = [];
+        st.preseason = null;
         st.currentRoundIdx = 0;
         st.playoffs = Engine.createCupBracket(league.teams, st.currentDate);
         st.news = [
@@ -444,8 +490,97 @@ window.FM = window.FM || {};
     getTeamById(id) {
       return (
         this.state.league.teams.find((t) => t.id === id) ||
-        (Array.isArray(this.state.sisterTeams) ? this.state.sisterTeams.find((t) => t.id === id) : null)
+        (Array.isArray(this.state.sisterTeams) ? this.state.sisterTeams.find((t) => t.id === id) : null) ||
+        (this.state.preseason && Array.isArray(this.state.preseason.guestTeams)
+          ? this.state.preseason.guestTeams.find((t) => t.id === id)
+          : null)
       );
+    },
+
+    getUserPreseasonFixture() {
+      const pre = this.state && this.state.preseason;
+      if (!pre || pre.championId) return null;
+      return pre.matches.find(
+        (m) => !m.played && (m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId)
+      ) || null;
+    },
+
+    startPreseasonMatch() {
+      const fx = this.getUserPreseasonFixture();
+      if (!fx) return;
+      const home = this.getTeamById(fx.homeId);
+      const away = this.getTeamById(fx.awayId);
+      if (!home || !away) return;
+      this.liveMatch = Engine.createMatchState(home, away);
+      this.liveMatch.isKnockout = true;
+      this.liveMatch.isPreseason = true;
+      this.liveSubOutId = null;
+      this.activeTab = "match";
+      this.render();
+    },
+
+    simulatePreseasonStage(silent) {
+      const pre = this.state && this.state.preseason;
+      if (!pre || pre.championId) return;
+      pre.matches.forEach((fx) => {
+        if (!fx.played) {
+          const home = this.getTeamById(fx.homeId);
+          const away = this.getTeamById(fx.awayId);
+          if (!home || !away) return;
+          const res = Engine.quickSimulateMatch(home, away, true);
+          fx.played = true;
+          fx.homeScore = res.homeScore;
+          fx.awayScore = res.awayScore;
+          fx.penalties = res.penalties;
+          fx.winnerId = res.winnerId;
+          const winnerTeam = this.getTeamById(res.winnerId);
+          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 30000;
+        }
+      });
+
+      this.state.preseason = Engine.advancePreseasonStage(pre);
+      if (this.state.preseason.championId) {
+        const champ = this.getTeamById(this.state.preseason.championId);
+        const runner = this.state.preseason.runnerUpId ? this.getTeamById(this.state.preseason.runnerUpId) : null;
+        if (champ) champ.budget = (champ.budget || 450000) + 180000;
+        if (runner) runner.budget = (runner.budget || 450000) + 90000;
+
+        // Recupera um pouco do elenco do usuário após a pré-temporada para a estreia na liga
+        const ut = this.getUserTeam();
+        if (ut) {
+          ut.players.forEach((p) => {
+            p.energy = Math.min(100, Math.round((p.energy || 100) + 18));
+          });
+        }
+
+        if (champ && News) {
+          News.addNews(this.state, {
+            category: "LIGA",
+            title: `⚡ ${champ.name} conquista o Torneio de Pré-Temporada ${this.state.league.season}!`,
+            body: `Título de preparação garantido com R$ 180 mil de premiação! ${runner ? `Vice-campeão: ${runner.name} (R$ 90 mil).` : ""}`
+          });
+        }
+        if (champ && !silent) {
+          UI.showToast(`⚡ ${champ.name} é campeão do Torneio de Pré-Temporada!`);
+          if (window.FM.Sound) window.FM.Sound.playGoal();
+          UI.showEventScreen({
+            kind: "champion",
+            kicker: champ.id === this.state.userTeamId ? "CAMPEÃO DA PRÉ-TEMPORADA!" : "FIM DA PRÉ-TEMPORADA",
+            club: champ,
+            title: champ.name,
+            subtitle: `Venceu o Torneio Rápido de Pré-Temporada ${this.state.league.season} (Clubes do Brasil)!`,
+            highlight: "+ R$ 180 mil em Caixa",
+            stats: [
+              { label: "Campeão", value: champ.short },
+              { label: "Vice", value: runner ? runner.short : "-" },
+              { label: "Prêmio Vice", value: "R$ 90 mil" }
+            ],
+            cta: "Partiu Temporada!"
+          });
+        }
+      } else if (!silent) {
+        UI.showToast(`Pré-Temporada avançou para: ${this.state.preseason.stage}!`);
+      }
     },
 
     getOccupiedLeagueDates() {
@@ -545,15 +680,23 @@ window.FM = window.FM || {};
             if (player) player.goals = (player.goals || 0) + gs.goals;
           });
           const winnerTeam = this.getTeamById(res.winnerId);
-          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 60000;
+          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 55000;
         }
       });
 
+      const finalMatch = copa.stage === "Final" ? copa.matches[0] : null;
       this.state.copaLnf = Engine.advanceCopaLnfStage(copa, this.getOccupiedLeagueDates());
       if (this.state.copaLnf.championId) {
         const champ = this.getTeamById(this.state.copaLnf.championId);
+        const runnerId = finalMatch
+          ? finalMatch.winnerId === finalMatch.homeId
+            ? finalMatch.awayId
+            : finalMatch.homeId
+          : null;
+        const runner = runnerId ? this.getTeamById(runnerId) : null;
         if (champ) {
-          champ.budget = (champ.budget || 450000) + 250000;
+          champ.budget = (champ.budget || 450000) + 350000;
+          if (runner) runner.budget = (runner.budget || 450000) + 140000;
           this.state.history.unshift({
             season: this.state.league.season,
             championName: `${champ.name} (🏆 Copa LNF)`,
@@ -563,7 +706,7 @@ window.FM = window.FM || {};
             News.addNews(this.state, {
               category: "LIGA",
               title: `🏆 CAMPEÃO DA COPA LNF! ${champ.name} conquista o título!`,
-              body: `${champ.name} venceu a grande final da Copa LNF (G-8 LNF x G-8 Silver) e faturou R$ 250 mil de premiação!`
+              body: `${champ.name} venceu a grande final da Copa LNF e faturou R$ 350 mil! ${runner ? `Vice: ${runner.name} (+R$ 140 mil).` : ""}`
             });
           }
           if (!silent) {
@@ -575,11 +718,11 @@ window.FM = window.FM || {};
               club: champ,
               title: `${champ.name}`,
               subtitle: `Campeão da 🏆 Copa LNF ${this.state.league.season} (G-8 LNF x G-8 Silver)!`,
-              highlight: "+ R$ 250 mil em Caixa",
+              highlight: "+ R$ 350 mil em Caixa",
               stats: [
                 { label: "Torneio", value: "Copa LNF" },
-                { label: "Temporada", value: String(this.state.league.season) },
-                { label: "Formato", value: "16 Clubes" }
+                { label: "Vice", value: runner ? runner.short : "-" },
+                { label: "Prêmio Vice", value: "R$ 140 mil" }
               ],
               cta: "Levantar a Taça!"
             });
@@ -677,9 +820,15 @@ window.FM = window.FM || {};
     },
 
     applyRoundFinances(homeId, awayId, homeScore, awayScore) {
+      if (this.state.isNationalMode) return;
+      const prizes = Engine.getCompetitionPrizes(
+        this.state.division,
+        this.state.league.leagueName,
+        this.state.isNationalMode
+      );
       const updateTeam = (team, gf, ga) => {
         if (!team) return;
-        const prize = gf > ga ? 42000 : gf === ga ? 24000 : 14000;
+        const prize = gf > ga ? prizes.matchWin : gf === ga ? prizes.matchDraw : prizes.matchLoss;
         const payroll = team.players.reduce((s, p) => s + Data.calcSalary(p), 0);
         team.budget = Math.max(0, (team.budget || 450000) + prize - Math.round(payroll * 0.4));
       };
@@ -721,9 +870,36 @@ window.FM = window.FM || {};
           });
         }
       });
+      const finalMatch = playoffs.stage === "Final" ? playoffs.matches[0] : null;
       this.state.playoffs = Engine.advancePlayoffStage(playoffs);
       if (this.state.playoffs.championId) {
         const champ = this.getTeamById(this.state.playoffs.championId);
+        const prizes = Engine.getCompetitionPrizes(
+          this.state.division,
+          this.state.league.leagueName,
+          this.state.isNationalMode
+        );
+        const runnerId = finalMatch
+          ? finalMatch.winnerId === finalMatch.homeId
+            ? finalMatch.awayId
+            : finalMatch.homeId
+          : null;
+        const runner = runnerId ? this.getTeamById(runnerId) : null;
+
+        if (!this.state.isNationalMode) {
+          if (champ && prizes.champion > 0) champ.budget = (champ.budget || 450000) + prizes.champion;
+          if (runner && prizes.runnerUp > 0) runner.budget = (runner.budget || 450000) + prizes.runnerUp;
+          // Premia semifinalistas eliminados
+          const semiStage = (this.state.playoffs.historyStages || []).find((s) => s.stage === "Semifinal");
+          if (semiStage && prizes.semi > 0) {
+            semiStage.matches.forEach((sm) => {
+              const loserId = sm.winnerId === sm.homeId ? sm.awayId : sm.homeId;
+              const loser = this.getTeamById(loserId);
+              if (loser) loser.budget = (loser.budget || 450000) + prizes.semi;
+            });
+          }
+        }
+
         let topName = "-";
         let topGoals = 0;
         this.state.league.teams.forEach((t) =>
@@ -740,10 +916,11 @@ window.FM = window.FM || {};
           topScorer: topName
         });
         if (News) {
+          const prizeTxt = prizes.champion > 0 ? ` Premiação do campeão: ${Data.formatMoney(prizes.champion)}.` : "";
           News.addNews(this.state, {
             category: "LIGA",
             title: `CAMPEÃO! ${champ.name} conquista ${this.state.league.leagueName}!`,
-            body: `Fim de temporada eletrizante! ${champ.name} levantou a taça e ${topName} terminou como artilheiro.`
+            body: `Fim de temporada eletrizante! ${champ.name} levantou a taça e ${topName} terminou como artilheiro.${prizeTxt}`
           });
           News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
         }
@@ -755,11 +932,11 @@ window.FM = window.FM || {};
           club: champ,
           title: champ.name,
           subtitle: `Conquistou o título de ${this.state.league.leagueName}!`,
-          highlight: `Artilheiro: ${topName}`,
+          highlight: prizes.champion > 0 ? `+ ${Data.formatMoney(prizes.champion)} em Caixa` : `Artilheiro: ${topName}`,
           stats: [
-            { label: "Temporada", value: String(this.state.league.season) },
-            { label: "Campeão", value: champ.short },
-            { label: "Status", value: champ.id === this.state.userTeamId ? "Seu Clube!" : "Rival" }
+            { label: "Artilheiro", value: topName.split(" (")[0] },
+            { label: "Vice", value: runner ? runner.short : "-" },
+            { label: "Prêmio Vice", value: prizes.runnerUp > 0 ? Data.formatMoney(prizes.runnerUp) : "Troféu" }
           ],
           cta: "Celebrar Título"
         });
@@ -799,6 +976,39 @@ window.FM = window.FM || {};
         ...m.home.players.filter((p) => p.goals > 0).map((p) => ({ teamId: m.home.id, playerId: p.id, goals: p.goals })),
         ...m.away.players.filter((p) => p.goals > 0).map((p) => ({ teamId: m.away.id, playerId: p.id, goals: p.goals }))
       ];
+
+      if (m.isPreseason && this.state.preseason) {
+        const preDate = this.state.preseason.date;
+        const fx = this.state.preseason.matches.find(
+          (item) => !item.played && item.homeId === m.home.id && item.awayId === m.away.id
+        );
+        if (fx) {
+          fx.played = true;
+          fx.homeScore = m.homeScore;
+          fx.awayScore = m.awayScore;
+          fx.penalties = m.penalties || null;
+          fx.winnerId = m.penalties ? m.penalties.winnerId : m.homeScore > m.awayScore ? m.home.id : m.away.id;
+          const winnerTeam = this.getTeamById(fx.winnerId);
+          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 30000;
+        }
+        const userTeamAfterPre = this.getUserTeam();
+        if (userTeamAfterPre && userTeamAfterPre.savedLineup) {
+          const validIds = new Set(userTeamAfterPre.players.map((p) => p.id));
+          const kept = userTeamAfterPre.savedLineup.starters.filter((id) => validIds.has(id));
+          if (kept.length === 5) userTeamAfterPre.starters = kept.slice();
+        }
+        this.simulatePreseasonStage(false);
+        if (preDate && this.state.currentDate <= preDate) {
+          this.state.currentDate = Engine.addDays(preDate, 1);
+        }
+        this.liveMatch = null;
+        this.stopTimer();
+        this.save();
+        this.activeTab = "standings";
+        this.standingsView = "preseason";
+        this.render();
+        return;
+      }
 
       if (m.isCopaLnf && this.state.copaLnf) {
         const copaDate = this.state.copaLnf.date;
@@ -935,6 +1145,15 @@ window.FM = window.FM || {};
 
     getNextMatchInfo() {
       const candidates = [];
+      const preFx = this.getUserPreseasonFixture();
+      if (preFx && this.state.preseason && this.state.preseason.date) {
+        candidates.push({
+          kind: "preseason",
+          date: this.state.preseason.date,
+          label: `Pré-Temporada · ${this.state.preseason.stage}`,
+          fixture: preFx
+        });
+      }
       const copaFx = this.getUserCopaLnfFixture();
       if (copaFx && this.state.copaLnf && this.state.copaLnf.date) {
         candidates.push({
@@ -1041,6 +1260,9 @@ window.FM = window.FM || {};
       this.processTrainingOnDate(this.state.currentDate, true);
       this.state.currentDate = Engine.addDays(this.state.currentDate, 1);
       Data.recoverDailyEnergy(this.state.league.teams, 1);
+      if (this.state.preseason && !this.state.preseason.championId && this.state.preseason.date <= this.state.currentDate && !this.getUserPreseasonFixture()) {
+        this.simulatePreseasonStage(true);
+      }
       if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date <= this.state.currentDate && !this.getUserCopaLnfFixture()) {
         this.simulateCopaLnfStage(true);
       }
@@ -1076,6 +1298,9 @@ window.FM = window.FM || {};
         if (cursor !== nextDate && News) {
           News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
         }
+        if (this.state.preseason && !this.state.preseason.championId && this.state.preseason.date === cursor && !this.getUserPreseasonFixture()) {
+          this.simulatePreseasonStage(true);
+        }
         if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date === cursor && !this.getUserCopaLnfFixture()) {
           this.simulateCopaLnfStage(true);
         }
@@ -1108,6 +1333,10 @@ window.FM = window.FM || {};
         }
         if (News) {
           News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
+        }
+        if (this.state.preseason && !this.state.preseason.championId && this.state.preseason.date && this.state.preseason.date === cursor) {
+          this.simulatePreseasonStage(true);
+          simCount++;
         }
         if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date && this.state.copaLnf.date === cursor) {
           this.simulateCopaLnfStage(true);
@@ -1594,6 +1823,23 @@ window.FM = window.FM || {};
         btnGoCopaLnf.addEventListener("click", () => this.startCopaLnfMatch());
       }
 
+      const btnGoPreseason = document.getElementById("btn-go-preseason");
+      if (btnGoPreseason) {
+        btnGoPreseason.addEventListener("click", () => this.startPreseasonMatch());
+      }
+
+      const btnSkipPreseason = document.getElementById("btn-skip-preseason");
+      if (btnSkipPreseason) {
+        btnSkipPreseason.addEventListener("click", () => {
+          while (this.state.preseason && !this.state.preseason.championId) {
+            this.simulatePreseasonStage(true);
+          }
+          this.save();
+          UI.showToast("Torneio de Pré-Temporada simulado!");
+          this.render();
+        });
+      }
+
       document.querySelectorAll("[data-standings-view]").forEach((btn) => {
         btn.addEventListener("click", () => {
           this.standingsView = btn.dataset.standingsView;
@@ -1641,6 +1887,11 @@ window.FM = window.FM || {};
           this.state.playoffs =
             this.state.schedule.length === 0 ? Engine.createCupBracket(this.state.league.teams, newStart) : null;
           this.state.copaLnf = null;
+          const userTeamNewSeason = this.getUserTeam();
+          this.state.preseason =
+            !this.state.isNationalMode && this.state.schedule.length > 0 && userTeamNewSeason
+              ? Engine.createPreseasonBracket(userTeamNewSeason, buildPreseasonGuests(userTeamNewSeason), newStart)
+              : null;
           this.standingsView = "league";
           this.state.jobOffers = [];
           this.state.offers = [];
@@ -1733,7 +1984,8 @@ window.FM = window.FM || {};
       if (btnCalPlayToday) {
         btnCalPlayToday.addEventListener("click", () => {
           const info = this.getNextMatchInfo();
-          if (info && info.kind === "copaLnf") this.startCopaLnfMatch();
+          if (info && info.kind === "preseason") this.startPreseasonMatch();
+          else if (info && info.kind === "copaLnf") this.startCopaLnfMatch();
           else if (this.state.schedule[this.state.currentRoundIdx]) this.startLiveRoundMatch();
           else if (this.state.playoffs) this.startPlayoffMatch();
         });

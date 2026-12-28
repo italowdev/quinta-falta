@@ -51,7 +51,7 @@ window.FM = window.FM || {};
     const n = ids.length;
     const rounds = [];
     const list = ids.slice();
-    let matchDate = addDays(startDateStr || "2026-03-01", 6); // 1ª rodada em 07/03
+    let matchDate = addDays(startDateStr || "2026-03-01", 8); // 1ª rodada em 09/03 (após pré-temporada 02-06/03)
 
     for (let r = 0; r < n - 1; r++) {
       const matches = [];
@@ -655,6 +655,95 @@ window.FM = window.FM || {};
     return { stage, date: addDays(baseDateStr || "2026-03-01", 6), championId: null, matches, historyStages: [] };
   }
 
+  function getCompetitionPrizes(division, leagueName, isNationalMode) {
+    if (isNationalMode) {
+      return { champion: 0, runnerUp: 0, semi: 0, matchWin: 0, matchDraw: 0, matchLoss: 0 };
+    }
+    const name = String(leagueName || "").toLowerCase();
+    if (division === "lnf" || (name.includes("lnf") && !name.includes("silver"))) {
+      return { champion: 600000, runnerUp: 300000, semi: 150000, matchWin: 45000, matchDraw: 25000, matchLoss: 14000 };
+    }
+    if (division === "silver" || name.includes("silver")) {
+      return { champion: 320000, runnerUp: 160000, semi: 85000, matchWin: 28000, matchDraw: 16000, matchLoss: 9000 };
+    }
+    if (name.includes("brasileiro") || name.includes("taça brasil") || name.includes("taca brasil")) {
+      return { champion: 450000, runnerUp: 220000, semi: 100000, matchWin: 38000, matchDraw: 20000, matchLoss: 12000 };
+    }
+    return { champion: 400000, runnerUp: 180000, semi: 90000, matchWin: 35000, matchDraw: 18000, matchLoss: 10000 };
+  }
+
+  function createPreseasonBracket(userTeam, guestTeams, startDateStr) {
+    if (!userTeam || !Array.isArray(guestTeams) || guestTeams.length < 7) return null;
+    const pool = [userTeam, ...guestTeams.slice(0, 7)].sort(() => rand() - 0.5);
+    const matches = [];
+    for (let i = 0; i < 8; i += 2) {
+      matches.push({
+        homeId: pool[i].id,
+        awayId: pool[i + 1].id,
+        played: false,
+        homeScore: 0,
+        awayScore: 0,
+        penalties: null,
+        winnerId: null
+      });
+    }
+    return {
+      name: "Torneio de Pré-Temporada",
+      stage: "Quartas de Final",
+      date: addDays(startDateStr || "2026-03-01", 1), // 02/03
+      championId: null,
+      runnerUpId: null,
+      matches,
+      historyStages: [],
+      guestTeams: guestTeams.slice(0, 7)
+    };
+  }
+
+  function advancePreseasonStage(pre) {
+    if (!pre || pre.championId) return pre;
+    const winners = pre.matches.map((m) => m.winnerId).filter(Boolean);
+    if (winners.length < pre.matches.length) return pre;
+    const nextDate = addDays(pre.date || "2026-03-02", 2); // 02/03 -> 04/03 -> 06/03
+    const prevHistory = Array.isArray(pre.historyStages) ? pre.historyStages.slice() : [];
+    prevHistory.push({
+      stage: pre.stage,
+      date: pre.date,
+      matches: pre.matches.map((m) => ({ ...m }))
+    });
+
+    if (pre.stage === "Quartas de Final") {
+      return {
+        ...pre,
+        stage: "Semifinal",
+        date: nextDate,
+        historyStages: prevHistory,
+        matches: [
+          { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null },
+          { homeId: winners[2], awayId: winners[3], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    if (pre.stage === "Semifinal") {
+      return {
+        ...pre,
+        stage: "Final",
+        date: nextDate,
+        historyStages: prevHistory,
+        matches: [
+          { homeId: winners[0], awayId: winners[1], played: false, homeScore: 0, awayScore: 0, penalties: null, winnerId: null }
+        ]
+      };
+    }
+    const finalFx = pre.matches[0];
+    const runnerUpId = finalFx ? (finalFx.winnerId === finalFx.homeId ? finalFx.awayId : finalFx.homeId) : null;
+    return {
+      ...pre,
+      historyStages: prevHistory,
+      championId: winners[0],
+      runnerUpId
+    };
+  }
+
   function findFreeCupDate(baseDateStr, occupiedDates) {
     let candidate = baseDateStr;
     const occ = occupiedDates instanceof Set ? occupiedDates : new Set(occupiedDates || []);
@@ -887,6 +976,9 @@ window.FM = window.FM || {};
     generateSchedule,
     createStandings,
     getSortedStandings,
+    getCompetitionPrizes,
+    createPreseasonBracket,
+    advancePreseasonStage,
     createPlayoffBracket,
     createCupBracket,
     createCopaLnfBracket,
