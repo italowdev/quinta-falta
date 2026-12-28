@@ -256,27 +256,98 @@ window.FM = window.FM || {};
     });
   }
 
-  function aiManageTeam(team, myScore, oppScore, half, tick) {
-    // Substitui jogadores abaixo de 62% de energia (rodízio realista de futsal)
-    const onCourt = getOnCourtPlayers(team);
-    const onIds = new Set(onCourt.map((p) => p.id));
-    const bench = team.players.filter((p) => !onIds.has(p.id) && !p.suspended && !p.redCard);
+  function getPositionDistance(playerPos, targetPos) {
+    if (playerPos === targetPos) return 0;
+    if (playerPos === "GK" || targetPos === "GK") return 99;
+    if (window.FM.Data && window.FM.Data.getPositionPenalty) {
+      return window.FM.Data.getPositionPenalty(playerPos, targetPos).penalty;
+    }
+    const near = {
+      FIXO: ["ALA"],
+      ALA: ["FIXO", "PIVO"],
+      PIVO: ["ALA"]
+    };
+    return (near[targetPos] || []).includes(playerPos) ? 6 : 12;
+  }
 
-    onCourt.forEach((p, idx) => {
-      if (p.pos !== "GK" && p.energy < 62) {
-        const candidates = bench
-          .filter((b) => b.pos !== "GK" && b.energy > Math.max(58, p.energy + 10))
-          .sort((a, b) => b.energy - a.energy);
-        if (candidates.length > 0) {
-          const sub = candidates[0];
-          team.starters[idx] = sub.id;
-          onIds.delete(p.id);
-          onIds.add(sub.id);
-          const bIdx = bench.indexOf(sub);
-          if (bIdx >= 0) bench.splice(bIdx, 1);
+  function autoSubstituteTeam(team, matchLogs, clock, onlyTired) {
+    const onCourt = getOnCourtPlayers(team);
+    team.starters = onCourt.map((p) => p.id);
+    const slots =
+      window.FM.Data && window.FM.Data.getFormationSlots
+        ? window.FM.Data.getFormationSlots(team.formation)
+        : ["GK", "FIXO", "ALA", "ALA", "PIVO"];
+
+    const onIds = new Set(team.starters);
+    const bench = team.players.filter((p) => !onIds.has(p.id) && !p.suspended && !p.redCard);
+    if (bench.length === 0) return [];
+
+    const tiredThreshold = onlyTired ? 55 : 72;
+    const minGain = onlyTired ? 12 : 6;
+    const swaps = [];
+
+    // Ordena índices em quadra do mais cansado para o menos cansado (linha primeiro)
+    const indices = onCourt
+      .map((p, idx) => ({ p, idx, slotPos: slots[idx] || p.pos }))
+      .sort((a, b) => a.p.energy - b.p.energy);
+
+    // Se clicado manualmente e ninguém estiver abaixo de 72%, ainda permite renovar quem tiver reserva bem mais descansado
+    const anyTired = indices.some((x) => x.p.pos !== "GK" && x.p.energy < tiredThreshold);
+
+    indices.forEach(({ p, idx, slotPos }) => {
+      if (p.pos === "GK" || slotPos === "GK") {
+        // Só troca goleiro se estiver muito cansado (< 48%) e houver outro GK descansado
+        if (p.energy >= 48) return;
+      } else if (onlyTired && p.energy >= tiredThreshold) {
+        return;
+      } else if (!onlyTired && anyTired && p.energy >= tiredThreshold) {
+        return;
+      }
+
+      const targetPos = slotPos || p.pos;
+      const candidates = bench
+        .filter((b) => {
+          if (targetPos === "GK") return b.pos === "GK" && b.energy > p.energy + minGain;
+          if (b.pos === "GK") return false;
+          return b.energy > p.energy + minGain;
+        })
+        .sort((a, b) => {
+          const distA = getPositionDistance(a.pos, targetPos);
+          const distB = getPositionDistance(b.pos, targetPos);
+          if (distA !== distB) return distA - distB; // 1º: mesma posição, depois mais próxima
+          const ovrA = window.FM.Data ? window.FM.Data.calcEffectiveOverall(a, targetPos) : 70;
+          const ovrB = window.FM.Data ? window.FM.Data.calcEffectiveOverall(b, targetPos) : 70;
+          const scoreA = a.energy * 0.75 + ovrA * 0.55;
+          const scoreB = b.energy * 0.75 + ovrB * 0.55;
+          return scoreB - scoreA;
+        });
+
+      if (candidates.length > 0) {
+        const sub = candidates[0];
+        team.starters[idx] = sub.id;
+        onIds.delete(p.id);
+        onIds.add(sub.id);
+        const bIdx = bench.indexOf(sub);
+        if (bIdx >= 0) bench.splice(bIdx, 1);
+
+        const exactMatch = sub.pos === targetPos;
+        swaps.push({ out: p, inPlayer: sub, targetPos, exactMatch });
+        if (Array.isArray(matchLogs)) {
+          const note = exactMatch ? `${sub.pos}` : `${sub.pos} na vaga de ${targetPos}`;
+          matchLogs.unshift({
+            type: "info",
+            text: `${clock} — Substituição auto (${team.short}): sai ${p.name} (${Math.round(p.energy)}%) → entra ${sub.name} (${Math.round(sub.energy)}% · ${note}).`
+          });
         }
       }
     });
+
+    return swaps;
+  }
+
+  function aiManageTeam(team, myScore, oppScore, half, tick) {
+    // Substitui jogadores abaixo de 62% de energia respeitando posição por posição
+    autoSubstituteTeam(team, null, "", true);
 
     // IA usa goleiro-linha nos últimos 4 minutos se estiver perdendo
     if (half === 2 && tick >= 32 && myScore < oppScore) {
@@ -302,9 +373,13 @@ window.FM = window.FM || {};
 
     if (match.home.id !== userTeamId) {
       aiManageTeam(match.home, match.homeScore, match.awayScore, match.half, match.tick);
+    } else if (match.home.autoSub) {
+      autoSubstituteTeam(match.home, match.logs, clock, true);
     }
     if (match.away.id !== userTeamId) {
       aiManageTeam(match.away, match.awayScore, match.homeScore, match.half, match.tick);
+    } else if (match.away.autoSub) {
+      autoSubstituteTeam(match.away, match.logs, clock, true);
     }
 
     const hStr = getTeamStrength(match.home, match.home.flyGK);
@@ -726,6 +801,7 @@ window.FM = window.FM || {};
     createMatchState,
     stepMatch,
     executeDirectFreeKick,
+    autoSubstituteTeam,
     startSecondHalf,
     computePostMatchEnergy,
     quickSimulateMatch,

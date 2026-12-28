@@ -495,7 +495,15 @@ window.FM = window.FM || {};
           <div class="card-header">
             <div>
               <h2 class="card-title">Substituições &amp; Tática ao Vivo</h2>
-              <p class="muted">Clique em quem sai e depois em quem entra do banco.</p>
+              <p class="muted">Troque manual ou use o rodízio automático posição por posição.</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-sm btn-blue" id="btn-auto-sub" ${m.finished ? "disabled" : ""} title="Substitui cansados posição por posição (ou mais próxima)">
+                Substituir Auto
+              </button>
+              <button class="btn btn-sm ${userMatchTeam.autoSub ? "btn-primary" : ""}" id="btn-toggle-autosub" ${m.finished ? "disabled" : ""} title="Ativa rodízio automático contínuo durante a partida">
+                Auto-Sub: ${userMatchTeam.autoSub ? "ON" : "OFF"}
+              </button>
             </div>
           </div>
 

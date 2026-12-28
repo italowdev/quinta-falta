@@ -1755,6 +1755,32 @@ window.FM = window.FM || {};
         });
       }
 
+      const btnAutoSub = document.getElementById("btn-auto-sub");
+      if (btnAutoSub && this.liveMatch) {
+        btnAutoSub.addEventListener("click", () => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          const clock = Engine.formatClock(this.liveMatch.half, this.liveMatch.tick);
+          const swaps = Engine.autoSubstituteTeam(team, this.liveMatch.logs, clock, false);
+          this.liveSubOutId = null;
+          if (swaps.length > 0) {
+            UI.showToast(`${swaps.length} substituição(ões) automática(s) realizada(s)!`);
+          } else {
+            UI.showToast("Nenhum reserva mais descansado disponível para substituir.");
+          }
+          this.render();
+        });
+      }
+
+      const btnToggleAutoSub = document.getElementById("btn-toggle-autosub");
+      if (btnToggleAutoSub && this.liveMatch) {
+        btnToggleAutoSub.addEventListener("click", () => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          team.autoSub = !team.autoSub;
+          UI.showToast(team.autoSub ? "Auto-Sub ativado: rodízio automático posição por posição!" : "Auto-Sub desativado.");
+          this.render();
+        });
+      }
+
       document.querySelectorAll("[data-live-out]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.dataset.liveOut;
