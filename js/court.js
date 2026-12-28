@@ -314,9 +314,34 @@ window.FM = window.FM || {};
     passCooldown: 0.35,
     ballPos: { x: 0.5, y: 0.5 },
     trail: [],
+    isShotTrail: false,
+    ripples: [],
+    confetti: [],
     homeCoords: [],
     awayCoords: []
   };
+
+  function spawnRipple(nx, ny, color) {
+    anim.ripples.push({ x: nx, y: ny, r: 8, maxR: 32, alpha: 0.85, color: color || "#facc15" });
+    if (anim.ripples.length > 8) anim.ripples.shift();
+  }
+
+  function spawnGoalConfetti(goalX, teamColor) {
+    const palette = [teamColor || "#22c55e", "#facc15", "#38bdf8", "#ffffff", "#4ade80"];
+    for (let i = 0; i < 32; i++) {
+      const angle = (Math.random() - 0.5) * Math.PI * 1.4 + (goalX > 0.5 ? Math.PI : 0);
+      const spd = 0.12 + Math.random() * 0.35;
+      anim.confetti.push({
+        x: goalX,
+        y: 0.42 + Math.random() * 0.16,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd,
+        size: 3 + Math.random() * 4,
+        color: palette[i % palette.length],
+        life: 1.0 + Math.random() * 0.7
+      });
+    }
+  }
 
   function lerp(a, b, f) {
     return a + (b - a) * f;
@@ -377,6 +402,23 @@ window.FM = window.FM || {};
       anim.goalBannerTimer = Math.max(0, anim.goalBannerTimer - dt);
     }
 
+    // Atualiza ondas de passe e confetes de gol
+    for (let i = anim.ripples.length - 1; i >= 0; i--) {
+      const rp = anim.ripples[i];
+      rp.r += dt * 46;
+      rp.alpha -= dt * 1.7;
+      if (rp.alpha <= 0 || rp.r >= rp.maxR) anim.ripples.splice(i, 1);
+    }
+    for (let i = anim.confetti.length - 1; i >= 0; i--) {
+      const cf = anim.confetti[i];
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.vx *= 0.96;
+      cf.vy *= 0.96;
+      cf.life -= dt;
+      if (cf.life <= 0) anim.confetti.splice(i, 1);
+    }
+
     const { homeTargets, awayTargets } = computeTargetCoords(match, anim.t);
 
     if (anim.homeCoords.length !== 5) anim.homeCoords = homeTargets.map((p) => ({ ...p }));
@@ -402,9 +444,15 @@ window.FM = window.FM || {};
         };
         anim.passProgress = 0;
         anim.passCooldown = 0.55;
+        anim.isShotTrail = true;
+        spawnRipple(anim.ballPos.x, anim.ballPos.y, "#f97316");
         if (match.lastAction.type === "goal") {
-          anim.goalBannerTimer = 1.6;
+          anim.goalBannerTimer = 1.8;
           anim.goalBannerText = `GOOOL! ${match.lastAction.shooterName || ""}`.trim();
+          spawnGoalConfetti(attackHome ? 0.97 : 0.03, attackHome ? match.home.color : match.away.color);
+        } else {
+          // Pulso de defesa no goleiro adversário
+          spawnRipple(attackHome ? 0.91 : 0.09, 0.5, "#38bdf8");
         }
       }
     }
@@ -439,7 +487,9 @@ window.FM = window.FM || {};
             anim.carrierIdx = nextIdx;
             anim.passTo = { ...list[nextIdx] };
             anim.passProgress = 0;
+            anim.isShotTrail = false;
             anim.passCooldown = 0.42 + Math.random() * 0.38;
+            spawnRipple(anim.passFrom.x, anim.passFrom.y, "rgba(250, 204, 21, 0.9)");
           }
         }
       }
@@ -505,7 +555,19 @@ window.FM = window.FM || {};
       });
     });
 
-    // Rastro suave da bola nos passes
+    // Ondas de impacto de passe / defesa
+    anim.ripples.forEach((rp) => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.beginPath();
+      ctx.arc(padX + rp.x * cw, padY + rp.y * ch, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Rastro suave da bola nos passes (ou intenso nos chutes!)
     if (anim.trail.length > 1) {
       for (let i = 1; i < anim.trail.length; i++) {
         const a = anim.trail[i - 1];
@@ -513,11 +575,21 @@ window.FM = window.FM || {};
         ctx.beginPath();
         ctx.moveTo(padX + a.x * cw, padY + a.y * ch);
         ctx.lineTo(padX + b.x * cw, padY + b.y * ch);
-        ctx.strokeStyle = `rgba(250, 204, 21, ${(i / anim.trail.length) * 0.45})`;
-        ctx.lineWidth = (i / anim.trail.length) * 4;
+        const rgb = anim.isShotTrail ? "249, 115, 22" : "250, 204, 21";
+        ctx.strokeStyle = `rgba(${rgb}, ${(i / anim.trail.length) * (anim.isShotTrail ? 0.75 : 0.48)})`;
+        ctx.lineWidth = (i / anim.trail.length) * (anim.isShotTrail ? 5.5 : 4);
         ctx.stroke();
       }
     }
+
+    // Confetes / faíscas de gol
+    anim.confetti.forEach((cf) => {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, cf.life);
+      ctx.fillStyle = cf.color;
+      ctx.fillRect(padX + cf.x * cw, padY + cf.y * ch, cf.size, cf.size * 0.7);
+      ctx.restore();
+    });
 
     // Bola com sombra e brilho neon
     const bx = padX + anim.ballPos.x * cw;
@@ -579,7 +651,7 @@ window.FM = window.FM || {};
 
     if (anim.isPlaying && !anim.matchRef.finished && !anim.matchRef.halftimePaused) {
       anim.rafId = requestAnimationFrame(loop);
-    } else if (anim.goalBannerTimer > 0) {
+    } else if (anim.goalBannerTimer > 0 || anim.confetti.length > 0 || anim.ripples.length > 0) {
       anim.rafId = requestAnimationFrame(loop);
     } else {
       anim.rafId = null;

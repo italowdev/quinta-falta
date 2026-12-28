@@ -99,6 +99,7 @@ h1, h2, h3, .card-title, .score-digits, .match-clock, .ovr-badge, .nav-btn, .btn
   object-fit: cover;
   border: 2px solid rgba(56, 189, 248, 0.5);
   box-shadow: 0 0 32px rgba(34, 197, 94, 0.35), 0 10px 24px rgba(0, 0, 0, 0.55);
+  animation: heroFloat 3.6s ease-in-out infinite;
 }
 
 .brand-badge {
@@ -421,9 +422,11 @@ tr.zone-releg {
 }
 
 .ovr-gold {
-  background: linear-gradient(135deg, #fde047, #ca8a04);
+  background: linear-gradient(135deg, #fef08a 0%, #eab308 50%, #fde047 100%);
+  background-size: 200% 200%;
   color: #1f1400;
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.42);
+  animation: goldShimmer 3.2s ease infinite;
 }
 
 .ovr-silver {
@@ -533,6 +536,7 @@ tr.zone-releg {
   background: var(--red);
   border-color: #fecaca;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+  animation: pulseGlow 1.8s ease-in-out infinite;
 }
 
 .score-center {
@@ -602,8 +606,12 @@ canvas#tactical-preview {
   background: rgba(255, 255, 255, 0.035);
 }
 
+.log-item:first-child {
+  animation: logSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .log-item.goal {
-  background: linear-gradient(90deg, rgba(34, 197, 94, 0.24), rgba(34, 197, 94, 0.06));
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.28), rgba(34, 197, 94, 0.06));
   border-left: 3px solid var(--accent);
   font-weight: 700;
   color: #dcfce7;
@@ -1068,6 +1076,84 @@ canvas#tactical-preview {
   box-shadow: var(--shadow);
   font-size: 0.86rem;
   font-weight: 600;
+  animation: toastSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* =========================
+   Animações Globais do Jogo
+   ========================= */
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes goldShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 6px rgba(239, 68, 68, 0.7); transform: scale(1); }
+  50% { box-shadow: 0 0 14px rgba(239, 68, 68, 1); transform: scale(1.12); }
+}
+
+@keyframes logSlideIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+
+.welcome-screen > .card,
+.welcome-hero {
+  animation: cardFadeIn 0.32s ease-out both;
+}
+
+#news-badge {
+  animation: badgePulse 1.6s ease-in-out infinite;
+}
+
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.btn-primary:hover:not(:disabled)::after {
+  left: 140%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* =========================
