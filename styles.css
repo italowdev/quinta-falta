@@ -1654,6 +1654,36 @@ canvas#tactical-preview {
   --ev-glow: rgba(96, 165, 250, 0.32);
 }
 
+.event-award {
+  --ev-accent: #fbbf24;
+  --ev-glow: rgba(251, 191, 36, 0.36);
+}
+
+.award-podium {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.award-podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(7, 12, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+}
+
+.award-podium-row.first {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.12);
+}
+
 .event-confetti-layer {
   position: absolute;
   inset: 0;

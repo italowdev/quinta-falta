@@ -327,6 +327,7 @@ window.FM = window.FM || {};
     marketPosFilter: "ALL",
     marketStateFilter: "ALL",
     marketClubFilter: "ALL",
+    marketDivFilter: "ALL",
     marketAgeFilter: "ALL",
     marketMinOvr: 0,
     marketSortBy: "ovr",
@@ -860,6 +861,56 @@ window.FM = window.FM || {};
       this.render();
     },
 
+    crownBestPlayerOfYear(championId, showScreen) {
+      const candidates = [];
+      (this.state.league.teams || []).forEach((t) => {
+        (t.players || []).forEach((p) => {
+          const ovr = Data.calcOverall(p);
+          const goals = p.goals || 0;
+          const score =
+            ovr * 1.15 +
+            goals * 3.2 +
+            (t.id === championId ? 8 : 0) +
+            (p.pos === "GK" ? 6 : 0);
+          candidates.push({ player: p, team: t, ovr, goals, score });
+        });
+      });
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => b.score - a.score || b.goals - a.goals || b.ovr - a.ovr);
+      const top3 = candidates.slice(0, 3);
+      const best = top3[0];
+      const season = this.state.league.season || 2026;
+
+      if (News) {
+        const podiumTxt = top3
+          .map((c, idx) => `${idx + 1}º ${c.player.name} (${c.team.short} · ${c.ovr} OVR · ${c.goals} gols)`)
+          .join(" | ");
+        News.addNews(this.state, {
+          category: "PRÊMIO",
+          title: `🏅 MELHOR JOGADOR DO ANO ${season}: ${best.player.name} (${best.team.name})!`,
+          body: `Premiação oficial de fim de temporada de ${this.state.league.leagueName}! Pódio: ${podiumTxt}.`
+        });
+      }
+
+      if (showScreen) {
+        UI.showEventScreen({
+          kind: "award",
+          kicker: `MELHOR JOGADOR DO ANO ${season}`,
+          club: best.team,
+          title: best.player.name,
+          subtitle: `Eleito o Craque da Temporada de ${this.state.league.leagueName} pelo ${best.team.name}!`,
+          highlight: `${best.player.pos} · ${best.ovr} OVR · ${best.goals} Gols`,
+          podium: top3.map((c) => ({
+            name: c.player.name,
+            clubShort: c.team.short,
+            meta: `${c.ovr} OVR · ${c.goals}G`
+          })),
+          cta: "Aplaudir o Craque!"
+        });
+      }
+      return best;
+    },
+
     simulatePlayoffStage() {
       const playoffs = this.state.playoffs;
       if (!playoffs || playoffs.championId) return;
@@ -948,6 +999,7 @@ window.FM = window.FM || {};
           ],
           cta: "Celebrar Título"
         });
+        this.crownBestPlayerOfYear(champ.id, true);
       } else {
         UI.showToast(`Avançando para ${this.state.playoffs.stage}!`);
       }
@@ -1379,8 +1431,9 @@ window.FM = window.FM || {};
             }
           });
           this.state.playoffs = Engine.advancePlayoffStage(this.state.playoffs);
-          if (this.state.playoffs.championId && News) {
-            News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
+          if (this.state.playoffs.championId) {
+            if (News) News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
+            this.crownBestPlayerOfYear(this.state.playoffs.championId, true);
           }
           simCount++;
         }
@@ -2172,6 +2225,14 @@ window.FM = window.FM || {};
         });
       }
 
+      const marketDivFilter = document.getElementById("market-div-filter");
+      if (marketDivFilter) {
+        marketDivFilter.addEventListener("change", (e) => {
+          this.marketDivFilter = e.target.value;
+          this.render();
+        });
+      }
+
       const marketClubFilter = document.getElementById("market-club-filter");
       if (marketClubFilter) {
         marketClubFilter.addEventListener("change", (e) => {
@@ -2217,6 +2278,7 @@ window.FM = window.FM || {};
         btnMarketReset.addEventListener("click", () => {
           this.marketPosFilter = "ALL";
           this.marketClubFilter = "ALL";
+          this.marketDivFilter = "ALL";
           this.marketAgeFilter = "ALL";
           this.marketMinOvr = 0;
           this.marketSortBy = "ovr";

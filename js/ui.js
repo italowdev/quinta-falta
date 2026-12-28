@@ -19,12 +19,16 @@ window.FM = window.FM || {};
     setTimeout(() => el.remove(), 3200);
   }
 
+  const eventQueue = [];
+
   function showEventScreen(opts) {
     if (!opts) return;
-    const existing = document.getElementById("fm-event-overlay");
-    if (existing) existing.remove();
+    if (document.getElementById("fm-event-overlay")) {
+      eventQueue.push(opts);
+      return;
+    }
 
-    const kind = opts.kind || "signing"; // champion | signing | sold | new-club
+    const kind = opts.kind || "signing"; // champion | signing | sold | new-club | award
     const overlay = document.createElement("div");
     overlay.id = "fm-event-overlay";
     overlay.className = "event-overlay";
@@ -32,10 +36,12 @@ window.FM = window.FM || {};
     const confettiColors =
       kind === "signing"
         ? ["#38bdf8", "#22c55e", "#facc15", "#ffffff"]
+        : kind === "award"
+        ? ["#facc15", "#fbbf24", "#fde047", "#ffffff", "#f59e0b"]
         : ["#facc15", "#22c55e", "#38bdf8", "#f97316", "#ec4899", "#ffffff"];
     const confettiHtml =
-      kind === "champion" || kind === "signing"
-        ? `<div class="event-confetti-layer">${Array.from({ length: kind === "champion" ? 28 : 18 })
+      kind === "champion" || kind === "signing" || kind === "award"
+        ? `<div class="event-confetti-layer">${Array.from({ length: kind === "signing" ? 18 : 28 })
             .map((_, i) => {
               const left = ((i * 37) % 98) + 1;
               const delay = ((i * 19) % 22) / 10;
@@ -74,7 +80,12 @@ window.FM = window.FM || {};
     const crestHtml = opts.club
       ? `<div class="event-crest-ring">${renderClubLogo(opts.club, 60)}</div>`
       : "";
-    const trophyHtml = kind === "champion" ? `<div class="event-trophy">🏆</div>` : "";
+    const trophyHtml =
+      kind === "champion"
+        ? `<div class="event-trophy">🏆</div>`
+        : kind === "award"
+        ? `<div class="event-trophy">🏅</div>`
+        : "";
     const iconHtml =
       kind === "signing"
         ? `<div class="event-trophy" style="font-size:2.4rem">✍️</div>`
@@ -97,6 +108,19 @@ window.FM = window.FM || {};
             .join("")}</div>`
         : "";
 
+    const podiumHtml =
+      Array.isArray(opts.podium) && opts.podium.length > 0
+        ? `<div class="award-podium">${opts.podium
+            .map(
+              (row, i) => `
+            <div class="award-podium-row ${i === 0 ? "first" : ""}">
+              <span><strong>${i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"} ${esc(row.name)}</strong> <span class="muted">(${esc(row.clubShort)})</span></span>
+              <span style="color:var(--gold);font-weight:700">${esc(row.meta)}</span>
+            </div>`
+            )
+            .join("")}</div>`
+        : "";
+
     overlay.innerHTML = `
       <div class="event-card event-${esc(kind)}" role="dialog" aria-modal="true">
         ${confettiHtml}
@@ -112,6 +136,7 @@ window.FM = window.FM || {};
           <h2 class="event-title">${esc(opts.title || "")}</h2>
           <p class="event-subtitle">${esc(opts.subtitle || "")}</p>
           ${opts.highlight ? `<div class="event-highlight-pill">${esc(opts.highlight)}</div>` : ""}
+          ${podiumHtml}
           ${statsHtml}
           <button class="btn btn-primary event-close-btn" id="btn-close-event-screen">
             ${esc(opts.cta || "Continuar")}
@@ -123,6 +148,10 @@ window.FM = window.FM || {};
     const close = () => {
       overlay.remove();
       document.removeEventListener("keydown", onKey);
+      if (eventQueue.length > 0) {
+        const nextOpts = eventQueue.shift();
+        requestAnimationFrame(() => showEventScreen(nextOpts));
+      }
     };
     const onKey = (e) => {
       if (e.key === "Escape" || e.key === "Enter") close();
@@ -1367,14 +1396,43 @@ window.FM = window.FM || {};
     const filter = app.marketPosFilter || "ALL";
     const stateFilter = app.marketStateFilter || "ALL";
     const clubFilter = app.marketClubFilter || "ALL";
+    const divFilter = app.marketDivFilter || "ALL";
     const ageFilter = app.marketAgeFilter || "ALL";
     const minOvr = Number(app.marketMinOvr) || 0;
     const sortBy = app.marketSortBy || "ovr";
     const affordableOnly = Boolean(app.marketAffordableOnly);
     const searchQuery = (app.marketSearchQuery || "").trim();
-    const otherClubs = app.state.league.teams
-      .filter((t) => t.id !== userTeam.id)
-      .slice()
+
+    const userDiv = app.state.division || null;
+    const hasSisterMarket = (userDiv === "lnf" || userDiv === "silver") && Array.isArray(app.state.sisterTeams) && app.state.sisterTeams.length > 0;
+    const primaryDivLabel = userDiv === "lnf" ? "LNF" : userDiv === "silver" ? "SILVER" : "";
+    const sisterDivLabel = userDiv === "lnf" ? "SILVER" : userDiv === "silver" ? "LNF" : "";
+
+    // Para clubes da LNF Silver: identifica os 4 clubes da LNF principal que estão em má fase (menor força média)
+    const strugglingLnfIds = new Set();
+    if (userDiv === "silver" && hasSisterMarket) {
+      app.state.sisterTeams
+        .slice()
+        .sort((a, b) => {
+          const avgA = a.players.reduce((s, p) => s + calcOverall(p), 0) / Math.max(1, a.players.length);
+          const avgB = b.players.reduce((s, p) => s + calcOverall(p), 0) / Math.max(1, b.players.length);
+          return avgA - avgB;
+        })
+        .slice(0, 4)
+        .forEach((t) => strugglingLnfIds.add(t.id));
+    }
+
+    const marketTeams = [
+      ...app.state.league.teams
+        .filter((t) => t.id !== userTeam.id)
+        .map((t) => ({ team: t, divTag: primaryDivLabel, isSister: false })),
+      ...(hasSisterMarket
+        ? app.state.sisterTeams.map((t) => ({ team: t, divTag: sisterDivLabel, isSister: true }))
+        : [])
+    ];
+
+    const otherClubs = marketTeams
+      .map((entry) => ({ ...entry.team, _divTag: entry.divTag }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const normStr = (s) =>
       String(s || "")
@@ -1398,10 +1456,20 @@ window.FM = window.FM || {};
       .sort((a, b) => b.ovr - a.ovr);
 
     const available = [];
-    app.state.league.teams.forEach((t) => {
-      if (t.id === userTeam.id) return;
+    marketTeams.forEach(({ team: t, divTag, isSister }) => {
       if (clubFilter !== "ALL" && t.id !== clubFilter) return;
+      if (divFilter !== "ALL" && divTag !== divFilter) return;
+      const starterIds = new Set(t.starters || []);
+      const isStrugglingLnf = userDiv === "silver" && isSister && strugglingLnfIds.has(t.id);
+
       t.players.forEach((p) => {
+        // Regra LNF Silver -> LNF Principal: só pode contratar se o clube da LNF estiver mal OU o jogador não estiver jogando (reserva)
+        let lnfNote = "";
+        if (userDiv === "silver" && isSister) {
+          const isReserve = !starterIds.has(p.id);
+          if (!isStrugglingLnf && !isReserve) return;
+          lnfNote = isReserve ? "Reserva LNF" : "Clube em crise";
+        }
         if (filter !== "ALL" && p.pos !== filter) return;
         if (ageFilter === "u23" && p.age > 23) return;
         if (ageFilter === "prime" && (p.age < 24 || p.age > 30)) return;
@@ -1415,6 +1483,8 @@ window.FM = window.FM || {};
         }
         available.push({
           team: t,
+          divTag,
+          lnfNote,
           player: p,
           ovr,
           pot: window.FM.Data.ensurePlayerPotential(p),
@@ -1429,7 +1499,7 @@ window.FM = window.FM || {};
     else available.sort((a, b) => b.ovr - a.ovr);
 
     const hasActiveClubFilters =
-      filter !== "ALL" || clubFilter !== "ALL" || ageFilter !== "ALL" || minOvr > 0 || affordableOnly || Boolean(searchQuery);
+      filter !== "ALL" || clubFilter !== "ALL" || divFilter !== "ALL" || ageFilter !== "ALL" || minOvr > 0 || affordableOnly || Boolean(searchQuery);
 
     return `
       <div class="card" style="margin-bottom:14px;padding:12px 16px;border-color:${windowOpen ? "rgba(34,197,94,0.55)" : "rgba(239,68,68,0.6)"};background:${windowOpen ? "rgba(34,197,94,0.1)" : "rgba(239,68,68,0.12)"}">
@@ -1514,7 +1584,16 @@ window.FM = window.FM || {};
           <div class="card-header">
             <div>
               <h2 class="card-title">Mercado de Clubes (${available.length})</h2>
-              <p class="muted">Folha por rodada: <strong>${formatMoney(payroll)}</strong></p>
+              <p class="muted">
+                Folha por rodada: <strong>${formatMoney(payroll)}</strong>
+                ${
+                  userDiv === "lnf"
+                    ? " · Você pode contratar livremente da LNF e da LNF Silver."
+                    : userDiv === "silver"
+                    ? " · Da LNF principal: liberados apenas reservas sem espaço ou atletas de clubes em crise."
+                    : ""
+                }
+              </p>
             </div>
             <input
               type="text"
@@ -1533,9 +1612,18 @@ window.FM = window.FM || {};
               <option value="ALA" ${filter === "ALA" ? "selected" : ""}>Ala</option>
               <option value="PIVO" ${filter === "PIVO" ? "selected" : ""}>Pivô</option>
             </select>
+            ${
+              hasSisterMarket
+                ? `<select id="market-div-filter" style="flex:1 1 115px">
+                    <option value="ALL" ${divFilter === "ALL" ? "selected" : ""}>Liga: LNF + Silver</option>
+                    <option value="LNF" ${divFilter === "LNF" ? "selected" : ""}>Só LNF Principal</option>
+                    <option value="SILVER" ${divFilter === "SILVER" ? "selected" : ""}>Só LNF Silver</option>
+                  </select>`
+                : ""
+            }
             <select id="market-club-filter" style="flex:1 1 130px">
               <option value="ALL" ${clubFilter === "ALL" ? "selected" : ""}>Clube: Todos</option>
-              ${otherClubs.map((c) => `<option value="${c.id}" ${clubFilter === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+              ${otherClubs.map((c) => `<option value="${c.id}" ${clubFilter === c.id ? "selected" : ""}>${esc(c.name)}${c._divTag ? ` (${c._divTag})` : ""}</option>`).join("")}
             </select>
             <select id="market-age-filter" style="flex:1 1 115px">
               <option value="ALL" ${ageFilter === "ALL" ? "selected" : ""}>Idade: Todas</option>
@@ -1582,8 +1670,16 @@ window.FM = window.FM || {};
                           (item) => `
                   <tr>
                     <td><span class="pos-badge pos-${item.player.pos}">${item.player.pos}</span></td>
-                    <td><strong>${esc(item.player.name)}</strong></td>
-                    <td><span class="club-inline">${renderClubLogo(item.team, 18)} ${esc(item.team.short)}</span></td>
+                    <td>
+                      <strong>${esc(item.player.name)}</strong>
+                      ${item.lnfNote ? `<span class="pos-badge pos-FIXO" style="font-size:0.6rem;margin-left:4px">${esc(item.lnfNote)}</span>` : ""}
+                    </td>
+                    <td>
+                      <span class="club-inline">
+                        ${renderClubLogo(item.team, 18)} ${esc(item.team.short)}
+                        ${item.divTag ? `<span class="muted" style="font-size:0.65rem">(${item.divTag})</span>` : ""}
+                      </span>
+                    </td>
                     <td>${item.player.age}</td>
                     <td>${renderOvrBadge(item.ovr)}</td>
                     <td><span class="muted" style="font-weight:700;color:${item.pot > item.ovr ? "var(--accent)" : "var(--text-muted)"}">${item.pot}</span></td>
