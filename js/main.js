@@ -459,6 +459,8 @@ window.FM = window.FM || {};
       if (!Array.isArray(this.state.freeAgents)) {
         this.state.freeAgents = cloneFreeAgents();
       } else if (Array.isArray(window.FM.FREE_AGENTS)) {
+        const validFaIds = new Set(window.FM.FREE_AGENTS.map((fa) => fa.id));
+        this.state.freeAgents = this.state.freeAgents.filter((p) => validFaIds.has(p.id));
         const inTeamsIds = new Set(this.state.league.teams.flatMap((t) => t.players.map((p) => p.id)));
         window.FM.FREE_AGENTS.forEach((fa) => {
           if (inTeamsIds.has(fa.id)) return;

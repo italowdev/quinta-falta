@@ -32,7 +32,6 @@ window.FM = window.FM || {};
     // Pernambuco (PE)
     makeFreeAgent("fa_pe_1", "Jonatan Baton", "PE", "ALA", 39, 84),
     makeFreeAgent("fa_pe_2", "George", "PE", "ALA", 26, 77),
-    makeFreeAgent("fa_pe_3", "Pablo Major", "PE", "FIXO", 28, 78),
     makeFreeAgent("fa_pe_4", "Migulha", "PE", "ALA", 38, 83),
     makeFreeAgent("fa_pe_5", "Neto", "PE", "GK", 29, 88),
     makeFreeAgent("fa_pe_6", "Lolão", "PE", "PIVO", 28, 78),
