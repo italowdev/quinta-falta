@@ -65,19 +65,22 @@ window.FM = window.FM || {};
     const currentRound = app.state.schedule[app.state.currentRoundIdx];
     const playoffs = app.state.playoffs;
     const seasonDone = !currentRound && (!playoffs || Boolean(playoffs.championId));
-    const nextMatchDate = app.getNextMatchDate();
+    const nextInfo = app.getNextMatchInfo ? app.getNextMatchInfo() : null;
+    const nextMatchDate = nextInfo ? nextInfo.date : app.getNextMatchDate();
     const isMatchDay = Boolean(nextMatchDate && (app.state.currentDate || "") >= nextMatchDate);
 
-    // Encontra o próximo confronto do clube do usuário (rodada ou mata-mata)
-    let nextFixture = null;
-    if (currentRound) {
-      nextFixture = currentRound.matches.find(
-        (fx) => fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId
-      );
-    } else if (playoffs && !playoffs.championId) {
-      nextFixture = playoffs.matches.find(
-        (fx) => !fx.played && (fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId)
-      );
+    // Encontra o próximo confronto do clube do usuário (Copa LNF, rodada ou mata-mata)
+    let nextFixture = nextInfo ? nextInfo.fixture : null;
+    if (!nextFixture) {
+      if (currentRound) {
+        nextFixture = currentRound.matches.find(
+          (fx) => fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId
+        );
+      } else if (playoffs && !playoffs.championId) {
+        nextFixture = playoffs.matches.find(
+          (fx) => !fx.played && (fx.homeId === app.state.userTeamId || fx.awayId === app.state.userTeamId)
+        );
+      }
     }
     const nextHome = nextFixture ? app.getTeamById(nextFixture.homeId) : null;
     const nextAway = nextFixture ? app.getTeamById(nextFixture.awayId) : null;
@@ -117,6 +120,8 @@ window.FM = window.FM || {};
                   ? `<button class="btn btn-primary" id="btn-new-season">Iniciar Nova Temporada</button>`
                   : !isMatchDay && nextMatchDate
                   ? `<button class="btn btn-amber" id="btn-squad-advance">Avançar (${window.FM.Engine.formatDateBR(nextMatchDate).slice(0, 5)})</button>`
+                  : nextInfo && nextInfo.kind === "copaLnf"
+                  ? `<button class="btn btn-amber" id="btn-go-copa-lnf">🏆 Jogar Copa LNF</button>`
                   : currentRound
                   ? `<button class="btn btn-primary" id="btn-go-match">Jogar Rodada ${currentRound.round}</button>`
                   : `<button class="btn btn-primary" id="btn-go-playoffs">Jogar ${esc(playoffs.stage)}</button>`
@@ -697,6 +702,132 @@ window.FM = window.FM || {};
     `;
   }
 
+  function renderCopaLnfBracket(app, leagueRows) {
+    const copa = app.state.copaLnf;
+    if (!copa) {
+      const remaining = Math.max(0, 5 - (app.state.currentRoundIdx || 0));
+      const top8 = (leagueRows || []).slice(0, 8);
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🏆 Copa LNF ${app.state.league.season} — Classificação em Andamento</h2>
+              <p class="muted">Mata-mata entre os <strong>8 melhores da LNF</strong> e os <strong>8 melhores da LNF Silver</strong>. Sorteio automático após a 5ª rodada (faltam ${remaining} rodada(s)).</p>
+            </div>
+            <span class="pos-badge pos-ALA">G-8 Garante Vaga</span>
+          </div>
+          <h3 style="font-size:0.9rem;margin-bottom:8px;color:var(--gold)">G-8 Atual da Sua Divisão (${esc(app.state.league.leagueName)})</h3>
+          <div class="sub-list">
+            ${top8
+              .map(
+                (r, idx) => `
+              <div class="sub-row ${r.teamId === app.state.userTeamId ? "selected" : ""}">
+                <span class="club-inline">
+                  <strong>${idx + 1}º</strong>
+                  ${renderClubLogo(r, 22)}
+                  <strong>${esc(r.name)}</strong>
+                </span>
+                <span class="muted">${r.pts} pts (${r.played} J)</span>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    const stageOrder = ["Oitavas de Final", "Quartas de Final", "Semifinal", "Final"];
+    const expectedCounts = { "Oitavas de Final": 8, "Quartas de Final": 4, Semifinal: 2, Final: 1 };
+    const byStage = {};
+    if (Array.isArray(copa.historyStages)) {
+      copa.historyStages.forEach((st) => {
+        byStage[st.stage] = st.matches;
+      });
+    }
+    if (copa.stage && !byStage[copa.stage]) {
+      byStage[copa.stage] = copa.matches;
+    }
+
+    const renderCupCard = (fx) => {
+      if (!fx) {
+        return `
+          <div class="bracket-match tbd">
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+            <div class="bracket-team"><span class="muted">A definir</span><span class="bracket-score">-</span></div>
+          </div>`;
+      }
+      const h = app.getTeamById(fx.homeId);
+      const a = app.getTeamById(fx.awayId);
+      if (!h || !a) return "";
+      const hWin = fx.played && fx.winnerId === h.id;
+      const aWin = fx.played && fx.winnerId === a.id;
+      const isUser = h.id === app.state.userTeamId || a.id === app.state.userTeamId;
+      const penNote = fx.penalties ? `<div class="bracket-pen">Pênaltis: ${fx.penalties.home} x ${fx.penalties.away}</div>` : "";
+      return `
+        <div class="bracket-match ${isUser ? "user-match" : ""}">
+          <div class="bracket-team ${hWin ? "winner" : fx.played ? "loser" : ""}">
+            <span class="club-inline">${renderClubLogo(h, 20)}<span>${esc(h.name)}</span></span>
+            <span class="bracket-score">${fx.played ? fx.homeScore : "-"}</span>
+          </div>
+          <div class="bracket-team ${aWin ? "winner" : fx.played ? "loser" : ""}">
+            <span class="club-inline">${renderClubLogo(a, 20)}<span>${esc(a.name)}</span></span>
+            <span class="bracket-score">${fx.played ? fx.awayScore : "-"}</span>
+          </div>
+          ${penNote}
+        </div>`;
+    };
+
+    const champ = copa.championId ? app.getTeamById(copa.championId) : null;
+    const userFx = app.getUserCopaLnfFixture ? app.getUserCopaLnfFixture() : null;
+    const isCopaDay = Boolean(userFx && copa.date && (app.state.currentDate || "") >= copa.date);
+
+    return `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🏆 Copa LNF ${app.state.league.season} — Chaveamento</h2>
+            <p class="muted">
+              ${
+                champ
+                  ? `Campeão da Copa LNF: ${esc(champ.name)}! (Premiação: R$ 250 mil)`
+                  : `Fase atual: <strong>${esc(copa.stage)}</strong> · Data: <strong>${window.FM.Engine.formatDateBR(copa.date)}</strong>`
+              }
+            </p>
+          </div>
+          <div class="btn-group">
+            ${
+              champ
+                ? `<span class="pos-badge pos-ALA">🏆 ${esc(champ.name)}</span>`
+                : isCopaDay
+                ? `<button class="btn btn-amber" id="btn-go-copa-lnf">🏆 Jogar ${esc(copa.stage)}</button>`
+                : userFx
+                ? `<span class="pos-badge pos-FIXO">Você está nas ${esc(copa.stage)}!</span>`
+                : `<span class="muted">Seu clube não está nesta fase</span>`
+            }
+          </div>
+        </div>
+
+        <div class="bracket-grid">
+          ${stageOrder
+            .map((stName) => {
+              const matches = byStage[stName] || [];
+              const count = expectedCounts[stName];
+              const cards = [];
+              for (let i = 0; i < count; i++) {
+                cards.push(renderCupCard(matches[i] || null));
+              }
+              return `
+                <div class="bracket-col ${copa.stage === stName && !champ ? "active-stage" : ""}">
+                  <div class="bracket-col-title">${stName}</div>
+                  <div class="bracket-matches">${cards.join("")}</div>
+                </div>`;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function renderStandingsTab(app) {
     const scorers = [];
     app.state.league.teams.forEach((t) => {
@@ -721,10 +852,27 @@ window.FM = window.FM || {};
       return b.gf - a.gf;
     });
     const div = app.state.division || null;
+    const hasCopaLnf = div === "lnf" || div === "silver";
+    const subNavHtml = hasCopaLnf
+      ? `
+      <div class="btn-group" style="margin-bottom:14px">
+        <button class="btn ${app.standingsView !== "copaLnf" ? "btn-primary" : ""}" data-standings-view="league">
+          Tabela &amp; Jogos (${esc(app.state.league.leagueName)})
+        </button>
+        <button class="btn ${app.standingsView === "copaLnf" ? "btn-amber" : ""}" data-standings-view="copaLnf">
+          🏆 Copa LNF ${app.state.copaLnf ? `(${esc(app.state.copaLnf.championId ? "Encerrada" : app.state.copaLnf.stage)})` : "(G-8 x G-8)"}
+        </button>
+      </div>`
+      : "";
+
+    if (hasCopaLnf && app.standingsView === "copaLnf") {
+      return subNavHtml + renderCopaLnfBracket(app, rows);
+    }
 
     const currentRound = app.state.schedule[app.state.currentRoundIdx];
 
     return `
+      ${subNavHtml}
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
@@ -1357,6 +1505,34 @@ window.FM = window.FM || {};
         };
       }
     });
+
+    if (app.state.copaLnf) {
+      const allCopaStages = [
+        ...(Array.isArray(app.state.copaLnf.historyStages) ? app.state.copaLnf.historyStages : []),
+        ...(!app.state.copaLnf.championId
+          ? [{ stage: app.state.copaLnf.stage, date: app.state.copaLnf.date, matches: app.state.copaLnf.matches }]
+          : [])
+      ];
+      allCopaStages.forEach((st) => {
+        if (!st.date) return;
+        const fx = (st.matches || []).find(
+          (m) => m.homeId === app.state.userTeamId || m.awayId === app.state.userTeamId
+        );
+        if (fx) {
+          const isHome = fx.homeId === app.state.userTeamId;
+          const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
+          eventsByDate[st.date] = {
+            kind: "copaLnf",
+            label: `🏆 Copa LNF (${st.stage.split(" ")[0]})`,
+            isHome,
+            opp,
+            played: Boolean(fx.played),
+            homeScore: fx.homeScore,
+            awayScore: fx.awayScore
+          };
+        }
+      });
+    }
 
     if (app.state.playoffs && app.state.playoffs.date && !app.state.playoffs.championId) {
       const fx = app.state.playoffs.matches.find(

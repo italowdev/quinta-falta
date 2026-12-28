@@ -655,6 +655,99 @@ window.FM = window.FM || {};
     return { stage, date: addDays(baseDateStr || "2026-03-01", 6), championId: null, matches, historyStages: [] };
   }
 
+  function findFreeCupDate(baseDateStr, occupiedDates) {
+    let candidate = baseDateStr;
+    const occ = occupiedDates instanceof Set ? occupiedDates : new Set(occupiedDates || []);
+    for (let i = 0; i < 6; i++) {
+      if (!occ.has(candidate)) return candidate;
+      candidate = addDays(candidate, 1);
+    }
+    return candidate;
+  }
+
+  function createCopaLnfBracket(lnfTop8, silverTop8, baseDateStr, occupiedDates) {
+    const lnf = (lnfTop8 || []).slice(0, 8);
+    const sil = (silverTop8 || []).slice(0, 8);
+    if (lnf.length < 8 || sil.length < 8) return null;
+
+    // Cruzamento olímpico LNF x LNF Silver nas Oitavas de Final (1º LNF x 8º Silver, etc.)
+    const pairings = [
+      [lnf[0], sil[7]],
+      [sil[3], lnf[4]],
+      [lnf[1], sil[6]],
+      [sil[2], lnf[5]],
+      [lnf[2], sil[5]],
+      [sil[1], lnf[6]],
+      [lnf[3], sil[4]],
+      [sil[0], lnf[7]]
+    ];
+
+    const matches = pairings.map(([home, away]) => ({
+      homeId: home.id,
+      awayId: away.id,
+      played: false,
+      homeScore: 0,
+      awayScore: 0,
+      penalties: null,
+      winnerId: null
+    }));
+
+    const date = findFreeCupDate(addDays(baseDateStr || "2026-03-21", 2), occupiedDates);
+    return {
+      name: "Copa LNF",
+      stage: "Oitavas de Final",
+      date,
+      championId: null,
+      matches,
+      historyStages: [],
+      qualifiedLnf: lnf.map((t) => t.id),
+      qualifiedSilver: sil.map((t) => t.id)
+    };
+  }
+
+  function advanceCopaLnfStage(copa, occupiedDates) {
+    if (!copa || copa.championId) return copa;
+    const winners = copa.matches.map((m) => m.winnerId).filter(Boolean);
+    if (winners.length < copa.matches.length) return copa;
+    const nextDate = findFreeCupDate(addDays(copa.date || "2026-03-23", 7), occupiedDates);
+    const prevHistory = Array.isArray(copa.historyStages) ? copa.historyStages.slice() : [];
+    prevHistory.push({
+      stage: copa.stage,
+      date: copa.date,
+      matches: copa.matches.map((m) => ({ ...m }))
+    });
+
+    const nextStageMap = {
+      "Oitavas de Final": "Quartas de Final",
+      "Quartas de Final": "Semifinal",
+      Semifinal: "Final"
+    };
+    const nextStage = nextStageMap[copa.stage];
+    if (!nextStage) {
+      return { ...copa, historyStages: prevHistory, championId: winners[0] };
+    }
+    const matches = [];
+    for (let i = 0; i < winners.length; i += 2) {
+      matches.push({
+        homeId: winners[i],
+        awayId: winners[i + 1],
+        played: false,
+        homeScore: 0,
+        awayScore: 0,
+        penalties: null,
+        winnerId: null
+      });
+    }
+    return {
+      ...copa,
+      stage: nextStage,
+      date: nextDate,
+      championId: null,
+      historyStages: prevHistory,
+      matches
+    };
+  }
+
   function advancePlayoffStage(playoffs) {
     if (!playoffs || playoffs.championId) return playoffs;
     const winners = playoffs.matches.map((m) => m.winnerId).filter(Boolean);
@@ -796,6 +889,8 @@ window.FM = window.FM || {};
     getSortedStandings,
     createPlayoffBracket,
     createCupBracket,
+    createCopaLnfBracket,
+    advanceCopaLnfStage,
     advancePlayoffStage,
     getOnCourtPlayers,
     createMatchState,

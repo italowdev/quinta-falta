@@ -248,6 +248,7 @@ window.FM = window.FM || {};
       standings: Engine.createStandings(league.teams),
       currentRoundIdx: 0,
       playoffs: null,
+      copaLnf: null,
       history: [],
       freeAgents: cloneFreeAgents(),
       news: [
@@ -272,6 +273,7 @@ window.FM = window.FM || {};
     selectedCompetition: "lnf2026",
     selectedStartClubId: null,
     activeTab: "squad",
+    standingsView: "league",
     selectedSwapStarter: null,
     liveMatch: null,
     matchTimer: null,
@@ -409,6 +411,7 @@ window.FM = window.FM || {};
         }
       });
       this.editorTeamId = this.state.userTeamId;
+      this.maybeCreateCopaLnf(true);
     },
 
     init() {
@@ -419,7 +422,135 @@ window.FM = window.FM || {};
     },
 
     getTeamById(id) {
-      return this.state.league.teams.find((t) => t.id === id);
+      return (
+        this.state.league.teams.find((t) => t.id === id) ||
+        (Array.isArray(this.state.sisterTeams) ? this.state.sisterTeams.find((t) => t.id === id) : null)
+      );
+    },
+
+    getOccupiedLeagueDates() {
+      return new Set((this.state.schedule || []).map((r) => r.date).filter(Boolean));
+    },
+
+    maybeCreateCopaLnf(silent) {
+      if (
+        (this.state.division !== "lnf" && this.state.division !== "silver") ||
+        !Array.isArray(this.state.sisterTeams) ||
+        this.state.sisterTeams.length < 8 ||
+        this.state.copaLnf ||
+        this.state.currentRoundIdx < 5
+      ) {
+        return;
+      }
+
+      const mySorted = Engine.getSortedStandings(this.state.standings)
+        .slice(0, 8)
+        .map((r) => this.getTeamById(r.teamId))
+        .filter(Boolean);
+
+      const sisterSorted = this.state.sisterTeams
+        .slice()
+        .sort((a, b) => {
+          const avgA = a.players.reduce((s, p) => s + Data.calcOverall(p), 0) / Math.max(1, a.players.length);
+          const avgB = b.players.reduce((s, p) => s + Data.calcOverall(p), 0) / Math.max(1, b.players.length);
+          return avgB - avgA;
+        })
+        .slice(0, 8);
+
+      const lnfTop8 = this.state.division === "lnf" ? mySorted : sisterSorted;
+      const silverTop8 = this.state.division === "silver" ? mySorted : sisterSorted;
+      const baseDate = this.state.currentDate || "2026-03-21";
+
+      this.state.copaLnf = Engine.createCopaLnfBracket(lnfTop8, silverTop8, baseDate, this.getOccupiedLeagueDates());
+      if (!this.state.copaLnf) return;
+
+      const userIn = Boolean(this.getUserCopaLnfFixture());
+      if (News) {
+        News.addNews(this.state, {
+          category: "LIGA",
+          title: "🏆 Copa LNF definida! G-8 da LNF x G-8 da LNF Silver",
+          body: userIn
+            ? `Seu clube garantiu vaga na Copa LNF! As Oitavas de Final começam em ${Engine.formatDateBR(this.state.copaLnf.date)}.`
+            : `Os 16 classificados da Copa LNF (8 da LNF + 8 da Silver) foram definidos. Seu clube ficou fora do G-8 nesta edição.`
+        });
+      }
+      if (!silent) {
+        UI.showToast(
+          userIn
+            ? "🏆 Você se classificou para a Copa LNF! Confira o chaveamento em Tabela & Jogos."
+            : "🏆 Copa LNF sorteada (G-8 LNF x G-8 Silver). Você ficou fora do G-8."
+        );
+      }
+    },
+
+    getUserCopaLnfFixture() {
+      const copa = this.state && this.state.copaLnf;
+      if (!copa || copa.championId) return null;
+      return copa.matches.find(
+        (m) => !m.played && (m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId)
+      ) || null;
+    },
+
+    startCopaLnfMatch() {
+      const fx = this.getUserCopaLnfFixture();
+      if (!fx) return;
+      const home = this.getTeamById(fx.homeId);
+      const away = this.getTeamById(fx.awayId);
+      if (!home || !away) return;
+      this.liveMatch = Engine.createMatchState(home, away);
+      this.liveMatch.isKnockout = true;
+      this.liveMatch.isCopaLnf = true;
+      this.liveSubOutId = null;
+      this.activeTab = "match";
+      this.render();
+    },
+
+    simulateCopaLnfStage(silent) {
+      const copa = this.state && this.state.copaLnf;
+      if (!copa || copa.championId) return;
+      copa.matches.forEach((fx) => {
+        if (!fx.played) {
+          const home = this.getTeamById(fx.homeId);
+          const away = this.getTeamById(fx.awayId);
+          if (!home || !away) return;
+          const res = Engine.quickSimulateMatch(home, away, true);
+          fx.played = true;
+          fx.homeScore = res.homeScore;
+          fx.awayScore = res.awayScore;
+          fx.penalties = res.penalties;
+          fx.winnerId = res.winnerId;
+          res.goalScorers.forEach((gs) => {
+            const team = this.getTeamById(gs.teamId);
+            const player = team && team.players.find((p) => p.id === gs.playerId);
+            if (player) player.goals = (player.goals || 0) + gs.goals;
+          });
+          const winnerTeam = this.getTeamById(res.winnerId);
+          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 60000;
+        }
+      });
+
+      this.state.copaLnf = Engine.advanceCopaLnfStage(copa, this.getOccupiedLeagueDates());
+      if (this.state.copaLnf.championId) {
+        const champ = this.getTeamById(this.state.copaLnf.championId);
+        if (champ) {
+          champ.budget = (champ.budget || 450000) + 250000;
+          this.state.history.unshift({
+            season: this.state.league.season,
+            championName: `${champ.name} (🏆 Copa LNF)`,
+            topScorer: "Copa LNF"
+          });
+          if (News) {
+            News.addNews(this.state, {
+              category: "LIGA",
+              title: `🏆 CAMPEÃO DA COPA LNF! ${champ.name} conquista o título!`,
+              body: `${champ.name} venceu a grande final da Copa LNF (G-8 LNF x G-8 Silver) e faturou R$ 250 mil de premiação!`
+            });
+          }
+          if (!silent) UI.showToast(`🏆 ${champ.name} é CAMPEÃO da Copa LNF!`);
+        }
+      } else if (!silent) {
+        UI.showToast(`Copa LNF avançou para: ${this.state.copaLnf.stage}!`);
+      }
     },
 
     getUserTeam() {
@@ -617,6 +748,44 @@ window.FM = window.FM || {};
         ...m.away.players.filter((p) => p.goals > 0).map((p) => ({ teamId: m.away.id, playerId: p.id, goals: p.goals }))
       ];
 
+      if (m.isCopaLnf && this.state.copaLnf) {
+        const copaDate = this.state.copaLnf.date;
+        const fx = this.state.copaLnf.matches.find(
+          (item) => !item.played && item.homeId === m.home.id && item.awayId === m.away.id
+        );
+        if (fx) {
+          fx.played = true;
+          fx.homeScore = m.homeScore;
+          fx.awayScore = m.awayScore;
+          fx.penalties = m.penalties || null;
+          fx.winnerId = m.penalties ? m.penalties.winnerId : m.homeScore > m.awayScore ? m.home.id : m.away.id;
+          const winnerTeam = this.getTeamById(fx.winnerId);
+          if (winnerTeam) winnerTeam.budget = (winnerTeam.budget || 450000) + 60000;
+        }
+        goalScorers.forEach((gs) => {
+          const team = this.getTeamById(gs.teamId);
+          const player = team && team.players.find((p) => p.id === gs.playerId);
+          if (player) player.goals = (player.goals || 0) + gs.goals;
+        });
+        const userTeamAfterCopa = this.getUserTeam();
+        if (userTeamAfterCopa && userTeamAfterCopa.savedLineup) {
+          const validIds = new Set(userTeamAfterCopa.players.map((p) => p.id));
+          const kept = userTeamAfterCopa.savedLineup.starters.filter((id) => validIds.has(id));
+          if (kept.length === 5) userTeamAfterCopa.starters = kept.slice();
+        }
+        this.simulateCopaLnfStage(false);
+        if (copaDate && this.state.currentDate <= copaDate) {
+          this.state.currentDate = Engine.addDays(copaDate, 1);
+        }
+        this.liveMatch = null;
+        this.stopTimer();
+        this.save();
+        this.activeTab = "standings";
+        this.standingsView = "copaLnf";
+        this.render();
+        return;
+      }
+
       if (m.isKnockout && this.state.playoffs) {
         const fx = this.state.playoffs.matches.find(
           (item) => !item.played && item.homeId === m.home.id && item.awayId === m.away.id
@@ -674,6 +843,7 @@ window.FM = window.FM || {};
         }
       }
       this.state.currentRoundIdx += 1;
+      this.maybeCreateCopaLnf(false);
       if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
         this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, this.state.currentDate);
       }
@@ -711,13 +881,46 @@ window.FM = window.FM || {};
       }
     },
 
-    getNextMatchDate() {
-      const round = this.state.schedule[this.state.currentRoundIdx];
-      if (round && round.date) return round.date;
-      if (this.state.playoffs && !this.state.playoffs.championId && this.state.playoffs.date) {
-        return this.state.playoffs.date;
+    getNextMatchInfo() {
+      const candidates = [];
+      const copaFx = this.getUserCopaLnfFixture();
+      if (copaFx && this.state.copaLnf && this.state.copaLnf.date) {
+        candidates.push({
+          kind: "copaLnf",
+          date: this.state.copaLnf.date,
+          label: `Copa LNF · ${this.state.copaLnf.stage}`,
+          fixture: copaFx
+        });
       }
-      return null;
+      const round = this.state.schedule[this.state.currentRoundIdx];
+      if (round && round.date) {
+        const fx = round.matches.find((m) => m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId);
+        candidates.push({
+          kind: "league",
+          date: round.date,
+          label: `Rodada ${round.round}`,
+          fixture: fx || null
+        });
+      }
+      if (this.state.playoffs && !this.state.playoffs.championId && this.state.playoffs.date) {
+        const fx = this.state.playoffs.matches.find(
+          (m) => !m.played && (m.homeId === this.state.userTeamId || m.awayId === this.state.userTeamId)
+        );
+        candidates.push({
+          kind: "playoffs",
+          date: this.state.playoffs.date,
+          label: this.state.playoffs.stage,
+          fixture: fx || null
+        });
+      }
+      if (candidates.length === 0) return null;
+      candidates.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind === "copaLnf" ? -1 : 1));
+      return candidates[0];
+    },
+
+    getNextMatchDate() {
+      const info = this.getNextMatchInfo();
+      return info ? info.date : null;
     },
 
     isTransferWindowOpen() {
@@ -744,6 +947,7 @@ window.FM = window.FM || {};
       round.played = true;
       if (News) News.addRoundSummaryNews(this.state, round, (id) => this.getTeamById(id));
       this.state.currentRoundIdx += 1;
+      this.maybeCreateCopaLnf(true);
       if (this.state.currentRoundIdx >= this.state.schedule.length && !this.state.playoffs) {
         this.state.playoffs = Engine.createPlayoffBracket(this.state.standings, round.date || this.state.currentDate);
       }
@@ -785,6 +989,9 @@ window.FM = window.FM || {};
       this.processTrainingOnDate(this.state.currentDate, true);
       this.state.currentDate = Engine.addDays(this.state.currentDate, 1);
       Data.recoverDailyEnergy(this.state.league.teams, 1);
+      if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date <= this.state.currentDate && !this.getUserCopaLnfFixture()) {
+        this.simulateCopaLnfStage(true);
+      }
       this.processTrainingOnDate(this.state.currentDate, true);
       if (News) {
         News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
@@ -817,6 +1024,9 @@ window.FM = window.FM || {};
         if (cursor !== nextDate && News) {
           News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
         }
+        if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date === cursor && !this.getUserCopaLnfFixture()) {
+          this.simulateCopaLnfStage(true);
+        }
         if (cursor === nextDate) break;
         cursor = Engine.addDays(cursor, 1);
         Data.recoverDailyEnergy(this.state.league.teams, 1);
@@ -846,6 +1056,10 @@ window.FM = window.FM || {};
         }
         if (News) {
           News.runDailyWorldEvents(this.state, this.state.userTeamId, this.isTransferWindowOpen(), Engine, Data);
+        }
+        if (this.state.copaLnf && !this.state.copaLnf.championId && this.state.copaLnf.date && this.state.copaLnf.date === cursor) {
+          this.simulateCopaLnfStage(true);
+          simCount++;
         }
         const round = this.state.schedule[this.state.currentRoundIdx];
         if (round && round.date && round.date === cursor) {
@@ -1303,6 +1517,18 @@ window.FM = window.FM || {};
         btnGoMatch.addEventListener("click", () => this.startLiveRoundMatch());
       }
 
+      const btnGoCopaLnf = document.getElementById("btn-go-copa-lnf");
+      if (btnGoCopaLnf) {
+        btnGoCopaLnf.addEventListener("click", () => this.startCopaLnfMatch());
+      }
+
+      document.querySelectorAll("[data-standings-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.standingsView = btn.dataset.standingsView;
+          this.render();
+        });
+      });
+
       const btnGoPlayoffs = document.getElementById("btn-go-playoffs");
       if (btnGoPlayoffs) {
         btnGoPlayoffs.addEventListener("click", () => {
@@ -1342,6 +1568,8 @@ window.FM = window.FM || {};
           this.state.currentRoundIdx = 0;
           this.state.playoffs =
             this.state.schedule.length === 0 ? Engine.createCupBracket(this.state.league.teams, newStart) : null;
+          this.state.copaLnf = null;
+          this.standingsView = "league";
           this.state.jobOffers = [];
           this.state.offers = [];
           this.calendarYear = this.state.league.season;
@@ -1432,7 +1660,9 @@ window.FM = window.FM || {};
       const btnCalPlayToday = document.getElementById("btn-cal-play-today");
       if (btnCalPlayToday) {
         btnCalPlayToday.addEventListener("click", () => {
-          if (this.state.schedule[this.state.currentRoundIdx]) this.startLiveRoundMatch();
+          const info = this.getNextMatchInfo();
+          if (info && info.kind === "copaLnf") this.startCopaLnfMatch();
+          else if (this.state.schedule[this.state.currentRoundIdx]) this.startLiveRoundMatch();
           else if (this.state.playoffs) this.startPlayoffMatch();
         });
       }
