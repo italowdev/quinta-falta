@@ -1559,3 +1559,228 @@ canvas#tactical-preview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================
+   TELAS DE EVENTO ANIMADAS (CAMPEÃO / MERCADO / NOVO CLUBE)
+   ========================================== */
+@keyframes eventFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes eventPopIn {
+  0% { opacity: 0; transform: scale(0.82) translateY(28px); }
+  70% { opacity: 1; transform: scale(1.02) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes trophyBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-9px) scale(1.07); }
+}
+
+@keyframes crestHalo {
+  0%, 100% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.35), 0 0 48px rgba(56, 189, 248, 0.18); }
+  50% { box-shadow: 0 0 38px rgba(250, 204, 21, 0.72), 0 0 70px rgba(34, 197, 94, 0.35); }
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-30px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(480px) rotate(540deg); opacity: 0; }
+}
+
+@keyframes eventSheen {
+  0% { transform: translateX(-140%) skewX(-20deg); }
+  100% { transform: translateX(260%) skewX(-20deg); }
+}
+
+.event-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 18, 0.84);
+  backdrop-filter: blur(8px);
+  animation: eventFadeIn 0.25s ease forwards;
+}
+
+.event-card {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  border-radius: 20px;
+  padding: 28px 24px 22px;
+  text-align: center;
+  overflow: hidden;
+  border: 1.5px solid var(--ev-accent, #38bdf8);
+  background: radial-gradient(circle at 50% 0%, var(--ev-glow, rgba(56, 189, 248, 0.25)) 0%, #0b1429 58%, #070c18 100%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 36px var(--ev-glow, rgba(56, 189, 248, 0.22));
+  animation: eventPopIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.event-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  animation: eventSheen 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.event-champion {
+  --ev-accent: #facc15;
+  --ev-glow: rgba(250, 204, 21, 0.32);
+}
+
+.event-signing {
+  --ev-accent: #38bdf8;
+  --ev-glow: rgba(56, 189, 248, 0.3);
+}
+
+.event-sold {
+  --ev-accent: #4ade80;
+  --ev-glow: rgba(34, 197, 94, 0.3);
+}
+
+.event-new-club {
+  --ev-accent: #60a5fa;
+  --ev-glow: rgba(96, 165, 250, 0.32);
+}
+
+.event-confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.event-confetti {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confettiFall linear infinite;
+}
+
+.event-body {
+  position: relative;
+  z-index: 2;
+}
+
+.event-kicker {
+  display: inline-block;
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--ev-accent);
+  color: var(--ev-accent);
+  margin-bottom: 14px;
+}
+
+.event-hero-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 6px 0 14px;
+}
+
+.event-trophy {
+  font-size: 3.4rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.7));
+  animation: trophyBounce 1.8s ease-in-out infinite;
+}
+
+.event-crest-ring {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 13, 28, 0.85);
+  border: 2px solid var(--ev-accent);
+  animation: crestHalo 2.2s ease-in-out infinite;
+}
+
+.event-title {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 6px;
+  line-height: 1.18;
+}
+
+.event-subtitle {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+  margin-bottom: 16px;
+}
+
+.event-highlight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ev-accent);
+  margin-bottom: 16px;
+}
+
+.event-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.event-stat-box {
+  background: rgba(7, 12, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 9px 6px;
+}
+
+.event-stat-val {
+  font-family: "Chakra Petch", sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.event-stat-lbl {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+.event-close-btn {
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 12px;
+}

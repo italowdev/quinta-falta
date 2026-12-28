@@ -340,6 +340,26 @@ window.FM = window.FM || {};
       this.save();
       UI.showToast(`Carreira salva no Slot ${this.activeSlot} (${this.state.league.leagueName})!`);
       this.render();
+      const startedClub = this.getUserTeam();
+      if (startedClub) {
+        const avgOvr = Math.round(
+          startedClub.players.reduce((s, p) => s + Data.calcOverall(p), 0) / Math.max(1, startedClub.players.length)
+        );
+        UI.showEventScreen({
+          kind: "new-club",
+          kicker: "APRESENTAÇÃO OFICIAL",
+          club: startedClub,
+          title: startedClub.name,
+          subtitle: `Você assumiu o comando técnico do ${startedClub.name} para a temporada ${this.state.league.season}!`,
+          highlight: this.state.league.leagueName,
+          stats: [
+            { label: "Elenco", value: `${startedClub.players.length} atletas` },
+            { label: "Força Média", value: `${avgOvr} OVR` },
+            { label: "Caixa", value: this.state.isNationalMode ? "Seleção" : Data.formatMoney(startedClub.budget || 0) }
+          ],
+          cta: "Assumir Comando"
+        });
+      }
     },
 
     hydrateLoadedState(saved) {
@@ -546,7 +566,24 @@ window.FM = window.FM || {};
               body: `${champ.name} venceu a grande final da Copa LNF (G-8 LNF x G-8 Silver) e faturou R$ 250 mil de premiação!`
             });
           }
-          if (!silent) UI.showToast(`🏆 ${champ.name} é CAMPEÃO da Copa LNF!`);
+          if (!silent) {
+            UI.showToast(`🏆 ${champ.name} é CAMPEÃO da Copa LNF!`);
+            if (window.FM.Sound) window.FM.Sound.playGoal();
+            UI.showEventScreen({
+              kind: "champion",
+              kicker: champ.id === this.state.userTeamId ? "VOCÊ É CAMPEÃO!" : "FIM DA COPA LNF",
+              club: champ,
+              title: `${champ.name}`,
+              subtitle: `Campeão da 🏆 Copa LNF ${this.state.league.season} (G-8 LNF x G-8 Silver)!`,
+              highlight: "+ R$ 250 mil em Caixa",
+              stats: [
+                { label: "Torneio", value: "Copa LNF" },
+                { label: "Temporada", value: String(this.state.league.season) },
+                { label: "Formato", value: "16 Clubes" }
+              ],
+              cta: "Levantar a Taça!"
+            });
+          }
         }
       } else if (!silent) {
         UI.showToast(`Copa LNF avançou para: ${this.state.copaLnf.stage}!`);
@@ -711,6 +748,21 @@ window.FM = window.FM || {};
           News.generateEndOfSeasonJobOffers(this.state, this.state.userTeamId, Engine);
         }
         UI.showToast(`Fim do campeonato! Campeão: ${champ.name}! Convites chegaram em Notícias.`);
+        if (window.FM.Sound) window.FM.Sound.playGoal();
+        UI.showEventScreen({
+          kind: "champion",
+          kicker: champ.id === this.state.userTeamId ? "CAMPEÃO DA TEMPORADA!" : "FIM DE TEMPORADA",
+          club: champ,
+          title: champ.name,
+          subtitle: `Conquistou o título de ${this.state.league.leagueName}!`,
+          highlight: `Artilheiro: ${topName}`,
+          stats: [
+            { label: "Temporada", value: String(this.state.league.season) },
+            { label: "Campeão", value: champ.short },
+            { label: "Status", value: champ.id === this.state.userTeamId ? "Seu Clube!" : "Rival" }
+          ],
+          cta: "Celebrar Título"
+        });
       } else {
         UI.showToast(`Avançando para ${this.state.playoffs.stage}!`);
       }
@@ -1504,6 +1556,26 @@ window.FM = window.FM || {};
           this.selectedSwapStarter = null;
           this.save();
           this.render();
+          const switchedClub = this.getUserTeam();
+          if (switchedClub) {
+            const avgOvr = Math.round(
+              switchedClub.players.reduce((s, p) => s + Data.calcOverall(p), 0) / Math.max(1, switchedClub.players.length)
+            );
+            UI.showEventScreen({
+              kind: "new-club",
+              kicker: "NOVO TIME A COMANDAR",
+              club: switchedClub,
+              title: switchedClub.name,
+              subtitle: `Você assumiu o comando técnico do ${switchedClub.name}!`,
+              highlight: this.state.league.leagueName,
+              stats: [
+                { label: "Elenco", value: `${switchedClub.players.length} atletas` },
+                { label: "Força Média", value: `${avgOvr} OVR` },
+                { label: "Caixa", value: Data.formatMoney(switchedClub.budget || 0) }
+              ],
+              cta: "Começar Trabalho"
+            });
+          }
         });
       }
 
@@ -1711,6 +1783,20 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} vendido ao ${buyer.name} por ${Data.formatMoney(off.amount)}!`);
           this.render();
+          UI.showEventScreen({
+            kind: "sold",
+            kicker: "JOGADOR VENDIDO",
+            club: buyer,
+            title: player.name,
+            subtitle: `Transferência oficializada! ${player.name} deixou o ${userTeam.name} rumo ao ${buyer.name}.`,
+            highlight: `+ ${Data.formatMoney(off.amount)}`,
+            stats: [
+              { label: "Posição", value: player.pos },
+              { label: "Overall", value: String(Data.calcOverall(player)) },
+              { label: "Novo Caixa", value: Data.formatMoney(userTeam.budget || 0) }
+            ],
+            cta: "Fechar Negócio"
+          });
         });
       });
 
@@ -1743,6 +1829,26 @@ window.FM = window.FM || {};
           this.activeTab = "squad";
           UI.showToast(`Bem-vindo ao ${job.clubName}!`);
           this.render();
+          const hiredClub = this.getUserTeam();
+          if (hiredClub) {
+            const avgOvr = Math.round(
+              hiredClub.players.reduce((s, p) => s + Data.calcOverall(p), 0) / Math.max(1, hiredClub.players.length)
+            );
+            UI.showEventScreen({
+              kind: "new-club",
+              kicker: "NOVO COMANDO OFICIAL",
+              club: hiredClub,
+              title: hiredClub.name,
+              subtitle: `A diretoria apresentou você oficialmente como o novo técnico do ${hiredClub.name}!`,
+              highlight: this.state.league.leagueName,
+              stats: [
+                { label: "Elenco", value: `${hiredClub.players.length} atletas` },
+                { label: "Força Média", value: `${avgOvr} OVR` },
+                { label: "Caixa", value: Data.formatMoney(hiredClub.budget || 0) }
+              ],
+              cta: "Assumir o Clube"
+            });
+          }
         });
       });
 
@@ -1807,6 +1913,20 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} (${player.state}) assinou com ${userTeam.short} por ${Data.formatMoney(fee)}!`);
           this.render();
+          UI.showEventScreen({
+            kind: "signing",
+            kicker: "NOVA CONTRATAÇÃO",
+            club: userTeam,
+            title: player.name,
+            subtitle: `Reforço dos Extras (${player.state}) apresentado oficialmente no ${userTeam.name}!`,
+            highlight: Data.formatMoney(fee),
+            stats: [
+              { label: "Posição", value: player.pos },
+              { label: "Overall", value: String(Data.calcOverall(player)) },
+              { label: "Idade", value: `${player.age} anos` }
+            ],
+            cta: "Bem-vindo ao Clube!"
+          });
         });
       });
 
@@ -1838,6 +1958,20 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} contratado por ${Data.formatMoney(price)}!`);
           this.render();
+          UI.showEventScreen({
+            kind: "signing",
+            kicker: "NOVA CONTRATAÇÃO",
+            club: userTeam,
+            title: player.name,
+            subtitle: `Chega do ${fromTeam.name} para vestir a camisa do ${userTeam.name}!`,
+            highlight: Data.formatMoney(price),
+            stats: [
+              { label: "Posição", value: player.pos },
+              { label: "Overall", value: String(Data.calcOverall(player)) },
+              { label: "Idade", value: `${player.age} anos` }
+            ],
+            cta: "Apresentar Reforço"
+          });
         });
       });
 
@@ -1867,6 +2001,20 @@ window.FM = window.FM || {};
           this.save();
           UI.showToast(`${player.name} vendido por ${Data.formatMoney(price)}!`);
           this.render();
+          UI.showEventScreen({
+            kind: "sold",
+            kicker: "JOGADOR VENDIDO",
+            club: buyer || userTeam,
+            title: player.name,
+            subtitle: `Negociação concluída! ${player.name} foi transferido para o ${buyer ? buyer.name : "mercado"}.`,
+            highlight: `+ ${Data.formatMoney(price)}`,
+            stats: [
+              { label: "Posição", value: player.pos },
+              { label: "Overall", value: String(Data.calcOverall(player)) },
+              { label: "Novo Caixa", value: Data.formatMoney(userTeam.budget || 0) }
+            ],
+            cta: "Confirmar Venda"
+          });
         });
       });
 

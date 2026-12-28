@@ -19,6 +19,92 @@ window.FM = window.FM || {};
     setTimeout(() => el.remove(), 3200);
   }
 
+  function showEventScreen(opts) {
+    if (!opts) return;
+    const existing = document.getElementById("fm-event-overlay");
+    if (existing) existing.remove();
+
+    const kind = opts.kind || "signing"; // champion | signing | sold | new-club
+    const overlay = document.createElement("div");
+    overlay.id = "fm-event-overlay";
+    overlay.className = "event-overlay";
+
+    const confettiColors = ["#facc15", "#22c55e", "#38bdf8", "#f97316", "#ec4899", "#ffffff"];
+    const confettiHtml =
+      kind === "champion"
+        ? `<div class="event-confetti-layer">${Array.from({ length: 28 })
+            .map((_, i) => {
+              const left = ((i * 37) % 98) + 1;
+              const delay = ((i * 19) % 22) / 10;
+              const dur = 2.1 + ((i * 13) % 16) / 10;
+              const col = confettiColors[i % confettiColors.length];
+              return `<span class="event-confetti" style="left:${left}%;background:${col};animation-delay:${delay}s;animation-duration:${dur}s"></span>`;
+            })
+            .join("")}</div>`
+        : "";
+
+    const crestHtml = opts.club
+      ? `<div class="event-crest-ring">${renderClubLogo(opts.club, 60)}</div>`
+      : "";
+    const trophyHtml = kind === "champion" ? `<div class="event-trophy">🏆</div>` : "";
+    const iconHtml =
+      kind === "signing"
+        ? `<div class="event-trophy" style="font-size:2.4rem">✍️</div>`
+        : kind === "sold"
+        ? `<div class="event-trophy" style="font-size:2.4rem">💰</div>`
+        : kind === "new-club"
+        ? `<div class="event-trophy" style="font-size:2.4rem">👔</div>`
+        : "";
+
+    const statsHtml =
+      Array.isArray(opts.stats) && opts.stats.length > 0
+        ? `<div class="event-stats-row">${opts.stats
+            .map(
+              (st) => `
+            <div class="event-stat-box">
+              <div class="event-stat-val">${esc(st.value)}</div>
+              <div class="event-stat-lbl">${esc(st.label)}</div>
+            </div>`
+            )
+            .join("")}</div>`
+        : "";
+
+    overlay.innerHTML = `
+      <div class="event-card event-${esc(kind)}" role="dialog" aria-modal="true">
+        ${confettiHtml}
+        <div class="event-body">
+          <div class="event-kicker">${esc(opts.kicker || "EVENTO")}</div>
+          <div class="event-hero-visual">
+            ${trophyHtml || iconHtml}
+            ${crestHtml}
+          </div>
+          <h2 class="event-title">${esc(opts.title || "")}</h2>
+          <p class="event-subtitle">${esc(opts.subtitle || "")}</p>
+          ${opts.highlight ? `<div class="event-highlight-pill">${esc(opts.highlight)}</div>` : ""}
+          ${statsHtml}
+          <button class="btn btn-primary event-close-btn" id="btn-close-event-screen">
+            ${esc(opts.cta || "Continuar")}
+          </button>
+        </div>
+      </div>
+    `;
+
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape" || e.key === "Enter") close();
+    };
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    document.body.appendChild(overlay);
+    const btnClose = document.getElementById("btn-close-event-screen");
+    if (btnClose) btnClose.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+  }
+
   function renderClubLogo(team, size) {
     const s = size || 24;
     if (team && team.logo) {
@@ -1838,6 +1924,7 @@ window.FM = window.FM || {};
 
   window.FM.UI = {
     showToast,
+    showEventScreen,
     renderStartScreen,
     renderCalendarTab,
     renderNewsTab,
