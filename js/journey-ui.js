@@ -26,9 +26,10 @@ window.FM = window.FM || {};
   const jApp = {
     active: false,
     state: null,
-    tab: "carreira", // carreira | jogador | partida | treino | calendario | profissional | pessoal | noticias
+    tab: "carreira", // carreira | partida | atleta | mercado | vida
     proSub: "extras", // extras | contratos | empresario | transferencias
-    perSub: "financas", // financas | bens | patrocinios
+    perSub: "financas", // financas | bens | patrocinios | noticias | calendario
+    playRafId: null,
     createForm: {
       firstName: "Lucas",
       lastName: "Mendes",
@@ -194,10 +195,11 @@ window.FM = window.FM || {};
     },
 
     renderDashboard() {
+      const D = JD();
       const s = this.state;
       const a = s.athlete;
       const nextFx = s.fixtures.find((f) => !f.played);
-      const isMatchDay = nextFx && s.currentDate >= nextFx.date;
+      const trained = Boolean(s.preMatchTrained);
 
       return `
         ${
@@ -230,7 +232,7 @@ window.FM = window.FM || {};
         <div class="grid-2">
           <div class="card">
             <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
-              ${JD().renderAvatarSVG(a, s.club.color, 86)}
+              ${D.renderAvatarSVG(a, s.club.color, 82)}
               <div style="flex:1;min-width:0">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                   <h2 class="card-title" style="margin:0">${esc(a.nickname)} #${a.shirtNumber}</h2>
@@ -241,20 +243,20 @@ window.FM = window.FM || {};
                 <div class="club-inline" style="margin-top:6px">
                   ${clubLogo(s.club, 22)}
                   <strong>${esc(s.club.name)}</strong>
-                  <span class="muted">(${esc(s.club.compName)} · ${esc(a.roleStatus)})</span>
+                  <span class="muted">(${esc(a.roleStatus)})</span>
                 </div>
               </div>
             </div>
 
-            <div class="stats-grid" style="margin-bottom:12px">
-              <div class="stat-box"><div class="val" style="color:var(--accent)">${JE().formatMoney(s.finances.balance)}</div><div class="lbl">Saldo Pessoal</div></div>
+            <div class="stats-grid" style="margin-bottom:10px">
+              <div class="stat-box"><div class="val" style="color:var(--accent)">${JE().formatMoney(s.finances.balance)}</div><div class="lbl">Saldo</div></div>
               <div class="stat-box"><div class="val">${JE().formatMoney(s.contract.salary)}</div><div class="lbl">Salário/Mês</div></div>
-              <div class="stat-box"><div class="val">${a.fitness}%</div><div class="lbl">Condicionamento</div></div>
+              <div class="stat-box"><div class="val" style="color:${a.fitness < 45 ? "#f87171" : "#4ade80"}">${a.fitness}%</div><div class="lbl">Físico</div></div>
             </div>
 
-            <div class="stats-grid" style="margin-bottom:14px">
+            <div class="stats-grid" style="margin-bottom:12px">
               <div class="stat-box"><div class="val">${a.morale}%</div><div class="lbl">Moral</div></div>
-              <div class="stat-box"><div class="val">${a.coachTrust}%</div><div class="lbl">Confiança Téc.</div></div>
+              <div class="stat-box"><div class="val">${a.coachTrust}%</div><div class="lbl">Confiança</div></div>
               <div class="stat-box"><div class="val" style="color:var(--gold)">${a.pot}</div><div class="lbl">Potencial</div></div>
             </div>
 
@@ -265,7 +267,7 @@ window.FM = window.FM || {};
                 <strong>${s.reputation.pro}/100</strong>
               </div>
               <div class="j-rep-box">
-                <div class="muted" style="font-size:0.74rem">Reputação na Várzea (Extras)</div>
+                <div class="muted" style="font-size:0.74rem">Reputação na Várzea</div>
                 <div class="j-bar"><span style="width:${s.reputation.varzea}%;background:#f59e0b"></span></div>
                 <strong>${s.reputation.varzea}/100</strong>
               </div>
@@ -274,46 +276,60 @@ window.FM = window.FM || {};
 
           <div class="card">
             <div class="card-header">
-              <h2 class="card-title">Próximo Jogo &amp; Rotina</h2>
+              <div>
+                <h2 class="card-title">${trained ? "Passo 2: Dia de Jogo!" : "Passo 1: Treino Pré-Jogo (Obrigatório)"}</h2>
+                <p class="muted">${trained ? "Treino concluído! Você está pronto para entrar em quadra." : "Escolha seu treino da semana para liberar a próxima partida."}</p>
+              </div>
               <span class="club-pill">${JE().formatDateBR(s.currentDate)}</span>
             </div>
+
             ${
               a.injuredDays > 0
-                ? `<div class="fatigue-alert-banner">🏥 Lesionado! Faltam ${a.injuredDays} dia(s) de recuperação.</div>`
-                : ""
-            }
-            ${
-              nextFx
-                ? `<div class="sub-row" style="margin-bottom:12px">
+                ? `<div class="fatigue-alert-banner">🏥 Lesionado (${a.injuredDays} dia(s)). Avance o dia para se recuperar!</div>
+                   <button class="btn btn-amber" id="j-adv-day" style="width:100%;margin-bottom:12px">🏥 Descansar e Avançar +1 Dia</button>`
+                : !nextFx
+                ? `<p class="muted" style="margin-bottom:10px">Temporada concluída! Avance para iniciar a próxima temporada.</p>
+                   <button class="btn btn-primary" id="j-adv-day" style="width:100%;margin-bottom:12px">Iniciar Próxima Temporada</button>`
+                : `
+                  <div class="sub-row" style="margin-bottom:12px">
                     <span class="club-inline">
                       ${clubLogo(s.club, 24)} <strong>${esc(s.club.short)}</strong>
                       <span class="muted">x</span>
                       <strong>${esc(nextFx.opponentShort)}</strong> ${clubLogo({ logo: nextFx.opponentLogo, color: nextFx.opponentColor }, 24)}
                     </span>
                     <span class="muted">Rodada ${nextFx.round} · ${JE().formatDateBR(nextFx.date)}</span>
-                  </div>`
-                : `<p class="muted" style="margin-bottom:12px">Temporada encerrada! Avance 1 dia para iniciar a próxima temporada.</p>`
+                  </div>
+
+                  ${
+                    !trained
+                      ? `
+                        <div class="j-drill-grid" style="margin-bottom:12px">
+                          ${D.TRAINING_DRILLS.map(
+                            (d) => `
+                            <button class="btn btn-sm j-drill-btn" data-j-train="${d.id}" title="${esc(d.desc)}">
+                              <span>${esc(d.name)}</span>
+                              <span class="muted" style="font-size:0.68rem">-${d.energyCost}%</span>
+                            </button>`
+                          ).join("")}
+                          <button class="btn btn-sm btn-amber j-drill-btn" data-j-train="recuperacao" title="Recupera físico sem risco de lesão">
+                            <span>💆 Recuperação Física</span>
+                            <span style="font-size:0.68rem">+Físico</span>
+                          </button>
+                        </div>
+                        <button class="btn" disabled style="width:100%;opacity:0.55">🔒 Faça o treino acima para liberar o jogo</button>
+                      `
+                      : `
+                        <button class="btn btn-primary" id="j-start-match" style="width:100%;padding:13px;font-size:0.98rem;margin-bottom:8px">
+                          ⚽ Jogar Partida Agora (Rodada ${nextFx.round})
+                        </button>
+                      `
+                  }
+                `
             }
-            <div class="btn-group" style="margin-bottom:14px">
-              ${
-                isMatchDay
-                  ? `<button class="btn btn-primary" id="j-start-match" style="flex:1">⚽ Jogar Partida Agora</button>`
-                  : `<button class="btn btn-blue" id="j-adv-day" style="flex:1">Avançar +1 Dia</button>
-                     <button class="btn btn-primary" id="j-adv-next" style="flex:1">Ir p/ Próximo Jogo</button>`
-              }
-              <button class="btn btn-amber" id="j-quick-rest">Descansar (+Físico)</button>
-            </div>
 
-            <h3 style="font-size:0.88rem;color:var(--gold);margin-bottom:8px">Objetivos da Temporada</h3>
-            <div class="sub-list" style="margin-bottom:12px">
-              ${s.goals
-                .map((g) => `<div class="sub-row"><span>${g.done ? "✅" : "⬜"} ${esc(g.text)}</span></div>`)
-                .join("")}
-            </div>
-
-            <h3 style="font-size:0.88rem;color:var(--blue);margin-bottom:6px">Últimas Notícias</h3>
+            <h3 style="font-size:0.86rem;color:var(--gold);margin:12px 0 6px">Objetivos da Temporada</h3>
             <div class="sub-list">
-              ${s.news.slice(0, 3).map((n) => `<div class="sub-row" style="flex-direction:column;align-items:flex-start;gap:2px"><strong>${esc(n.title)}</strong><span class="muted" style="font-size:0.75rem">${esc(n.body)}</span></div>`).join("")}
+              ${s.goals.map((g) => `<div class="sub-row"><span>${g.done ? "✅" : "⬜"} ${esc(g.text)}</span></div>`).join("")}
             </div>
           </div>
         </div>
@@ -388,6 +404,213 @@ window.FM = window.FM || {};
       `;
     },
 
+    drawMomentCourt(canvas, match, play, progress) {
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      const pad = 14;
+      const cw = W - pad * 2;
+      const ch = H - pad * 2;
+
+      // Quadra de futsal azul-escura com listras sutis
+      ctx.fillStyle = "#08142a";
+      ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#123466" : "#153d75";
+        ctx.fillRect(pad + (cw / 8) * i, pad, cw / 8, ch);
+      }
+
+      // Linhas da quadra
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pad, pad, cw, ch);
+      ctx.beginPath();
+      ctx.moveTo(W / 2, pad);
+      ctx.lineTo(W / 2, H - pad);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      // Áreas
+      ctx.beginPath();
+      ctx.arc(pad, H / 2, 46, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(W - pad, H / 2, 46, Math.PI / 2, (Math.PI * 3) / 2);
+      ctx.stroke();
+      // Balizas
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(pad - 6, H / 2 - 22, 6, 44);
+      ctx.fillRect(W - pad, H / 2 - 22, 6, 44);
+
+      const p = Math.max(0, Math.min(1, progress || 0));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const num = (this.state && this.state.athlete && this.state.athlete.shirtNumber) || 10;
+      const myColor = (this.state && this.state.club && this.state.club.color) || "#22c55e";
+
+      const drawToken = (nx, ny, col, label, highlight) => {
+        const x = pad + nx * cw;
+        const y = pad + ny * ch;
+        if (highlight) {
+          ctx.beginPath();
+          ctx.arc(x, y, 17, 0, Math.PI * 2);
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(x, y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 9.5px 'Chakra Petch', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(label), x, y + 0.5);
+      };
+
+      let meX = 0.55, meY = 0.35;
+      let mateX = 0.72, mateY = 0.74;
+      let defX = 0.70, defY = 0.40;
+      let gkX = 0.94, gkY = 0.50;
+      let ballX = 0.57, ballY = 0.36;
+      let trail = [];
+
+      if (play) {
+        if (play.kind === "goal") {
+          const tMove = Math.min(1, p * 2.2);
+          const tShot = Math.max(0, (p - 0.42) / 0.58);
+          meX = lerp(0.52, 0.73, tMove);
+          meY = lerp(0.30, 0.46, tMove);
+          defX = lerp(0.68, play.success ? 0.62 : 0.76, tMove);
+          defY = lerp(0.40, play.success ? 0.28 : 0.48, tMove);
+          gkY = lerp(0.50, play.success ? 0.62 : 0.42, tShot);
+          const endX = play.success ? 0.99 : play.counterGoal ? 0.10 : 0.93;
+          const endY = play.success ? 0.40 : play.counterGoal ? 0.50 : 0.22;
+          ballX = tShot > 0 ? lerp(meX, endX, tShot) : meX + 0.02;
+          ballY = tShot > 0 ? lerp(meY, endY, tShot) : meY;
+          if (tShot > 0) trail = [{ x: meX, y: meY }, { x: ballX, y: ballY }];
+        } else if (play.kind === "assist") {
+          const tPass = Math.min(1, p * 2.1);
+          const tFinish = Math.max(0, (p - 0.48) / 0.52);
+          meX = lerp(0.52, 0.64, tPass);
+          meY = 0.26;
+          mateX = lerp(0.68, 0.84, p);
+          mateY = lerp(0.76, 0.58, p);
+          defX = lerp(0.70, play.success ? 0.68 : 0.76, tPass);
+          defY = lerp(0.45, play.success ? 0.38 : 0.48, tPass);
+          if (tFinish <= 0) {
+            ballX = lerp(meX, play.success ? mateX : defX, tPass);
+            ballY = lerp(meY, play.success ? mateY : defY, tPass);
+            trail = [{ x: meX, y: meY }, { x: ballX, y: ballY }];
+          } else if (play.success) {
+            ballX = lerp(mateX, 0.99, tFinish);
+            ballY = lerp(mateY, 0.46, tFinish);
+            trail = [{ x: mateX, y: mateY }, { x: ballX, y: ballY }];
+          } else {
+            ballX = defX;
+            ballY = defY;
+          }
+        } else if (play.kind === "tackle") {
+          defX = lerp(0.32, play.success ? 0.52 : 0.84, p);
+          defY = 0.52;
+          meX = lerp(0.62, 0.50, Math.min(1, p * 1.5));
+          meY = lerp(0.36, 0.52, Math.min(1, p * 1.5));
+          gkX = 0.06;
+          ballX = play.success ? lerp(defX, 0.75, Math.max(0, (p - 0.5) * 2)) : lerp(defX, 0.02, Math.max(0, (p - 0.55) * 2.2));
+          ballY = 0.52;
+        } else if (play.kind === "save") {
+          gkX = 0.94;
+          meX = 0.08;
+          meY = lerp(0.50, play.success ? 0.42 : 0.62, p);
+          defX = 0.34;
+          defY = 0.42;
+          const endX = play.success ? 0.25 : 0.01;
+          const endY = play.success ? 0.20 : 0.44;
+          ballX = p < 0.55 ? lerp(defX, 0.08, p / 0.55) : lerp(0.08, endX, (p - 0.55) / 0.45);
+          ballY = p < 0.55 ? lerp(defY, 0.44, p / 0.55) : lerp(0.44, endY, (p - 0.55) / 0.45);
+          trail = [{ x: defX, y: defY }, { x: ballX, y: ballY }];
+        } else {
+          meX = lerp(0.50, 0.64, p);
+          meY = lerp(0.50, 0.42, p);
+          ballX = meX + 0.02;
+          ballY = meY;
+        }
+      }
+
+      // Desenha jogadores
+      drawToken(gkX, gkY, "#f59e0b", "GK", false);
+      drawToken(defX, defY, "#ef4444", "ADV", false);
+      if (play && play.kind !== "save") {
+        drawToken(mateX, mateY, myColor, "CO", false);
+      }
+      drawToken(meX, meY, myColor, num, true);
+
+      // Rastro da bola
+      if (trail.length === 2) {
+        ctx.beginPath();
+        ctx.moveTo(pad + trail[0].x * cw, pad + trail[0].y * ch);
+        ctx.lineTo(pad + trail[1].x * cw, pad + trail[1].y * ch);
+        ctx.strokeStyle = play && play.kind === "goal" ? "rgba(249,115,22,0.75)" : "rgba(250,204,21,0.75)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+
+      // Bola
+      const bx = pad + ballX * cw;
+      const by = pad + ballY * ch;
+      ctx.beginPath();
+      ctx.arc(bx, by, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef08a";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Banner de resultado no fim da animação
+      if (play && p >= 0.78) {
+        const bw = 250;
+        const bh = 38;
+        ctx.fillStyle = play.success ? "rgba(5, 28, 16, 0.92)" : "rgba(42, 10, 14, 0.92)";
+        ctx.fillRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
+        ctx.strokeStyle = play.success ? "#22c55e" : "#ef4444";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
+        ctx.fillStyle = play.success ? "#4ade80" : "#fca5a5";
+        ctx.font = "700 15px 'Chakra Petch', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(play.banner || "", W / 2, H / 2 + 1);
+      }
+    },
+
+    runPlayAnimation() {
+      if (this.playRafId) cancelAnimationFrame(this.playRafId);
+      const canvas = document.getElementById("j-moment-court");
+      const m = this.state && this.state.liveMatch;
+      if (!canvas || !m) return;
+      if (!m.showingReplay || !m.lastPlay) {
+        this.drawMomentCourt(canvas, m, null, 0);
+        return;
+      }
+      const start = performance.now();
+      const duration = 1250;
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / duration);
+        this.drawMomentCourt(canvas, m, m.lastPlay, p);
+        if (p < 1) {
+          this.playRafId = requestAnimationFrame(step);
+        } else {
+          this.playRafId = null;
+        }
+      };
+      this.playRafId = requestAnimationFrame(step);
+    },
+
     renderMatchTab() {
       const s = this.state;
       const m = s.liveMatch;
@@ -396,38 +619,56 @@ window.FM = window.FM || {};
         return `
           <div class="card">
             <div class="scoreboard">
-              <div class="score-team"><div class="score-team-name">${clubLogo({ logo: m.myTeamLogo, color: s.club.color }, 28)} <span>${esc(m.myTeamName)}</span></div></div>
+              <div class="score-team"><div class="score-team-name">${clubLogo({ logo: m.myTeamLogo, color: s.club.color }, 26)} <span>${esc(m.myTeamName)}</span></div></div>
               <div class="score-center">
                 <div class="score-digits">${m.myScore} - ${m.oppScore}</div>
                 <div class="match-clock">LANCE ${m.momentIdx + 1}/${m.moments.length} · ${mom.min}'</div>
               </div>
-              <div class="score-team right"><div class="score-team-name"><span>${esc(m.oppName)}</span> ${clubLogo({ logo: m.oppLogo, color: "#ef4444" }, 28)}</div></div>
+              <div class="score-team right"><div class="score-team-name"><span>${esc(m.oppName)}</span> ${clubLogo({ logo: m.oppLogo, color: "#ef4444" }, 26)}</div></div>
             </div>
 
-            <div class="stats-grid" style="margin-bottom:14px">
+            <div class="court-wrap" style="margin-bottom:12px">
+              <canvas id="j-moment-court" width="460" height="215"></canvas>
+            </div>
+
+            <div class="stats-grid" style="margin-bottom:12px">
               <div class="stat-box"><div class="val" style="color:var(--gold)">${m.rating.toFixed(1)}</div><div class="lbl">Sua Nota</div></div>
               <div class="stat-box"><div class="val">${m.goals}G / ${m.assists}A</div><div class="lbl">Gols / Assist.</div></div>
               <div class="stat-box"><div class="val">${m.tackles + m.saves}</div><div class="lbl">Defesas/Desarmes</div></div>
             </div>
 
-            <div class="card j-moment-card">
-              <span class="pos-badge pos-PIVO" style="margin-bottom:8px;display:inline-block">MOMENTO DECISIVO — ${mom.min}'</span>
-              <h2 class="card-title" style="font-size:1.2rem;margin-bottom:6px">${esc(mom.title)}</h2>
-              <p class="muted" style="margin-bottom:14px;font-size:0.9rem">${esc(mom.desc)}</p>
-              <div class="btn-group" style="flex-direction:column">
-                ${mom.options
-                  .map((o) => {
-                    const hasSkill = o.skill && s.athlete.skills.includes(o.skill);
-                    return `<button class="btn btn-primary" data-j-moment-opt="${o.id}" style="width:100%;justify-content:space-between;display:flex">
-                      <span>⚡ ${esc(o.label)}</span>
-                      <span style="opacity:0.85;font-size:0.78rem">${o.attr.toUpperCase()} ${s.athlete.attrs[o.attr] || 60}${hasSkill ? " · ⭐ Bônus" : ""}</span>
-                    </button>`;
-                  })
-                  .join("")}
-              </div>
-            </div>
+            ${
+              m.showingReplay && m.lastPlay
+                ? `
+                  <div class="card j-moment-card" style="text-align:center">
+                    <span class="pos-badge ${m.lastPlay.success ? "pos-ALA" : "pos-PIVO"}" style="margin-bottom:6px;display:inline-block">${esc(m.lastPlay.banner)}</span>
+                    <p style="font-size:0.9rem;margin-bottom:12px">${esc(m.logs[0] || "")}</p>
+                    <button class="btn btn-primary" id="j-next-moment" style="width:100%">
+                      ${m.pendingFinish ? "Encerrar Partida & Ver Nota Final ▶" : "Próximo Lance Decisivo ▶"}
+                    </button>
+                  </div>
+                `
+                : `
+                  <div class="card j-moment-card">
+                    <span class="pos-badge pos-PIVO" style="margin-bottom:6px;display:inline-block">MOMENTO DECISIVO — ${mom.min}'</span>
+                    <h2 class="card-title" style="font-size:1.12rem;margin-bottom:4px">${esc(mom.title)}</h2>
+                    <p class="muted" style="margin-bottom:12px;font-size:0.86rem">${esc(mom.desc)}</p>
+                    <div class="btn-group" style="flex-direction:column">
+                      ${mom.options
+                        .map((o) => {
+                          const hasSkill = o.skill && s.athlete.skills.includes(o.skill);
+                          return `<button class="btn btn-primary" data-j-moment-opt="${o.id}" style="width:100%;justify-content:space-between;display:flex">
+                            <span>⚡ ${esc(o.label)}</span>
+                            <span style="opacity:0.85;font-size:0.76rem">${o.attr.toUpperCase()} ${s.athlete.attrs[o.attr] || 58}${hasSkill ? " · ⭐" : ""}</span>
+                          </button>`;
+                        })
+                        .join("")}
+                    </div>
+                  </div>
+                `
+            }
 
-            <div class="commentary-log" style="margin-top:14px;height:150px">
+            <div class="commentary-log" style="margin-top:12px;height:130px">
               ${m.logs.map((l) => `<div class="log-item info">${esc(l)}</div>`).join("")}
             </div>
           </div>
@@ -436,7 +677,6 @@ window.FM = window.FM || {};
 
       const rep = s.lastMatchReport;
       const nextFx = s.fixtures.find((f) => !f.played);
-      const isMatchDay = nextFx && s.currentDate >= nextFx.date;
 
       return `
         <div class="grid-2">
@@ -445,13 +685,13 @@ window.FM = window.FM || {};
             ${
               nextFx
                 ? `<div class="sub-row" style="margin-bottom:12px">
-                    <span class="club-inline">${clubLogo(s.club, 28)} <strong>${esc(s.club.name)}</strong> x <strong>${esc(nextFx.opponentName)}</strong> ${clubLogo({ logo: nextFx.opponentLogo, color: nextFx.opponentColor }, 28)}</span>
+                    <span class="club-inline">${clubLogo(s.club, 26)} <strong>${esc(s.club.name)}</strong> x <strong>${esc(nextFx.opponentName)}</strong> ${clubLogo({ logo: nextFx.opponentLogo, color: nextFx.opponentColor }, 26)}</span>
                     <span class="muted">${JE().formatDateBR(nextFx.date)}</span>
                   </div>
                   ${
-                    isMatchDay
+                    s.preMatchTrained
                       ? `<button class="btn btn-primary" id="j-start-match" style="width:100%">⚽ Entrar em Quadra (Momentos Decisivos)</button>`
-                      : `<button class="btn btn-blue" id="j-adv-next" style="width:100%">Avançar até o Dia do Jogo (${JE().formatDateBR(nextFx.date)})</button>`
+                      : `<button class="btn btn-amber" data-j-tab="carreira" style="width:100%">🏋️ Ir fazer o Treino Obrigatório primeiro</button>`
                   }`
                 : `<p class="muted">Sem partidas agendadas no momento.</p>`
             }
@@ -703,10 +943,15 @@ window.FM = window.FM || {};
       const s = this.state;
       const subNav = `
         <div class="btn-group" style="margin-bottom:14px">
-          <button class="btn btn-sm ${this.perSub === "financas" ? "btn-primary" : ""}" data-j-persub="financas">💰 Finanças &amp; Extrato</button>
-          <button class="btn btn-sm ${this.perSub === "bens" ? "btn-blue" : ""}" data-j-persub="bens">🏠 Bens &amp; Estilo de Vida</button>
-          <button class="btn btn-sm ${this.perSub === "patrocinios" ? "btn-amber" : ""}" data-j-persub="patrocinios">🤝 Patrocinadores (${s.finances.sponsors.length})</button>
+          <button class="btn btn-sm ${this.perSub === "financas" ? "btn-primary" : ""}" data-j-persub="financas">💰 Finanças</button>
+          <button class="btn btn-sm ${this.perSub === "bens" ? "btn-blue" : ""}" data-j-persub="bens">🏠 Bens &amp; Família</button>
+          <button class="btn btn-sm ${this.perSub === "patrocinios" ? "btn-amber" : ""}" data-j-persub="patrocinios">🤝 Patrocínios (${s.finances.sponsors.length})</button>
+          <button class="btn btn-sm ${this.perSub === "noticias" ? "btn-primary" : ""}" data-j-persub="noticias">📰 Notícias</button>
+          <button class="btn btn-sm ${this.perSub === "calendario" ? "btn-blue" : ""}" data-j-persub="calendario">📅 Calendário</button>
         </div>`;
+
+      if (this.perSub === "noticias") return subNav + this.renderNewsTab();
+      if (this.perSub === "calendario") return subNav + this.renderCalendarTab();
 
       if (this.perSub === "bens") {
         return (
@@ -821,13 +1066,11 @@ window.FM = window.FM || {};
       const s = this.state;
       let bodyHtml = "";
       if (this.tab === "carreira") bodyHtml = this.renderDashboard();
-      else if (this.tab === "jogador") bodyHtml = this.renderPlayerTab();
       else if (this.tab === "partida") bodyHtml = this.renderMatchTab();
-      else if (this.tab === "treino") bodyHtml = this.renderTrainingTab();
-      else if (this.tab === "calendario") bodyHtml = this.renderCalendarTab();
-      else if (this.tab === "profissional") bodyHtml = this.renderProfissionalTab();
-      else if (this.tab === "pessoal") bodyHtml = this.renderPessoalTab();
-      else if (this.tab === "noticias") bodyHtml = this.renderNewsTab();
+      else if (this.tab === "atleta") bodyHtml = this.renderPlayerTab();
+      else if (this.tab === "mercado") bodyHtml = this.renderProfissionalTab();
+      else if (this.tab === "vida") bodyHtml = this.renderPessoalTab();
+      else bodyHtml = this.renderDashboard();
 
       main.innerHTML = `
         <div class="journey-shell">
@@ -848,13 +1091,10 @@ window.FM = window.FM || {};
 
           <nav class="nav-tabs journey-nav">
             <button class="nav-btn ${this.tab === "carreira" ? "active" : ""}" data-j-tab="carreira">Carreira</button>
-            <button class="nav-btn ${this.tab === "jogador" ? "active" : ""}" data-j-tab="jogador">Jogador</button>
             <button class="nav-btn ${this.tab === "partida" ? "active" : ""}" data-j-tab="partida">Partida</button>
-            <button class="nav-btn ${this.tab === "treino" ? "active" : ""}" data-j-tab="treino">Treino</button>
-            <button class="nav-btn ${this.tab === "calendario" ? "active" : ""}" data-j-tab="calendario">Calendário</button>
-            <button class="nav-btn ${this.tab === "profissional" ? "active" : ""}" data-j-tab="profissional">Extras &amp; Pro</button>
-            <button class="nav-btn ${this.tab === "pessoal" ? "active" : ""}" data-j-tab="pessoal">Finanças</button>
-            <button class="nav-btn ${this.tab === "noticias" ? "active" : ""}" data-j-tab="noticias">Notícias</button>
+            <button class="nav-btn ${this.tab === "atleta" ? "active" : ""}" data-j-tab="atleta">Atleta</button>
+            <button class="nav-btn ${this.tab === "mercado" ? "active" : ""}" data-j-tab="mercado">Extras &amp; Pro</button>
+            <button class="nav-btn ${this.tab === "vida" ? "active" : ""}" data-j-tab="vida">Vida &amp; News</button>
           </nav>
 
           <div style="margin-top:12px">${bodyHtml}</div>
@@ -862,6 +1102,9 @@ window.FM = window.FM || {};
       `;
 
       this.bindEvents();
+      if (this.tab === "partida" && this.state.liveMatch && !this.state.liveMatch.finished) {
+        this.runPlayAnimation();
+      }
     },
 
     bindCreatorEvents() {
@@ -967,6 +1210,14 @@ window.FM = window.FM || {};
         })
       );
 
+      const nextMomentBtn = document.getElementById("j-next-moment");
+      if (nextMomentBtn) {
+        nextMomentBtn.addEventListener("click", () => {
+          JE().advanceMatchMoment(this.state);
+          this.render();
+        });
+      }
+
       document.querySelectorAll("[data-j-train]").forEach((b) =>
         b.addEventListener("click", () => {
           const res = JE().doTraining(this.state, b.dataset.jTrain);
@@ -994,7 +1245,7 @@ window.FM = window.FM || {};
       document.querySelectorAll("[data-j-agent-act]").forEach((b) =>
         b.addEventListener("click", () => {
           toast(JE().requestAgentSearch(this.state, b.dataset.jAgentAct));
-          if (b.dataset.jAgentAct === "clubs") { this.tab = "profissional"; this.proSub = "transferencias"; }
+          if (b.dataset.jAgentAct === "clubs") { this.tab = "mercado"; this.proSub = "transferencias"; }
           this.render();
         })
       );

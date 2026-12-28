@@ -2132,9 +2132,25 @@ body {
 .j-risk-high { background: rgba(249, 115, 22, 0.22); color: #fb923c; }
 .j-risk-very-high { background: rgba(239, 68, 68, 0.26); color: #f87171; }
 
+.j-drill-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.j-drill-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  width: 100%;
+}
+
 @media (max-width: 600px) {
   .j-rep-grid,
-  .j-attr-grid {
+  .j-attr-grid,
+  .j-drill-grid {
     grid-template-columns: 1fr;
   }
 }

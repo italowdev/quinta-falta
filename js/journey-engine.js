@@ -197,6 +197,7 @@ window.FM = window.FM || {};
       liveMatch: null,
       lastMatchReport: null,
       trainedToday: false,
+      preMatchTrained: false,
       news: [],
       careerLog: [
         { date: startDate, text: `Iniciou a carreira no ${club.name} (${club.compName}) aos ${athlete.age} anos.` }
@@ -217,8 +218,8 @@ window.FM = window.FM || {};
   function updateRoleAndGoals(state) {
     const a = state.athlete;
     a.ovr = JD().calcAthleteOverall(a);
-    if (a.coachTrust >= 64) a.roleStatus = "Titular";
-    else if (a.coachTrust >= 44) a.roleStatus = "Rotação";
+    if (a.coachTrust >= 72) a.roleStatus = "Titular";
+    else if (a.coachTrust >= 50) a.roleStatus = "Rotação";
     else a.roleStatus = "Reserva";
 
     if (state.goals) {
@@ -235,41 +236,63 @@ window.FM = window.FM || {};
     const D = JD();
     const a = state.athlete;
     if (a.injuredDays > 0) return { ok: false, msg: `Você está lesionado (${a.injuredDays} dias restantes). Descanse!` };
+    if (state.preMatchTrained) return { ok: false, msg: "Treino pré-jogo já concluído! Agora é hora da partida." };
+
+    if (drillId === "recuperacao") {
+      const msg = doRest(state);
+      state.preMatchTrained = true;
+      state.trainedToday = true;
+      const nextFx = state.fixtures.find((f) => !f.played);
+      if (nextFx && state.currentDate < nextFx.date) {
+        advanceToNextFixture(state);
+      }
+      D.saveJourney(state);
+      return { ok: true, msg: `${msg} Partida liberada!` };
+    }
+
     const drill = D.TRAINING_DRILLS.find((d) => d.id === drillId);
     if (!drill) return { ok: false, msg: "Treino inválido." };
 
-    const overtrainRisk = a.fitness < 40 ? 0.34 : a.fitness < 55 ? 0.14 : 0.02;
+    const overtrainRisk = a.fitness < 42 ? 0.42 : a.fitness < 58 ? 0.18 : 0.03;
     a.fitness = D.clamp(a.fitness - drill.energyCost, 5, 100);
     state.trainedToday = true;
+    state.preMatchTrained = true;
 
     if (Math.random() < overtrainRisk) {
-      const days = D.randInt(3, 6);
+      const days = D.randInt(4, 7);
       a.injuredDays = days;
-      a.morale = D.clamp(a.morale - 8, 10, 100);
+      a.morale = D.clamp(a.morale - 10, 10, 100);
       addNews(state, "LESÃO", `${a.nickname} sofre desgaste muscular no treino!`, `Excesso de carga física afastou o atleta por ${days} dias.`);
       D.saveJourney(state);
       return { ok: false, msg: `⚠️ Sobrecarga! Você se lesionou no treino e ficará ${days} dias em recuperação.` };
     }
 
     const gains = [];
-    const ageMult = a.age <= 21 ? 1.25 : a.age <= 26 ? 1.0 : 0.7;
+    const ageMult = a.age <= 20 ? 1.15 : a.age <= 25 ? 0.92 : 0.65;
     drill.attrs.forEach((key) => {
       if (key === "reflexos" && a.pos !== "GK") return;
-      if (a.attrs[key] < a.pot && Math.random() < 0.72 * ageMult) {
+      if (a.attrs[key] < a.pot && Math.random() < 0.48 * ageMult) {
         a.attrs[key] = D.clamp(a.attrs[key] + 1, 20, 99);
         const meta = D.ATTR_META.find((m) => m.key === key);
         gains.push(`+1 ${meta ? meta.short : key}`);
       }
     });
 
-    a.xp += 22;
-    a.skillPoints = (a.skillPoints || 0) + 18;
+    a.xp += 18;
+    a.skillPoints = (a.skillPoints || 0) + 14;
     a.coachTrust = D.clamp(a.coachTrust + 1, 0, 100);
+
+    // Avança automaticamente para o dia do próximo jogo após o treino obrigatório
+    const nextFx = state.fixtures.find((f) => !f.played);
+    if (nextFx && state.currentDate < nextFx.date) {
+      advanceToNextFixture(state);
+    }
+
     updateRoleAndGoals(state);
     D.saveJourney(state);
     return {
       ok: true,
-      msg: gains.length > 0 ? `Treino "${drill.name}" concluído! Evolução: ${gains.join(", ")} (+18 pts habilidade).` : `Treino "${drill.name}" concluído! (+18 pts habilidade).`
+      msg: gains.length > 0 ? `Treino "${drill.name}" concluído! ${gains.join(", ")} · Partida liberada!` : `Treino "${drill.name}" concluído! (+14 pts hab.) · Partida liberada!`
     };
   }
 
@@ -381,6 +404,10 @@ window.FM = window.FM || {};
       return { ok: false, msg: "Você cumpriu afastamento/suspensão nesta partida. O jogo foi simulado." };
     }
 
+    if (!isSelecao && !state.preMatchTrained) {
+      return { ok: false, msg: "Faça primeiro o treino pré-jogo obrigatório antes de entrar em quadra!" };
+    }
+
     let fx;
     if (isSelecao && state.selecaoCallup) {
       fx = {
@@ -424,7 +451,10 @@ window.FM = window.FM || {};
       tackles: 0,
       saves: 0,
       fouls: 0,
-      rating: 6.2,
+      rating: 5.6,
+      showingReplay: false,
+      lastPlay: null,
+      pendingFinish: false,
       logs: [`Início de jogo! Você entra em quadra (${state.athlete.roleStatus} · ${minutes} min previstos).`],
       finished: false
     };
@@ -435,65 +465,104 @@ window.FM = window.FM || {};
   function resolveMatchMoment(state, optionId) {
     const D = JD();
     const m = state.liveMatch;
-    if (!m || m.finished) return;
+    if (!m || m.finished || m.showingReplay) return;
     const mom = m.moments[m.momentIdx];
     const opt = mom.options.find((o) => o.id === optionId) || mom.options[0];
     const a = state.athlete;
 
-    const attrVal = a.attrs[opt.attr] || 60;
-    const skillBonus = opt.skill && a.skills.includes(opt.skill) ? 0.13 : 0;
-    const fitBonus = (a.fitness - 65) * 0.003;
-    const moraleBonus = (a.morale - 60) * 0.002;
-    const diffPenalty = ((m.oppOvr || 72) - a.ovr) * 0.005;
-    const prob = D.clamp(0.42 + (attrVal - 58) * 0.011 + skillBonus + fitBonus + moraleBonus - diffPenalty, 0.18, 0.90);
+    // Dificuldade aumentada: exige evolução, atributos certos, físico e habilidades especiais
+    const attrVal = a.attrs[opt.attr] || 58;
+    const skillBonus = opt.skill && a.skills.includes(opt.skill) ? 0.14 : 0;
+    const fitBonus = (a.fitness - 72) * 0.0045;
+    const moraleBonus = (a.morale - 65) * 0.0025;
+    const diffPenalty = ((m.oppOvr || 74) - a.ovr) * 0.009;
+    const prob = D.clamp(0.31 + (attrVal - 60) * 0.011 + skillBonus + fitBonus + moraleBonus - diffPenalty, 0.12, 0.84);
 
     const success = Math.random() < prob;
+    let banner = "";
+    let counterGoal = false;
+
     if (success) {
       if (opt.kind === "goal") {
         m.myScore += 1;
         m.goals += 1;
-        m.rating = Math.min(10, Number((m.rating + 1.15).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — GOOOL! ${a.nickname} acerta em cheio (${opt.label})!`);
+        m.rating = Math.min(10, Number((m.rating + 1.05).toFixed(1)));
+        banner = "GOOOL!";
+        m.logs.unshift(`${mom.min}' — GOOOL! ${a.nickname} executa com perfeição (${opt.label})!`);
         if (window.FM.Sound) window.FM.Sound.playGoal();
       } else if (opt.kind === "assist") {
         m.myScore += 1;
         m.assists += 1;
-        m.rating = Math.min(10, Number((m.rating + 0.95).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — ASSISTÊNCIA DE CRAQUE! ${a.nickname} deixa o companheiro na cara do gol!`);
+        m.rating = Math.min(10, Number((m.rating + 0.9).toFixed(1)));
+        banner = "ASSISTÊNCIA & GOL!";
+        m.logs.unshift(`${mom.min}' — ASSISTÊNCIA DE CRAQUE! ${a.nickname} serve o companheiro para marcar!`);
         if (window.FM.Sound) window.FM.Sound.playGoal();
       } else if (opt.kind === "save") {
         m.saves += 1;
-        m.rating = Math.min(10, Number((m.rating + 0.85).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — DEFESAÇA! ${a.nickname} salva o time com reflexo absurdo!`);
+        m.rating = Math.min(10, Number((m.rating + 0.8).toFixed(1)));
+        banner = "DEFESAÇA!";
+        m.logs.unshift(`${mom.min}' — DEFESAÇA! ${a.nickname} salva no reflexo!`);
       } else if (opt.kind === "tackle") {
         m.tackles += 1;
         m.rating = Math.min(10, Number((m.rating + 0.65).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — DESARME LIMPO! ${a.nickname} rouba a bola e puxa o ataque.`);
+        banner = "DESARME LIMPO!";
+        m.logs.unshift(`${mom.min}' — DESARME LIMPO! ${a.nickname} rouba a bola e arma o contra-ataque.`);
       } else {
         m.rating = Math.min(10, Number((m.rating + 0.45).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — Bela jogada de ${a.nickname}, mantendo a posse sob pressão.`);
+        banner = "POSSE MANTIDA!";
+        m.logs.unshift(`${mom.min}' — Bela jogada de ${a.nickname}, segurando a pressão.`);
       }
     } else {
       if (opt.kind === "save" || opt.kind === "tackle") {
-        if (Math.random() < 0.55) {
+        if (Math.random() < 0.68) {
           m.oppScore += 1;
-          m.logs.unshift(`${mom.min}' — Gol do ${m.oppName}! Faltou um detalhe no lance.`);
+          counterGoal = true;
+          banner = "GOL ADVERSÁRIO!";
+          m.logs.unshift(`${mom.min}' — Gol do ${m.oppName}! A defesa não conseguiu segurar.`);
         } else {
           m.fouls += 1;
-          m.logs.unshift(`${mom.min}' — Falta cometida por ${a.nickname} na tentativa de desarme.`);
+          banner = "FALTA COMETIDA!";
+          m.logs.unshift(`${mom.min}' — Falta dura de ${a.nickname} na tentativa de desarme.`);
         }
-        m.rating = Math.max(3.5, Number((m.rating - 0.55).toFixed(1)));
+        m.rating = Math.max(3.0, Number((m.rating - 0.7).toFixed(1)));
       } else {
-        m.rating = Math.max(3.8, Number((m.rating - 0.4).toFixed(1)));
-        m.logs.unshift(`${mom.min}' — Quase! ${a.nickname} tentou (${opt.label}), mas a defesa adversária travou.`);
+        if (Math.random() < 0.28) {
+          m.oppScore += 1;
+          counterGoal = true;
+          banner = "CONTRA-ATAQUE LETAL!";
+          m.logs.unshift(`${mom.min}' — Perdeu a bola e o ${m.oppName} puniu no contra-ataque! Gol deles!`);
+        } else {
+          banner = opt.kind === "goal" ? "DEFENDEU / PRA FORA!" : "INTERCEPTADO!";
+          m.logs.unshift(`${mom.min}' — Não entrou! ${a.nickname} tentou (${opt.label}), mas a defesa bloqueou.`);
+        }
+        m.rating = Math.max(3.2, Number((m.rating - 0.55).toFixed(1)));
       }
     }
 
+    m.lastPlay = {
+      kind: opt.kind,
+      optId: opt.id,
+      label: opt.label,
+      min: mom.min,
+      success,
+      counterGoal,
+      banner,
+      isGK: a.pos === "GK"
+    };
+    m.showingReplay = true;
+    m.pendingFinish = m.momentIdx + 1 >= m.moments.length;
+    D.saveJourney(state);
+  }
+
+  function advanceMatchMoment(state) {
+    const m = state.liveMatch;
+    if (!m || m.finished) return;
+    m.showingReplay = false;
     m.momentIdx += 1;
-    if (m.momentIdx >= m.moments.length) {
+    if (m.pendingFinish || m.momentIdx >= m.moments.length) {
       finishOfficialMatch(state);
     } else {
-      D.saveJourney(state);
+      JD().saveJourney(state);
     }
   }
 
@@ -599,6 +668,7 @@ window.FM = window.FM || {};
 
     state.contract.extraPermission = false;
     state.trainedToday = false;
+    state.preMatchTrained = false;
     updateRoleAndGoals(state);
     checkSelecaoCallup(state);
     generateExtrasInvites(state);
@@ -712,7 +782,7 @@ window.FM = window.FM || {};
 
     if (action === "clubs") {
       const pool = D.getBrazilianClubsPool().filter((c) => c.id !== state.club.id);
-      const maxTier = a.ovr >= 77 || state.reputation.pro >= 60 ? 4 : a.ovr >= 68 || state.reputation.pro >= 38 ? 3 : 2;
+      const maxTier = a.ovr >= 81 && state.reputation.pro >= 68 ? 4 : a.ovr >= 72 && state.reputation.pro >= 45 ? 3 : 2;
       const eligible = pool.filter((c) => c.tier <= maxTier && c.tier >= Math.max(1, state.club.tier - 1));
       const picked = eligible.sort(() => Math.random() - 0.5).slice(0, ag.tier >= 3 ? 3 : 2);
       state.transferOffers = picked.map((c) => {
@@ -930,7 +1000,7 @@ window.FM = window.FM || {};
   function checkSelecaoCallup(state) {
     if (state.selecaoCallup) return;
     const a = state.athlete;
-    if (a.ovr >= 78 && state.reputation.pro >= 58 && Math.random() < 0.35) {
+    if (a.ovr >= 83 && state.reputation.pro >= 72 && Math.random() < 0.30) {
       const opps = ["Seleção Sul-Americana", "Combinado Nacional", "Desafio Verde e Amarelo"];
       state.selecaoCallup = {
         date: addDays(state.currentDate, 3),
@@ -1036,6 +1106,7 @@ window.FM = window.FM || {};
     unlockSkill,
     startOfficialMatch,
     resolveMatchMoment,
+    advanceMatchMoment,
     playExtraMatch,
     requestAgentSearch,
     acceptTransferOffer,
