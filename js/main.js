@@ -1598,6 +1598,16 @@ window.FM = window.FM || {};
     },
 
     bindStartScreenEvents() {
+      const btnContJourney = document.getElementById("btn-continue-journey");
+      if (btnContJourney && window.FM.JourneyUI) {
+        btnContJourney.addEventListener("click", () => window.FM.JourneyUI.open(false));
+      }
+
+      const btnNewJourney = document.getElementById("btn-new-journey");
+      if (btnNewJourney && window.FM.JourneyUI) {
+        btnNewJourney.addEventListener("click", () => window.FM.JourneyUI.open(true));
+      }
+
       document.querySelectorAll("[data-pick-slot]").forEach((card) => {
         card.addEventListener("click", (e) => {
           if (e.target.closest("button")) return;

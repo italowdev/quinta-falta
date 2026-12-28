@@ -2044,6 +2044,101 @@ body {
   }
 }
 
+/* ==========================================
+   QUINTA FALTA — MINHA JORNADA (CARREIRA JOGADOR)
+   ========================================== */
+.journey-banner {
+  border: 1.5px solid rgba(250, 204, 21, 0.55) !important;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.14) 0%, rgba(15, 23, 42, 0.92) 55%, rgba(34, 197, 94, 0.14) 100%) !important;
+}
+
+.journey-shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.journey-topbar {
+  margin-bottom: 10px;
+}
+
+.journey-nav {
+  margin-bottom: 4px;
+}
+
+.journey-avatar-svg {
+  flex-shrink: 0;
+  border-radius: 18px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.j-rep-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.j-rep-box {
+  background: rgba(7, 12, 24, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.j-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  overflow: hidden;
+}
+
+.j-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.j-attr-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.j-attr-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.j-moment-card {
+  background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.18), rgba(7, 12, 24, 0.92)) !important;
+  border: 1.5px solid rgba(34, 197, 94, 0.5) !important;
+}
+
+.j-risk-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.j-risk-low { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+.j-risk-mod { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+.j-risk-high { background: rgba(249, 115, 22, 0.22); color: #fb923c; }
+.j-risk-very-high { background: rgba(239, 68, 68, 0.26); color: #f87171; }
+
+@media (max-width: 600px) {
+  .j-rep-grid,
+  .j-attr-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .signing-fut-card {
   margin: 0 auto 14px;
   max-width: 260px;

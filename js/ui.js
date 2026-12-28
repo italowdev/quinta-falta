@@ -1753,12 +1753,32 @@ window.FM = window.FM || {};
         ? app.selectedStartClubId
         : previewTeams[0].id;
 
+    const savedJourney = window.FM.JourneyData ? window.FM.JourneyData.loadJourney() : null;
+
     return `
       <div class="welcome-screen">
         <div class="welcome-hero">
           <img class="hero-logo-img" src="assets/logo-quinta-falta.svg" alt="Quinta Falta" />
           <h1>Seja bem-vindo ao Quinta Falta</h1>
           <p>Assuma a prancheta, comande o rodízio do quarteto, controle as 5 faltas e leve seu clube ao título nas quadras do Brasil.</p>
+        </div>
+
+        <div class="card journey-banner">
+          <div class="card-header" style="margin-bottom:0">
+            <div>
+              <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">NOVO MODO · CARREIRA DE JOGADOR</span>
+              <h2 class="card-title" style="font-size:1.2rem;color:var(--gold)">🌟 QUINTA FALTA — MINHA JORNADA</h2>
+              <p class="muted" style="margin-top:4px">Crie seu jogador brasileiro, jogue extras na várzea, negocie contratos nacionais, evolua até a LNF e busque a Seleção Brasileira!</p>
+            </div>
+            <div class="btn-group">
+              ${
+                savedJourney
+                  ? `<button class="btn btn-primary" id="btn-continue-journey">Continuar (${esc(savedJourney.athlete.nickname)} · OVR ${savedJourney.athlete.ovr})</button>
+                     <button class="btn btn-amber" id="btn-new-journey">Nova Jornada</button>`
+                  : `<button class="btn btn-amber" id="btn-new-journey">🚀 Começar Minha Jornada</button>`
+              }
+            </div>
+          </div>
         </div>
 
         <div class="card">
