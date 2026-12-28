@@ -5,9 +5,9 @@ window.FM = window.FM || {};
     return Math.max(min, Math.min(max, v));
   }
 
-  function makeFreeAgent(id, name, state, pos, age, ratingBase) {
+  function makeFreeAgent(id, name, state, pos, age, ratingBase, pot) {
     const b = ratingBase || 76;
-    return {
+    const obj = {
       id,
       name,
       state,
@@ -24,6 +24,8 @@ window.FM = window.FM || {};
         gk: clamp(pos === "GK" ? b + 11 : 18, 10, 96)
       }
     };
+    if (typeof pot === "number") obj.pot = pot;
+    return obj;
   }
 
   window.FM.FREE_AGENTS = [
@@ -42,11 +44,11 @@ window.FM = window.FM || {};
     makeFreeAgent("fa_pa_1", "Danilo Belém", "PA", "ALA", 20, 83),
     makeFreeAgent("fa_pa_2", "Loloca", "PA", "FIXO", 28, 78),
 
-    // Sergipe (SE)
-    makeFreeAgent("fa_se_1", "Pel Assis", "SE", "ALA", 27, 78),
-    makeFreeAgent("fa_se_2", "Bulola Assis", "SE", "ALA", 26, 77),
-    makeFreeAgent("fa_se_3", "Robinho Assis", "SE", "FIXO", 28, 78),
-    makeFreeAgent("fa_se_4", "Pitel Assis", "SE", "ALA", 25, 77),
+    // Sergipe (SE) — 4 Irmãos Assis com potencial elite (92-94)
+    makeFreeAgent("fa_se_1", "Pel Assis", "SE", "ALA", 27, 81, 94),
+    makeFreeAgent("fa_se_2", "Bulola Assis", "SE", "ALA", 26, 80, 93),
+    makeFreeAgent("fa_se_3", "Robinho Assis", "SE", "FIXO", 28, 81, 93),
+    makeFreeAgent("fa_se_4", "Pitel Assis", "SE", "ALA", 25, 80, 92),
     makeFreeAgent("fa_se_5", "Laboba", "SE", "ALA", 26, 77),
 
     // São Paulo (SP)

@@ -468,6 +468,7 @@ window.FM = window.FM || {};
           } else {
             this.state.freeAgents[idx].age = fa.age;
             this.state.freeAgents[idx].attrs = { ...fa.attrs };
+            if (typeof fa.pot === "number") this.state.freeAgents[idx].pot = fa.pot;
           }
         });
       }
