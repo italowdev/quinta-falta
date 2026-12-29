@@ -1129,23 +1129,47 @@ window.FM = window.FM || {};
               .join("")}
           </div>
 
-          <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--text-muted)">Banco de Reservas</h3>
+          <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--text-muted)">Banco de Reservas${app.liveSubOutId ? " · Comparação com quem sai" : ""}</h3>
           <div class="sub-list">
-            ${bench
-              .map(
-                (p) => `
-              <div class="sub-row">
-                <div>
-                  <span class="pos-badge pos-${p.pos}">${p.pos}</span>
-                  <span>${esc(p.name)}</span> ${renderFatigueBadge(p.energy)}
-                  <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy, p.matchMaxEnergy)}</div>
-                </div>
-                <button class="btn btn-sm btn-blue" data-live-in="${p.id}" ${app.liveSubOutId && !m.finished ? "" : "disabled"}>
-                  Entrar
-                </button>
-              </div>`
-              )
-              .join("")}
+            ${(() => {
+              const outP = app.liveSubOutId ? onCourt.find((pl) => pl.id === app.liveSubOutId) : null;
+              const calcOvr = window.FM.Data ? window.FM.Data.calcOverall : () => 70;
+              const deltaHtml = (label, vIn, vOut) => {
+                const d = Math.round(vIn - vOut);
+                const col = d > 0 ? "#19C37D" : d < 0 ? "#f87171" : "#94a3b8";
+                const sign = d > 0 ? "+" : "";
+                return `<span style="color:${col};font-weight:700">${label} ${sign}${d}</span>`;
+              };
+              return bench
+                .map((p) => {
+                  let cmpHtml = "";
+                  if (outP) {
+                    const samePos = p.pos === outP.pos;
+                    cmpHtml = `<div style="margin-top:4px;font-size:0.71rem;display:flex;gap:8px;flex-wrap:wrap">
+                      ${samePos ? `<span style="color:#19C37D;font-weight:700">Posição natural</span>` : `<span style="color:#eabf53">Improvisado (${p.pos}→${outP.pos})</span>`}
+                      ${deltaHtml("OVR", calcOvr(p), calcOvr(outP))}
+                      ${deltaHtml("FIN", (p.attrs && p.attrs.fin) || 60, (outP.attrs && outP.attrs.fin) || 60)}
+                      ${deltaHtml("PAS", (p.attrs && p.attrs.pas) || 60, (outP.attrs && outP.attrs.pas) || 60)}
+                      ${deltaHtml("MAR", (p.attrs && p.attrs.mar) || 60, (outP.attrs && outP.attrs.mar) || 60)}
+                      ${deltaHtml("FÔL", p.energy || 100, outP.energy || 100)}
+                    </div>`;
+                  }
+                  return `
+                  <div class="sub-row">
+                    <div>
+                      <span class="pos-badge pos-${p.pos}">${p.pos}</span>
+                      <span>${esc(p.name)}</span> ${renderFatigueBadge(p.energy)}
+                      <span class="muted" style="font-size:0.72rem;margin-left:4px">OVR ${calcOvr(p)}</span>
+                      <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy, p.matchMaxEnergy)}</div>
+                      ${cmpHtml}
+                    </div>
+                    <button class="btn btn-sm btn-blue" data-live-in="${p.id}" ${app.liveSubOutId && !m.finished ? "" : "disabled"}>
+                      Entrar
+                    </button>
+                  </div>`;
+                })
+                .join("");
+            })()}
           </div>
         </div>
       </div>

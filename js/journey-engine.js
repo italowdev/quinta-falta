@@ -647,6 +647,21 @@ window.FM = window.FM || {};
     finishOfficialMatch(state);
   }
 
+  function addMilestone(state, key, title, detail, unique) {
+    if (!Array.isArray(state.milestones)) state.milestones = [];
+    if (unique && state.milestones.some((ms) => ms.key === key)) return;
+    state.milestones.unshift({
+      id: `ms_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      key,
+      date: state.currentDate || "",
+      season: state.season || 2026,
+      club: (state.club && state.club.name) || "",
+      title,
+      detail
+    });
+    if (state.milestones.length > 30) state.milestones.length = 30;
+  }
+
   function finishOfficialMatch(state) {
     const D = JD();
     const m = state.liveMatch;
@@ -757,6 +772,34 @@ window.FM = window.FM || {};
         `${a.nickname} brilha com nota ${rating.toFixed(1)} pelo ${state.club.name}!`,
         `Com ${m.goals} gol(s) e ${m.assists} assistência(s) contra o ${m.oppName}, o jovem ${a.pos} desperta olhares de clubes brasileiros.`
       );
+    }
+
+    // Momentos marcantes da carreira (Linha do Tempo)
+    if (m.isSelecao && state.stats.selecaoCaps === 1) {
+      addMilestone(state, "selecao_debut", "Estreia pela Seleção Brasileira!", `Vestiu a Amarelinha contra ${m.oppName} (${m.myScore} x ${m.oppScore}, nota ${rating.toFixed(1)}).`, true);
+    } else if (!m.isSelecao) {
+      if (state.stats.careerMatches === 1) {
+        addMilestone(state, "debut", `Estreia Oficial pelo ${state.club.name}`, `Primeiro jogo oficial contra ${m.oppName} (${m.myScore} x ${m.oppScore}, nota ${rating.toFixed(1)}).`, true);
+      }
+      if (m.goals > 0 && state.stats.careerGoals === m.goals) {
+        addMilestone(state, "first_goal", "Primeiro Gol Oficial na Carreira!", `Balançou a rede pela primeira vez contra ${m.oppName} pelo ${state.club.short}.`, true);
+      }
+      if (m.goals >= 3) {
+        addMilestone(state, `hat_trick_${state.season}_${state.stats.careerMatches}`, "Hat-Trick Histórico!", `Marcou ${m.goals} gols diante do ${m.oppName} (${m.myScore} x ${m.oppScore})!`, false);
+      }
+      if (m.lateGoalScored && m.myScore >= m.oppScore) {
+        addMilestone(state, `late_goal_${state.season}_${state.stats.careerMatches}`, "Gol Decisivo nos Minutos Finais!", `Chamou a responsabilidade no fim contra ${m.oppName} (${m.myScore} x ${m.oppScore}).`, false);
+      }
+      if (rating >= 9.0) {
+        addMilestone(state, `historic_${state.season}_${state.stats.careerMatches}`, `Partida Histórica (Nota ${rating.toFixed(1)})`, `Atuação inesquecível contra ${m.oppName} pelo ${state.club.name}.`, false);
+      }
+      if (state.returningFromInjury) {
+        state.returningFromInjury = false;
+        addMilestone(state, `injury_return_${state.season}_${state.stats.careerMatches}`, "Retorno de Lesão!", `Voltou às quadras contra ${m.oppName} com nota ${rating.toFixed(1)}.`, false);
+      }
+      if (m.goals > 0 && Array.isArray(state.formerClubs) && state.formerClubs.includes(m.oppName)) {
+        addMilestone(state, `ex_club_${m.oppName}_${state.season}`, `Lei do Ex contra ${m.oppName}!`, `Marcou gol enfrentando sua ex-equipe (${m.myScore} x ${m.oppScore}).`, false);
+      }
     }
 
     state.contract.extraPermission = false;

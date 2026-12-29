@@ -481,7 +481,7 @@ window.FM = window.FM || {};
             </div>
 
             <h3 style="font-size:0.88rem;color:var(--gold);margin-bottom:8px">Estatísticas da Carreira</h3>
-            <div class="stats-grid">
+            <div class="stats-grid" style="margin-bottom:14px">
               <div class="stat-box"><div class="val">${s.stats.careerMatches}</div><div class="lbl">Jogos Oficiais</div></div>
               <div class="stat-box"><div class="val">${s.stats.careerGoals}G / ${s.stats.careerAssists}A</div><div class="lbl">Gols / Assist.</div></div>
               <div class="stat-box"><div class="val">${avgRating}</div><div class="lbl">Nota Média</div></div>
@@ -489,6 +489,27 @@ window.FM = window.FM || {};
               <div class="stat-box"><div class="val">${JE().formatMoney(s.stats.extrasEarned)}</div><div class="lbl">Cachês Várzea</div></div>
               <div class="stat-box"><div class="val">${ic("flag-br", "qf-green")} ${s.stats.selecaoCaps} (${s.stats.selecaoGoals}G)</div><div class="lbl">Seleção BR</div></div>
             </div>
+
+            <h3 style="font-size:0.88rem;color:var(--accent);margin-bottom:8px">${ic("trophy", "qf-gold")} Momentos Marcantes da Carreira</h3>
+            ${
+              Array.isArray(s.milestones) && s.milestones.length > 0
+                ? `<div class="sub-list" style="max-height:220px;overflow-y:auto">
+                    ${s.milestones
+                      .slice(0, 10)
+                      .map(
+                        (ms) => `
+                      <div class="sub-row" style="flex-direction:column;align-items:flex-start;gap:2px">
+                        <div style="display:flex;justify-content:space-between;width:100%;gap:8px">
+                          <strong style="font-size:0.84rem">${esc(ms.title)}</strong>
+                          <span class="muted" style="font-size:0.72rem">Temp. ${ms.season}</span>
+                        </div>
+                        <span class="muted" style="font-size:0.76rem">${esc(ms.detail)}</span>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>`
+                : `<p class="muted" style="font-size:0.82rem">Jogue partidas oficiais para registrar estreias, primeiros gols, hat-tricks e jogos históricos na sua linha do tempo!</p>`
+            }
           </div>
         </div>
       `;
@@ -786,6 +807,14 @@ window.FM = window.FM || {};
             <div class="court-wrap" style="margin-bottom:10px">
               <canvas id="j-moment-court" width="560" height="260" style="width:100%;height:auto;display:block;border-radius:10px"></canvas>
             </div>
+
+            ${
+              isV2 && m.activeEvent
+                ? `<div style="background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.42);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:0.8rem">
+                    ${ic("bolt", "qf-amber")} <strong style="color:#fde68a">${esc(m.activeEvent.title)}</strong> <span class="muted">${esc(m.activeEvent.desc)}</span>
+                  </div>`
+                : ""
+            }
 
             ${
               isV2 && !m.showingReplay && window.FM.JourneyMatch

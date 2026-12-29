@@ -119,6 +119,61 @@ window.FM = window.FM || {};
     return true;
   }
 
+  const DYNAMIC_EVENTS = [
+    { id: "man_marking", title: "Marcação Individual em Você!", desc: "O técnico rival colocou um marcador colado na sua cola. Busque espaço ou tabela curta!", effect: "pressure_high" },
+    { id: "high_press", title: "Adversário em Pressão Alta!", desc: "O rival subiu as linhas sufocando a saída — se escapar, abre contra-ataque!", effect: "pressure_high" },
+    { id: "gk_out", title: "Goleiro Rival Fora de Posição!", desc: "O goleiro adversário está adiantado participando da saída. Chutes têm bônus de precisão!", effect: "shot_boost" },
+    { id: "coach_shift", title: "Ajuste Tático do Treinador!", desc: "Seu técnico pediu mais liberdade para você flutuar pelo meio e criar jogadas.", effect: "playmaker_boost" },
+    { id: "teammate_injury", title: "Companheiro Sente Lesão!", desc: "Um titular precisou sair mancando. A equipe conta ainda mais com sua liderança em quadra.", effect: "momentum_down" },
+    { id: "crowd_boost", title: "Arquibancada Inflamada!", desc: "A torcida canta alto e empurra o time! Fôlego extra e confiança em alta.", effect: "crowd_boost" }
+  ];
+
+  function maybeSpawnDynamicEvent(m, athlete) {
+    if (!m || m.mode === "rapida") return null;
+    if (m.momentsPlayed < 1 || m.momentsPlayed % 2 !== 0) return null;
+    if (Math.random() > 0.58) return null;
+    const used = m.usedDynamicEvents || (m.usedDynamicEvents = {});
+    const pool = DYNAMIC_EVENTS.filter((ev) => !used[ev.id]);
+    if (pool.length === 0) return null;
+    const ev = pick(pool);
+    used[ev.id] = true;
+    m.activeEvent = ev;
+
+    if (ev.effect === "pressure_high") {
+      m.pressure = "alta";
+    } else if (ev.effect === "momentum_down") {
+      m.momentum = clamp((m.momentum || 0) - 1, -3, 3);
+    } else if (ev.effect === "crowd_boost") {
+      m.momentum = clamp((m.momentum || 0) + 1, -3, 3);
+      m.stamina = clamp((m.stamina || 70) + 6, 15, 100);
+    }
+    m.logs.unshift(`${m.minute}' — EVENTO: ${ev.title} ${ev.desc}`);
+    return ev;
+  }
+
+  function computePositionRating(m, athlete) {
+    const pos = (athlete && athlete.pos) || "ALA";
+    const st = m.stats || createInitialStats();
+    let r = 6.0;
+
+    if (pos === "GK") {
+      r += (m.saves || 0) * 0.72 + (st.passesCompleted || 0) * 0.14 + (st.recoveries || 0) * 0.35 - (m.oppScore || 0) * 0.22 - (st.turnovers || 0) * 0.35;
+    } else if (pos === "FIXO") {
+      r += (st.tackles || 0) * 0.55 + (st.recoveries || 0) * 0.42 + (st.passesCompleted || 0) * 0.18 + (st.keyPasses || 0) * 0.38 + (m.goals || 0) * 0.9 + (m.assists || 0) * 0.75 - (st.turnovers || 0) * 0.35 - (st.foulsCommitted || 0) * 0.28;
+    } else if (pos === "PIVO") {
+      r += (m.goals || 0) * 0.95 + (m.assists || 0) * 0.7 + (st.shotsOnTarget || 0) * 0.22 + (st.keyPasses || 0) * 0.35 + (st.foulsWon || 0) * 0.28 + (st.dribblesWon || 0) * 0.25 - (st.turnovers || 0) * 0.28 - (st.foulsCommitted || 0) * 0.22;
+    } else {
+      // ALA
+      r += (m.goals || 0) * 0.9 + (m.assists || 0) * 0.78 + (st.dribblesWon || 0) * 0.34 + (st.keyPasses || 0) * 0.35 + (st.passesCompleted || 0) * 0.14 + (st.tackles || 0) * 0.38 + (st.recoveries || 0) * 0.28 + (st.foulsWon || 0) * 0.22 - (st.turnovers || 0) * 0.32 - (st.foulsCommitted || 0) * 0.22;
+    }
+
+    if (m.yellowCard) r -= 0.25;
+    if (m.myScore > m.oppScore) r += 0.25;
+    else if (m.myScore < m.oppScore) r -= 0.15;
+
+    return clamp(Number(r.toFixed(1)), 3.2, 10.0);
+  }
+
   function getModeConfig(modeId) {
     return MODES[modeId] || MODES.casual;
   }
@@ -506,11 +561,22 @@ window.FM = window.FM || {};
       }
     }
 
+    // Bônus de evento dinâmico ativo
+    let eventMod = 0;
+    if (m.activeEvent) {
+      if (m.activeEvent.effect === "shot_boost" && (opt.action === "shoot_placed" || opt.action === "shoot_power")) {
+        eventMod = 0.11;
+      } else if (m.activeEvent.effect === "playmaker_boost" && (opt.action === "pass_key" || opt.action === "dribble")) {
+        eventMod = 0.06;
+      }
+    }
+
     const raw =
       0.46 +
       (effectiveAttr - 62) * 0.0095 +
       footMod +
       moveMod +
+      eventMod +
       skillBonus +
       streakBonus +
       moraleMod +
@@ -597,6 +663,10 @@ window.FM = window.FM || {};
       moveMeta: null,
       moveAnimPending: false,
       lastMinigameMoment: -99,
+      activeEvent: null,
+      usedDynamicEvents: {},
+      yellowCard: false,
+      lateGoalScored: false,
       // Compatibilidade com campos antigos + novas estatísticas detalhadas
       goals: 0,
       assists: 0,
@@ -659,6 +729,7 @@ window.FM = window.FM || {};
         outcome = "goal";
         m.myScore += 1;
         m.goals += 1;
+        if (m.minute >= 34) m.lateGoalScored = true;
         st.shotsOnTarget += 1;
         if (opt.action === "dribble_shoot") st.dribblesWon += 1;
         m.momentum = clamp(m.momentum + 1, -3, 3);
@@ -944,7 +1015,8 @@ window.FM = window.FM || {};
     const exertion = opt.risk === "alto" ? 7 : opt.risk === "baixo" ? 3 : 5;
     const resMitigation = ((a.attrs && a.attrs.resistencia) || 60) / 140;
     m.stamina = clamp(Math.round(m.stamina - Math.max(2, exertion - resMitigation)), 12, 100);
-    m.rating = clamp(Number((m.rating + ratingDelta).toFixed(1)), 3.0, 10.0);
+    // Recalcula nota individual completa considerando a posição e todas as ações na partida
+    m.rating = computePositionRating(m, a);
 
     if (minigameResult && minigameResult.label) {
       logText += ` [${minigameResult.label}]`;
@@ -980,6 +1052,7 @@ window.FM = window.FM || {};
     m.selectedMove = null;
     m.moveMeta = null;
     m.moveAnimPending = false;
+    m.activeEvent = null;
     if (m.pendingFinish) {
       return { finished: true };
     }
@@ -1008,6 +1081,7 @@ window.FM = window.FM || {};
     }
 
     simulateBackgroundAction(m);
+    maybeSpawnDynamicEvent(m, a);
 
     // Ajusta pressão conforme placar e relógio
     if (m.minute >= 32 && Math.abs(m.myScore - m.oppScore) <= 1) {
