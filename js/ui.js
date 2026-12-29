@@ -1,7 +1,7 @@
 window.FM = window.FM || {};
-  const ic = (name, cls) => (window.FM.Icons ? window.FM.Icons.get(name, cls) : "");
 
 (function () {
+  const ic = (name, cls) => (window.FM.Icons ? window.FM.Icons.get(name, cls) : "");
   function esc(str) {
     return String(str)
       .replace(/&/g, "&amp;")
