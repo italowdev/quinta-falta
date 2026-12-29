@@ -497,12 +497,12 @@ window.FM = window.FM || {};
     return { ok: true };
   }
 
-  function resolveMatchMoment(state, optionId) {
+  function resolveMatchMoment(state, optionId, minigameResult) {
     const D = JD();
     const m = state.liveMatch;
     if (!m || m.finished || m.showingReplay) return;
     if (m.engineVersion === 2 && window.FM.JourneyMatch && window.FM.JourneyMatch.resolveOption) {
-      window.FM.JourneyMatch.resolveOption(state, optionId);
+      window.FM.JourneyMatch.resolveOption(state, optionId, minigameResult);
       D.saveJourney(state);
       return;
     }

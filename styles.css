@@ -3700,3 +3700,81 @@ h2 {
   color: currentColor;
 }
 
+/* Minha Jornada — Skill Minigames */
+.j-mg-card {
+  max-width: 460px;
+  width: 92vw;
+  text-align: center;
+}
+
+.j-mg-title {
+  margin: 8px 0 4px;
+  font-size: 1.18rem;
+}
+
+.j-mg-sub {
+  font-size: 0.84rem;
+  margin-bottom: 14px;
+}
+
+.j-mg-bar-wrap {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  overflow: hidden;
+  margin: 10px 0 12px;
+}
+
+.j-mg-zone-yellow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(234, 191, 83, 0.35);
+}
+
+.j-mg-zone-green {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(25, 195, 125, 0.72);
+  box-shadow: 0 0 12px rgba(25, 195, 125, 0.55);
+}
+
+.j-mg-cursor {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
+}
+
+.j-mg-timer-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+  margin: 8px 0 12px;
+}
+
+.j-mg-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #19c37d, #eabf53);
+}
+
+.j-mg-feedback {
+  font-size: 0.88rem;
+  min-height: 22px;
+}
+
+.j-mg-action-btn {
+  min-width: 210px;
+  padding: 12px 20px;
+  font-size: 0.95rem;
+}
+

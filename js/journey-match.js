@@ -596,6 +596,7 @@ window.FM = window.FM || {};
       selectedMove: null,
       moveMeta: null,
       moveAnimPending: false,
+      lastMinigameMoment: -99,
       // Compatibilidade com campos antigos + novas estatísticas detalhadas
       goals: 0,
       assists: 0,
@@ -618,7 +619,7 @@ window.FM = window.FM || {};
     return m;
   }
 
-  function resolveOption(state, optionId) {
+  function resolveOption(state, optionId, minigameResult) {
     const m = state.liveMatch;
     if (!m || m.finished || m.showingReplay || !m.currentSituation) return null;
 
@@ -627,7 +628,15 @@ window.FM = window.FM || {};
     const a = state.athlete;
     const st = m.stats || (m.stats = createInitialStats());
 
-    const prob = computeActionScore(state, m, sit, opt);
+    const mgBonus =
+      minigameResult && typeof minigameResult.bonus === "number"
+        ? clamp(minigameResult.bonus, -0.15, 0.18)
+        : 0;
+    if (minigameResult) {
+      m.lastMinigameMoment = m.momentsPlayed;
+    }
+
+    const prob = clamp(computeActionScore(state, m, sit, opt) + mgBonus, 0.10, 0.92);
     const roll = Math.random();
     const margin = prob - roll; // > 0 sucesso; quanto maior, mais limpo; < 0 erro/bloqueio
 
@@ -937,6 +946,9 @@ window.FM = window.FM || {};
     m.stamina = clamp(Math.round(m.stamina - Math.max(2, exertion - resMitigation)), 12, 100);
     m.rating = clamp(Number((m.rating + ratingDelta).toFixed(1)), 3.0, 10.0);
 
+    if (minigameResult && minigameResult.label) {
+      logText += ` [${minigameResult.label}]`;
+    }
     m.logs.unshift(logText);
     m.lastPlay = {
       kind: playKind,
@@ -947,6 +959,7 @@ window.FM = window.FM || {};
       success,
       counterGoal,
       banner,
+      minigameQuality: minigameResult ? minigameResult.quality : null,
       isGK: a.pos === "GK"
     };
     m.nextChain = nextChain;

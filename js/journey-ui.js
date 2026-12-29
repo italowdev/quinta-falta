@@ -1499,7 +1499,33 @@ window.FM = window.FM || {};
 
       document.querySelectorAll("[data-j-moment-opt]").forEach((b) =>
         b.addEventListener("click", () => {
-          JE().resolveMatchMoment(this.state, b.dataset.jMomentOpt);
+          const optId = b.dataset.jMomentOpt;
+          const m = this.state && this.state.liveMatch;
+          const sit = m && m.engineVersion === 2 ? m.currentSituation : null;
+          const opt = sit && sit.options ? sit.options.find((o) => o.id === optId) : null;
+          const MG = window.FM.JourneyMinigames;
+
+          if (m && sit && opt && MG && MG.shouldTriggerMinigame(m, sit, opt)) {
+            const type = MG.getMinigameType(opt);
+            const attrKey = opt.primary || opt.attr || "finalizacao";
+            const attrVal = (this.state.athlete && this.state.athlete.attrs && this.state.athlete.attrs[attrKey]) || 65;
+            MG.launch(
+              {
+                type,
+                attrVal,
+                stamina: m.stamina || 80,
+                title: opt.label,
+                subtitle: sit.title
+              },
+              (mgResult) => {
+                JE().resolveMatchMoment(this.state, optId, mgResult);
+                this.render();
+              }
+            );
+            return;
+          }
+
+          JE().resolveMatchMoment(this.state, optId);
           this.render();
         })
       );
