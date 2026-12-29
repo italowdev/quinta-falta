@@ -999,7 +999,7 @@ window.FM = window.FM || {};
           </div>
 
           ${(() => {
-            const oppMatchTeam = isHomeUser ? m.away : m.home;
+            const oppMatchTeam = m.home.id === app.state.userTeamId ? m.away : m.home;
             const MT = window.FM.ManagerTactics;
             const oppStyleLbl = MT && MT.PLAY_STYLES[oppMatchTeam.playStyle] ? MT.PLAY_STYLES[oppMatchTeam.playStyle].label : "Equilibrado";
             const oppMarkLbl = MT && MT.MARKING_TYPES[oppMatchTeam.marking] ? MT.MARKING_TYPES[oppMatchTeam.marking].label : "Zona";
