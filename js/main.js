@@ -1600,14 +1600,53 @@ window.FM = window.FM || {};
     },
 
     bindStartScreenEvents() {
+      const openJourney = (forceNew) => {
+        if (window.FM.JourneyUI) window.FM.JourneyUI.open(forceNew);
+      };
+      const scrollToManager = () => {
+        const el = document.getElementById("manager-careers-section");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+
+      const btnHeaderJourney = document.getElementById("btn-header-journey");
+      if (btnHeaderJourney) btnHeaderJourney.addEventListener("click", () => openJourney(false));
+
+      const btnHeroJourney = document.getElementById("btn-hero-journey");
+      if (btnHeroJourney) btnHeroJourney.addEventListener("click", () => openJourney(false));
+
+      const btnHeaderManager = document.getElementById("btn-header-manager");
+      if (btnHeaderManager) btnHeaderManager.addEventListener("click", scrollToManager);
+
+      const btnHeroManager = document.getElementById("btn-hero-manager");
+      if (btnHeroManager) btnHeroManager.addEventListener("click", scrollToManager);
+
+      const btnHowto = document.getElementById("btn-header-howto");
+      if (btnHowto) {
+        btnHowto.addEventListener("click", () => {
+          UI.showEventScreen({
+            kind: "new-club",
+            kicker: "COMO JOGAR O QUINTA FALTA",
+            title: "Dois Modos de Futsal Brasileiro",
+            subtitle: "No Modo Manager, comande clubes reais da LNF, LNF Silver, Brasileiro, Taça Brasil, Copa LNF e Desafio dos Estados. Em Minha Jornada, crie seu atleta, faça treinos pré-jogo, jogue extras na várzea e chegue à Seleção!",
+            highlight: "5 Faltas = Tiro Livre de 10m!",
+            stats: [
+              { label: "Manager", value: "3 Slots" },
+              { label: "Competições", value: "LNF + Copas" },
+              { label: "Carreira", value: "100% Brasil" }
+            ],
+            cta: "Entendi, bora jogar!"
+          });
+        });
+      }
+
       const btnContJourney = document.getElementById("btn-continue-journey");
-      if (btnContJourney && window.FM.JourneyUI) {
-        btnContJourney.addEventListener("click", () => window.FM.JourneyUI.open(false));
+      if (btnContJourney) {
+        btnContJourney.addEventListener("click", () => openJourney(false));
       }
 
       const btnNewJourney = document.getElementById("btn-new-journey");
-      if (btnNewJourney && window.FM.JourneyUI) {
-        btnNewJourney.addEventListener("click", () => window.FM.JourneyUI.open(true));
+      if (btnNewJourney) {
+        btnNewJourney.addEventListener("click", () => openJourney(true));
       }
 
       document.querySelectorAll("[data-pick-slot]").forEach((card) => {

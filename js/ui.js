@@ -1757,31 +1757,58 @@ window.FM = window.FM || {};
 
     return `
       <div class="welcome-screen">
-        <div class="welcome-hero">
-          <img class="hero-logo-img" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
-          <h1>Seja bem-vindo ao Quinta Falta</h1>
-          <p>Assuma a prancheta, comande o rodízio do quarteto, controle as 5 faltas e leve seu clube ao título nas quadras do Brasil.</p>
-        </div>
+        <header class="home-header">
+          <div class="home-brand">
+            <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
+            <span class="home-wordmark">Quinta Falta</span>
+          </div>
+          <button class="home-update-pill" id="btn-header-journey">
+            <span class="home-pulse-dot"></span> MINHA JORNADA
+          </button>
+          <div class="home-nav-links">
+            <button class="home-link-btn" id="btn-header-manager">Modo Manager</button>
+            <button class="home-link-btn" id="btn-header-howto">Como jogar</button>
+          </div>
+        </header>
+
+        <section class="welcome-hero hero-split">
+          <div class="hero-copy">
+            <h1>Cinco em quadra.<br />Nenhuma falta sobrando.</h1>
+            <p>
+              Assuma a prancheta dos clubes da LNF e LNF Silver ou crie seu atleta na várzea até a Seleção Brasileira.
+              <span class="hero-inline-tag">⚽ Futsal Brasileiro 2026</span>
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">⚽ Modo Manager</button>
+              <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">
+                ${savedJourney ? `🌟 Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : "🌟 Jogar Minha Jornada"}
+              </button>
+            </div>
+          </div>
+          <div class="hero-visual-3d">
+            <img class="hero-card-3d" src="assets/hero-falcao-3d.jpg" alt="Quinta Falta 3D" />
+          </div>
+        </section>
 
         <div class="card journey-banner">
           <div class="card-header" style="margin-bottom:0">
             <div>
-              <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">NOVO MODO · CARREIRA DE JOGADOR</span>
-              <h2 class="card-title" style="font-size:1.2rem;color:var(--gold)">🌟 QUINTA FALTA — MINHA JORNADA</h2>
-              <p class="muted" style="margin-top:4px">Crie seu jogador brasileiro, jogue extras na várzea, negocie contratos nacionais, evolua até a LNF e busque a Seleção Brasileira!</p>
+              <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">MODO CARREIRA DE JOGADOR</span>
+              <h2 class="card-title" style="font-size:1.2rem">🌟 Minha Jornada — Da Várzea à Seleção</h2>
+              <p class="muted" style="margin-top:4px">Treino pré-jogo obrigatório, lances 2D em quadra, jogos extras escondidos, empresário e contratos 100% nacionais.</p>
             </div>
             <div class="btn-group">
               ${
                 savedJourney
                   ? `<button class="btn btn-primary" id="btn-continue-journey">Continuar (${esc(savedJourney.athlete.nickname)} · OVR ${savedJourney.athlete.ovr})</button>
                      <button class="btn btn-amber" id="btn-new-journey">Nova Jornada</button>`
-                  : `<button class="btn btn-amber" id="btn-new-journey">🚀 Começar Minha Jornada</button>`
+                  : `<button class="btn btn-amber" id="btn-new-journey">Começar Minha Jornada</button>`
               }
             </div>
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="manager-careers-section">
           <div class="card-header">
             <div>
               <h2 class="card-title">Suas Carreiras (Até 3 Slots)</h2>
