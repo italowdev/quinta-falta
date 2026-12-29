@@ -414,7 +414,7 @@ window.FM = window.FM || {};
       .sort((a, b) => a.min - b.min);
   }
 
-  function startOfficialMatch(state, isSelecao) {
+  function startOfficialMatch(state, isSelecao, modeId) {
     const D = JD();
     if (state.athlete.injuredDays > 0) {
       return { ok: false, msg: `Você está lesionado (${state.athlete.injuredDays} dias) e não pode atuar.` };
@@ -452,6 +452,12 @@ window.FM = window.FM || {};
     } else {
       fx = state.fixtures.find((f) => !f.played);
       if (!fx) return { ok: false, msg: "Não há partidas restantes nesta temporada." };
+    }
+
+    if (window.FM.JourneyMatch && window.FM.JourneyMatch.startMatch) {
+      state.liveMatch = window.FM.JourneyMatch.startMatch(state, fx, Boolean(isSelecao), modeId);
+      D.saveJourney(state);
+      return { ok: true };
     }
 
     const minutes =
@@ -495,6 +501,11 @@ window.FM = window.FM || {};
     const D = JD();
     const m = state.liveMatch;
     if (!m || m.finished || m.showingReplay) return;
+    if (m.engineVersion === 2 && window.FM.JourneyMatch && window.FM.JourneyMatch.resolveOption) {
+      window.FM.JourneyMatch.resolveOption(state, optionId);
+      D.saveJourney(state);
+      return;
+    }
     const mom = m.moments[m.momentIdx];
     const opt = mom.options.find((o) => o.id === optionId) || mom.options[0];
     const a = state.athlete;
@@ -598,6 +609,15 @@ window.FM = window.FM || {};
   function advanceMatchMoment(state) {
     const m = state.liveMatch;
     if (!m || m.finished) return;
+    if (m.engineVersion === 2 && window.FM.JourneyMatch && window.FM.JourneyMatch.advanceMoment) {
+      const res = window.FM.JourneyMatch.advanceMoment(state);
+      if (res && res.finished) {
+        finishOfficialMatch(state);
+      } else {
+        JD().saveJourney(state);
+      }
+      return;
+    }
     m.showingReplay = false;
     m.momentIdx += 1;
     if (m.pendingFinish || m.momentIdx >= m.moments.length) {
@@ -605,6 +625,15 @@ window.FM = window.FM || {};
     } else {
       JD().saveJourney(state);
     }
+  }
+
+  function simulateRestOfOfficialMatch(state) {
+    const m = state.liveMatch;
+    if (!m || m.finished) return;
+    if (m.engineVersion === 2 && window.FM.JourneyMatch && window.FM.JourneyMatch.simulateRestOfMatch) {
+      window.FM.JourneyMatch.simulateRestOfMatch(state);
+    }
+    finishOfficialMatch(state);
   }
 
   function finishOfficialMatch(state) {
@@ -703,6 +732,8 @@ window.FM = window.FM || {};
       assists: m.assists,
       tackles: m.tackles,
       saves: m.saves,
+      stats: m.stats ? Object.assign({}, m.stats) : null,
+      modeLabel: m.modeLabel || "Casual",
       rating,
       coachEval,
       trustDelta
@@ -1263,6 +1294,7 @@ window.FM = window.FM || {};
     startOfficialMatch,
     resolveMatchMoment,
     advanceMatchMoment,
+    simulateRestOfOfficialMatch,
     playExtraMatch,
     requestAgentSearch,
     acceptTransferOffer,
