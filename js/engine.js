@@ -412,7 +412,7 @@ window.FM = window.FM || {};
   }
 
   function stepMatch(match, userTeamId) {
-    if (match.finished || match.halftimePaused || match.pendingFreeKick) return;
+    if (match.finished || match.halftimePaused || match.pendingFreeKick || match.pendingCoachDecision) return;
 
     match.tick += 1;
     const clock = formatClock(match.half, match.tick);
@@ -766,6 +766,17 @@ window.FM = window.FM || {};
         }
       }
     }
+
+    // Verifica se surgiu momento contextual para decisão do treinador
+    if (!match.finished && !match.halftimePaused && !match.pendingFreeKick && MT && MT.maybeCreateCoachDecision) {
+      MT.maybeCreateCoachDecision(match, userTeamId, getOnCourtPlayers);
+    }
+  }
+
+  function applyCoachDecision(match, userTeamId, optionId) {
+    const MT = window.FM.ManagerTactics;
+    if (!MT || !MT.applyCoachDecision) return "";
+    return MT.applyCoachDecision(match, userTeamId, optionId, autoSubstituteTeam, formatClock(match.half, match.tick));
   }
 
   function executeDirectFreeKick(match, atkSide, shooterId, clockLabel) {
@@ -1226,6 +1237,7 @@ window.FM = window.FM || {};
     getOnCourtPlayers,
     createMatchState,
     stepMatch,
+    applyCoachDecision,
     executeDirectFreeKick,
     autoSubstituteTeam,
     startSecondHalf,

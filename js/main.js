@@ -761,13 +761,13 @@ window.FM = window.FM || {};
       this.stopTimer();
       const delay = this.matchSpeed === 4 ? 180 : this.matchSpeed === 2 ? 360 : 700;
       this.matchTimer = setInterval(() => {
-        if (!this.liveMatch || this.liveMatch.finished || this.liveMatch.halftimePaused || this.liveMatch.pendingFreeKick) {
+        if (!this.liveMatch || this.liveMatch.finished || this.liveMatch.halftimePaused || this.liveMatch.pendingFreeKick || this.liveMatch.pendingCoachDecision) {
           this.stopTimer();
           this.render();
           return;
         }
         Engine.stepMatch(this.liveMatch, this.state.userTeamId);
-        if (this.liveMatch.pendingFreeKick) {
+        if (this.liveMatch.pendingFreeKick || this.liveMatch.pendingCoachDecision) {
           this.stopTimer();
         }
         this.render();
@@ -2911,6 +2911,31 @@ window.FM = window.FM || {};
         });
       }
 
+      document.querySelectorAll("[data-coach-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.liveMatch || !this.liveMatch.pendingCoachDecision) return;
+          const note = Engine.applyCoachDecision(this.liveMatch, this.state.userTeamId, btn.dataset.coachOpt);
+          if (note) UI.showToast(note);
+          this.startTimer();
+          this.render();
+        });
+      });
+
+      document.querySelectorAll("[data-watch-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!this.liveMatch) return;
+          const modeId = btn.dataset.watchMode;
+          this.liveMatch.watchMode = modeId;
+          const cfg = window.FM.ManagerTactics ? window.FM.ManagerTactics.getWatchMode(modeId) : { speed: 2 };
+          this.matchSpeed = cfg.speed || 2;
+          if (this.matchTimer) {
+            this.stopTimer();
+            this.startTimer();
+          }
+          this.render();
+        });
+      });
+
       document.querySelectorAll("[data-take-fk]").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (!this.liveMatch || !this.liveMatch.pendingFreeKick) return;
@@ -2927,6 +2952,7 @@ window.FM = window.FM || {};
           this.stopTimer();
           while (!this.liveMatch.finished) {
             if (this.liveMatch.halftimePaused) Engine.startSecondHalf(this.liveMatch);
+            if (this.liveMatch.pendingCoachDecision) this.liveMatch.pendingCoachDecision = null;
             if (this.liveMatch.pendingFreeKick) {
               const fk = this.liveMatch.pendingFreeKick;
               const team = fk.atkSide === "home" ? this.liveMatch.home : this.liveMatch.away;

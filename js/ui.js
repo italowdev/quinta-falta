@@ -909,6 +909,69 @@ window.FM = window.FM || {};
               : ""
           }
 
+          ${
+            m.pendingCoachDecision
+              ? (() => {
+                  const dec = m.pendingCoachDecision;
+                  return `
+                  <div class="card" style="background:rgba(25,195,125,0.10);border-color:var(--accent);margin-bottom:14px;padding:14px">
+                    <div style="margin-bottom:8px">
+                      <span class="pos-badge pos-ALA" style="margin-bottom:5px;display:inline-block">${esc(dec.kicker)}</span>
+                      <h3 class="card-title" style="margin:4px 0 2px">${esc(dec.title)}</h3>
+                      <p class="muted" style="font-size:0.84rem">${esc(dec.desc)}</p>
+                    </div>
+                    <div class="btn-group" style="flex-direction:column;gap:6px">
+                      ${dec.options
+                        .map(
+                          (o) => `
+                        <button class="btn btn-primary" data-coach-opt="${o.id}" style="width:100%;justify-content:space-between;display:flex;gap:8px;text-align:left">
+                          <span>${esc(o.label)}</span>
+                          <span style="opacity:0.84;font-size:0.74rem;white-space:nowrap">${esc(o.effect)}</span>
+                        </button>`
+                        )
+                        .join("")}
+                    </div>
+                  </div>`;
+                })()
+              : ""
+          }
+
+          ${
+            m.finished && window.FM.ManagerTactics && window.FM.ManagerTactics.generatePostMatchAnalysis
+              ? (() => {
+                  const an = window.FM.ManagerTactics.generatePostMatchAnalysis(m, app.state.userTeamId);
+                  if (!an) return "";
+                  return `
+                  <div class="card" style="background:rgba(15,23,42,0.75);border-color:rgba(250,204,21,0.45);margin-bottom:14px;padding:14px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                      <h3 class="card-title" style="color:var(--gold)">${ic("chart-up", "qf-gold")} Análise Tática Pós-Jogo</h3>
+                      <span class="pos-badge pos-PIVO">${esc(an.verdict)}</span>
+                    </div>
+                    <div class="stats-grid" style="margin-bottom:10px">
+                      <div class="stat-box"><div class="val">${an.offEff}%</div><div class="lbl">Eficiência Ofensiva</div></div>
+                      <div class="stat-box"><div class="val">${an.defEff}%</div><div class="lbl">Eficiência Defensiva</div></div>
+                      <div class="stat-box"><div class="val">${an.passPct}%</div><div class="lbl">Precisão Passes</div></div>
+                    </div>
+                    ${
+                      an.insights.length > 0
+                        ? `<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;font-size:0.84rem">
+                            ${an.insights.map((txt) => `<div>• ${esc(txt)}</div>`).join("")}
+                          </div>`
+                        : ""
+                    }
+                    ${
+                      an.bestPlayer
+                        ? `<div class="muted" style="font-size:0.82rem">
+                            ${ic("star", "qf-gold")} <strong>Destaque da sua equipe:</strong> ${esc(an.bestPlayer.name)} (${an.bestPlayer.pos}) — Nota <strong style="color:var(--gold)">${an.bestPlayer.rating.toFixed(1)}</strong>
+                            ${an.bestPlayer.goals > 0 ? ` · ${an.bestPlayer.goals} gol(s)` : ""}${an.bestPlayer.saves > 0 ? ` · ${an.bestPlayer.saves} defesa(s)` : ""}
+                          </div>`
+                        : ""
+                    }
+                  </div>`;
+                })()
+              : ""
+          }
+
           <div class="match-controls">
             ${
               m.finished
@@ -919,9 +982,9 @@ window.FM = window.FM || {};
                   <button class="btn ${app.matchTimer ? "btn-amber" : "btn-primary"}" id="btn-toggle-play">
                     ${app.matchTimer ? "Pausar" : "Play"}
                   </button>
-                  <button class="btn ${app.matchSpeed === 1 ? "btn-blue" : ""}" data-speed="1">1x</button>
-                  <button class="btn ${app.matchSpeed === 2 ? "btn-blue" : ""}" data-speed="2">2x</button>
-                  <button class="btn ${app.matchSpeed === 4 ? "btn-blue" : ""}" data-speed="4">4x</button>
+                  <button class="btn ${(m.watchMode || "normal") === "rapida" ? "btn-blue" : ""}" data-watch-mode="rapida" title="Simulação ágil sem pausas táticas">Rápida</button>
+                  <button class="btn ${(m.watchMode || "normal") === "normal" ? "btn-blue" : ""}" data-watch-mode="normal" title="Ritmo equilibrado com momentos-chave">Normal</button>
+                  <button class="btn ${(m.watchMode || "normal") === "detalhada" ? "btn-blue" : ""}" data-watch-mode="detalhada" title="Controle total e mais intervenções">Detalhada</button>
                   <button class="btn btn-amber" id="btn-timeout" ${userMatchTeam.timeoutsLeft <= 0 ? "disabled" : ""}>
                     Pedir Tempo (${userMatchTeam.timeoutsLeft})
                   </button>
