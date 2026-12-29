@@ -908,7 +908,338 @@ window.FM = window.FM || {};
           cta: "Aplaudir o Craque!"
         });
       }
+      this.applyEndOfSeasonSponsorshipBonuses(championId);
       return best;
+    },
+
+    applyEndOfSeasonSponsorshipBonuses(championId) {
+      if (this.state.isNationalMode) return null;
+      const season = this.state.league.season || 2026;
+      if (this.state.lastSponsorshipSeason === season) return null;
+      this.state.lastSponsorshipSeason = season;
+
+      const sorted = Engine.getSortedStandings(this.state.standings || {});
+      const rankMap = {};
+      sorted.forEach((row, idx) => {
+        rankMap[row.teamId] = idx + 1;
+      });
+
+      const baseByDiv = this.state.division === "silver" ? 180000 : 260000;
+      let userBonus = 0;
+      let userClubName = "";
+
+      (this.state.league.teams || []).forEach((team) => {
+        const rank = rankMap[team.id] || 10;
+        const posBonus = rank <= 4 ? 140000 : rank <= 8 ? 90000 : rank <= 12 ? 50000 : 25000;
+        const champBonus = championId && team.id === championId ? 80000 : 0;
+        const total = baseByDiv + posBonus + champBonus;
+        team.budget = (team.budget || 0) + total;
+        if (team.id === this.state.userTeamId) {
+          userBonus = total;
+          userClubName = team.name;
+        }
+      });
+
+      if (Array.isArray(this.state.sisterTeams)) {
+        const sisterBase = this.state.division === "silver" ? 260000 : 180000;
+        this.state.sisterTeams.forEach((team, idx) => {
+          const posBonus = idx < 4 ? 120000 : idx < 8 ? 80000 : 40000;
+          team.budget = (team.budget || 0) + sisterBase + posBonus;
+        });
+      }
+
+      if (News) {
+        News.addNews(this.state, {
+          category: "MERCADO",
+          title: `Bônus de Patrocínios ${season}: todos os clubes recebem reforço no caixa!`,
+          body: `Os patrocinadores repassaram a cota anual para todas as equipes entrarem fortes no mercado de transferências. O ${userClubName || "seu clube"} recebeu +${Data.formatMoney(userBonus)}!`
+        });
+      }
+
+      if (userBonus > 0) {
+        UI.showToast(`Bônus de patrocínios recebido: +${Data.formatMoney(userBonus)}! Todos os clubes receberam verba.`);
+      }
+      return userBonus;
+    },
+
+    openProposalModal(fromTeamId, playerId) {
+      if (!this.isTransferWindowOpen()) {
+        UI.showToast("Janela de transferências fechada! Aguarde o fim da temporada ou Março.");
+        return;
+      }
+      const userTeam = this.getUserTeam();
+      const fromTeam = this.getTeamById(fromTeamId);
+      if (!userTeam || !fromTeam) return;
+      const player = (fromTeam.players || []).find((p) => p.id === playerId);
+      if (!player) return;
+      if (fromTeam.players.length <= 6) {
+        UI.showToast(`${fromTeam.short} está no limite mínimo de elenco (6 atletas).`);
+        return;
+      }
+
+      const existing = (this.state.outgoingOffers || []).find(
+        (o) => o.playerId === player.id && (o.status === "pending" || o.status === "counter" || o.status === "accepted")
+      );
+      if (existing) {
+        UI.showToast(`Já existe uma negociação em andamento por ${player.name}.`);
+        return;
+      }
+
+      const old = document.getElementById("fm-proposal-overlay");
+      if (old) old.remove();
+
+      const basePrice = Data.calcBuyPrice(player);
+      const ovr = Data.calcOverall(player);
+      const pot = Data.calcPotential ? Data.calcPotential(player) : ovr;
+      const budget = userTeam.budget || 0;
+      const isStar = News && News.isClubStar ? News.isClubStar(fromTeam, player, Data) : false;
+      const cmp = News && News.isSellingClubBetter ? News.isSellingClubBetter(this.state, userTeam, fromTeam, Engine, Data) : { better: false };
+
+      const defaultOffer = Math.min(budget, basePrice);
+      const overlay = document.createElement("div");
+      overlay.id = "fm-proposal-overlay";
+      overlay.className = "event-overlay";
+      overlay.innerHTML = `
+        <div class="event-card" style="max-width:480px;text-align:left">
+          <div class="event-kicker">ENVIAR PROPOSTA DE TRANSFERÊNCIA</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 12px">
+            <div>
+              <h2 style="margin:0;font-size:1.3rem">${player.name}</h2>
+              <p class="muted" style="margin:3px 0 0;font-size:0.84rem">${fromTeam.name} · ${player.pos} · ${player.age} anos · OVR ${ovr} · POT ${pot}</p>
+            </div>
+            <span class="pos-badge pos-${player.pos}">${player.pos} ${ovr}</span>
+          </div>
+
+          ${
+            isStar && cmp.better
+              ? `<div class="fatigue-alert-banner" style="margin-bottom:12px;font-size:0.8rem">
+                  Atenção: <strong>${player.name}</strong> é estrela do ${fromTeam.short} e o clube dele está melhor que o seu. Mesmo se o clube aceitar, o jogador pode recusar a transferência!
+                </div>`
+              : isStar
+              ? `<div style="background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.35);border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:0.8rem;color:#fde68a">
+                  Estrela do ${fromTeam.short}: a diretoria pode pedir acima do valor de mercado.
+                </div>`
+              : ""
+          }
+
+          <div class="sub-row" style="margin-bottom:10px">
+            <span class="muted">Valor estimado de mercado</span>
+            <strong>${Data.formatMoney(basePrice)}</strong>
+          </div>
+          <div class="sub-row" style="margin-bottom:12px">
+            <span class="muted">Seu saldo disponível</span>
+            <strong style="color:var(--accent)">${Data.formatMoney(budget)}</strong>
+          </div>
+
+          <div class="field" style="margin-bottom:10px">
+            <label for="prop-amount-input">Valor da sua proposta (R$)</label>
+            <input type="number" id="prop-amount-input" min="10000" max="${Math.max(10000, budget)}" step="5000" value="${defaultOffer}" />
+          </div>
+
+          <div class="btn-group" style="margin-bottom:14px;gap:6px">
+            <button type="button" class="btn btn-sm" data-prop-mult="0.9">-10%</button>
+            <button type="button" class="btn btn-sm" data-prop-mult="1.0">Mercado</button>
+            <button type="button" class="btn btn-sm" data-prop-mult="1.15">+15%</button>
+            <button type="button" class="btn btn-sm" data-prop-mult="1.3">+30%</button>
+          </div>
+
+          <div class="btn-group" style="justify-content:flex-end">
+            <button type="button" class="btn" id="btn-cancel-proposal">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="btn-submit-proposal" ${budget < 10000 ? "disabled" : ""}>Enviar Proposta</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      const inputEl = overlay.querySelector("#prop-amount-input");
+      overlay.querySelectorAll("[data-prop-mult]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const mult = Number(b.dataset.propMult) || 1;
+          const val = Math.min(budget, Math.max(10000, Math.round((basePrice * mult) / 5000) * 5000));
+          inputEl.value = String(val);
+        });
+      });
+
+      const closeModal = () => overlay.remove();
+      overlay.querySelector("#btn-cancel-proposal").addEventListener("click", closeModal);
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) closeModal();
+      });
+      overlay.querySelector("#btn-submit-proposal").addEventListener("click", () => {
+        const amount = Math.round((Number(inputEl.value) || 0) / 1000) * 1000;
+        if (amount < 10000) {
+          UI.showToast("Informe um valor válido para a proposta.");
+          return;
+        }
+        if (amount > budget) {
+          UI.showToast("Você não tem saldo suficiente para essa proposta!");
+          return;
+        }
+        closeModal();
+        this.sendOutgoingProposal(fromTeam.id, player.id, amount);
+      });
+    },
+
+    sendOutgoingProposal(fromTeamId, playerId, amount) {
+      const userTeam = this.getUserTeam();
+      const fromTeam = this.getTeamById(fromTeamId);
+      if (!userTeam || !fromTeam) return;
+      const player = (fromTeam.players || []).find((p) => p.id === playerId);
+      if (!player) return;
+
+      if (!Array.isArray(this.state.outgoingOffers)) this.state.outgoingOffers = [];
+      const offer = {
+        id: `out_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        date: this.state.currentDate,
+        responseDate: Engine.addDays(this.state.currentDate, 1),
+        fromTeamId: fromTeam.id,
+        fromTeamName: fromTeam.name,
+        fromTeamShort: fromTeam.short,
+        fromTeamLogo: fromTeam.logo || "",
+        playerId: player.id,
+        playerName: player.name,
+        playerPos: player.pos,
+        playerOvr: Data.calcOverall(player),
+        amount,
+        counterAmount: null,
+        status: "pending", // pending | counter | accepted | rejected_club | rejected_player
+        reason: `Proposta de ${Data.formatMoney(amount)} enviada ao ${fromTeam.name}. Aguardando resposta do clube e do atleta.`
+      };
+      this.state.outgoingOffers.unshift(offer);
+      if (this.state.outgoingOffers.length > 20) this.state.outgoingOffers.length = 20;
+
+      if (News) {
+        News.addNews(this.state, {
+          category: "PROPOSTA",
+          title: `${userTeam.short} envia proposta por ${player.name} (${fromTeam.short})`,
+          body: `Oferta oficial de ${Data.formatMoney(amount)} enviada ao ${fromTeam.name}. Avance 1 dia ou clique em "Ver Resposta" para saber a decisão.`
+        });
+      }
+      this.save();
+      UI.showToast(`Proposta de ${Data.formatMoney(amount)} enviada por ${player.name}!`);
+      this.render();
+    },
+
+    checkOutgoingProposalNow(offerId) {
+      const list = this.state.outgoingOffers || [];
+      const offer = list.find((o) => o.id === offerId);
+      if (!offer || offer.status !== "pending") return;
+      const userTeam = this.getUserTeam();
+      const fromTeam = this.getTeamById(offer.fromTeamId);
+      if (News && News.evaluateOutgoingOffer) {
+        News.evaluateOutgoingOffer(this.state, offer, userTeam, fromTeam, Engine, Data);
+      }
+      this.save();
+      if (offer.status === "accepted") {
+        UI.showToast(`Proposta aceita por ${offer.playerName}! Clique em "Finalizar Contratação".`);
+      } else if (offer.status === "counter") {
+        UI.showToast(`${offer.fromTeamShort} fez contraproposta de ${Data.formatMoney(offer.counterAmount)} por ${offer.playerName}!`);
+      } else if (offer.status === "rejected_player") {
+        UI.showToast(`${offer.playerName} recusou a proposta!`);
+      } else {
+        UI.showToast(`${offer.fromTeamShort} recusou a proposta por ${offer.playerName}.`);
+      }
+      this.render();
+    },
+
+    finalizeOutgoingProposal(offerId, useCounter) {
+      if (!this.isTransferWindowOpen()) {
+        UI.showToast("Janela de transferências fechada!");
+        return;
+      }
+      const list = this.state.outgoingOffers || [];
+      const idx = list.findIndex((o) => o.id === offerId);
+      if (idx < 0) return;
+      const offer = list[idx];
+      const userTeam = this.getUserTeam();
+      const fromTeam = this.getTeamById(offer.fromTeamId);
+      if (!userTeam || !fromTeam) {
+        list.splice(idx, 1);
+        this.save();
+        this.render();
+        return;
+      }
+      const pIdx = fromTeam.players.findIndex((p) => p.id === offer.playerId);
+      if (pIdx < 0 || fromTeam.players.length <= 6) {
+        offer.status = "rejected_club";
+        offer.reason = "O jogador não está mais disponível para transferência.";
+        this.save();
+        UI.showToast("Jogador indisponível no momento.");
+        this.render();
+        return;
+      }
+      const player = fromTeam.players[pIdx];
+      const finalPrice = useCounter ? offer.counterAmount : offer.amount;
+      if ((userTeam.budget || 0) < finalPrice) {
+        UI.showToast(`Saldo insuficiente! Você precisa de ${Data.formatMoney(finalPrice)}.`);
+        return;
+      }
+
+      // Se for aceite de contraproposta, ainda precisa passar pela decisão do jogador!
+      if (useCounter && News && News.evaluatePlayerWillingness) {
+        const pCheck = News.evaluatePlayerWillingness(this.state, player, userTeam, fromTeam, finalPrice, Engine, Data);
+        if (!pCheck.willing) {
+          offer.status = "rejected_player";
+          offer.reason = pCheck.reason;
+          News.addNews(this.state, {
+            category: "PROPOSTA",
+            title: `${player.name} recusou ir para o ${userTeam.short}!`,
+            body: pCheck.reason
+          });
+          this.save();
+          UI.showToast(`${player.name} recusou a transferência!`);
+          this.render();
+          return;
+        }
+      }
+
+      fromTeam.players.splice(pIdx, 1);
+      fromTeam.starters = (fromTeam.starters || []).filter((id) => id !== player.id);
+      while (fromTeam.starters.length < 5) {
+        const next = fromTeam.players.find((p) => !fromTeam.starters.includes(p.id));
+        if (next) fromTeam.starters.push(next.id);
+        else break;
+      }
+      fromTeam.budget = (fromTeam.budget || 450000) + finalPrice;
+      userTeam.budget -= finalPrice;
+      userTeam.players.push(player);
+      list.splice(idx, 1);
+
+      if (News) {
+        News.addNews(this.state, {
+          category: "MERCADO",
+          title: `OFICIAL! ${userTeam.name} contrata ${player.name} do ${fromTeam.short}`,
+          body: `Negociação concluída por ${Data.formatMoney(finalPrice)}! ${player.name} (${player.pos}, OVR ${Data.calcOverall(player)}) é o novo reforço do ${userTeam.name}.`
+        });
+      }
+
+      this.save();
+      UI.showToast(`${player.name} contratado por ${Data.formatMoney(finalPrice)}!`);
+      this.render();
+      requestAnimationFrame(() => {
+        UI.showEventScreen({
+          kind: "signing",
+          kicker: "NOVA CONTRATAÇÃO",
+          club: userTeam,
+          player,
+          title: player.name,
+          subtitle: `Chega do ${fromTeam.name} após negociação oficial para vestir a camisa do ${userTeam.name}!`,
+          highlight: Data.formatMoney(finalPrice),
+          stats: [
+            { label: "Posição", value: player.pos },
+            { label: "Overall", value: String(Data.calcOverall(player)) },
+            { label: "Idade", value: `${player.age} anos` }
+          ],
+          cta: "Apresentar Reforço"
+        });
+      });
+    },
+
+    dismissOutgoingProposal(offerId) {
+      if (!Array.isArray(this.state.outgoingOffers)) return;
+      this.state.outgoingOffers = this.state.outgoingOffers.filter((o) => o.id !== offerId);
+      this.save();
+      this.render();
     },
 
     simulatePlayoffStage() {
@@ -1587,7 +1918,13 @@ window.FM = window.FM || {};
         btn.classList.toggle("active", btn.dataset.tab === this.activeTab);
       });
 
-      const pending = (this.state.offers ? this.state.offers.length : 0) + (this.state.jobOffers ? this.state.jobOffers.length : 0);
+      const outgoingActionable = (this.state.outgoingOffers || []).filter(
+        (o) => o.status === "accepted" || o.status === "counter"
+      ).length;
+      const pending =
+        (this.state.offers ? this.state.offers.length : 0) +
+        (this.state.jobOffers ? this.state.jobOffers.length : 0) +
+        outgoingActionable;
       const badge = document.getElementById("news-badge");
       if (badge) {
         badge.textContent = String(pending);
@@ -2040,6 +2377,7 @@ window.FM = window.FM || {};
       const btnNewSeason = document.getElementById("btn-new-season");
       if (btnNewSeason) {
         btnNewSeason.addEventListener("click", () => {
+          this.applyEndOfSeasonSponsorshipBonuses(this.state.playoffs ? this.state.playoffs.championId : null);
           const prevDivision = this.state.division;
           this.state.league.season = (this.state.league.season || 2026) + 1;
           const newStart = `${this.state.league.season}-03-01`;
@@ -2067,6 +2405,7 @@ window.FM = window.FM || {};
           this.standingsView = "league";
           this.state.jobOffers = [];
           this.state.offers = [];
+          this.state.outgoingOffers = [];
           this.calendarYear = this.state.league.season;
           this.calendarMonth = 3;
           this.selectedCalendarDate = newStart;
@@ -2241,6 +2580,7 @@ window.FM = window.FM || {};
           this.editorTeamId = job.teamId;
           this.state.jobOffers = [];
           this.state.offers = [];
+          this.state.outgoingOffers = [];
           this.selectedSwapStarter = null;
           if (News) {
             News.addNews(this.state, {
@@ -2428,51 +2768,33 @@ window.FM = window.FM || {};
         });
       });
 
-      document.querySelectorAll("[data-buy-player]").forEach((btn) => {
+      document.querySelectorAll("[data-propose-player]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (!this.isTransferWindowOpen()) {
-            UI.showToast("Janela de transferências fechada! Aguarde o fim da temporada.");
-            return;
-          }
-          const fromTeam = this.getTeamById(btn.dataset.buyTeam);
-          const pIdx = fromTeam.players.findIndex((p) => p.id === btn.dataset.buyPlayer);
-          if (pIdx < 0 || fromTeam.players.length <= 6) return;
-          const player = fromTeam.players[pIdx];
-          const price = Data.calcBuyPrice(player);
-          if ((userTeam.budget || 0) < price) {
-            UI.showToast("Saldo insuficiente!");
-            return;
-          }
-          fromTeam.players.splice(pIdx, 1);
-          fromTeam.starters = fromTeam.starters.filter((id) => id !== player.id);
-          while (fromTeam.starters.length < 5) {
-            const next = fromTeam.players.find((p) => !fromTeam.starters.includes(p.id));
-            if (next) fromTeam.starters.push(next.id);
-            else break;
-          }
-          fromTeam.budget = (fromTeam.budget || 450000) + price;
-          userTeam.budget -= price;
-          userTeam.players.push(player);
-          this.save();
-          UI.showToast(`${player.name} contratado por ${Data.formatMoney(price)}!`);
-          this.render();
-          requestAnimationFrame(() => {
-            UI.showEventScreen({
-              kind: "signing",
-              kicker: "NOVA CONTRATAÇÃO",
-              club: userTeam,
-              player,
-              title: player.name,
-              subtitle: `Chega do ${fromTeam.name} para vestir a camisa do ${userTeam.name}!`,
-              highlight: Data.formatMoney(price),
-              stats: [
-                { label: "Posição", value: player.pos },
-                { label: "Overall", value: String(Data.calcOverall(player)) },
-                { label: "Idade", value: `${player.age} anos` }
-              ],
-              cta: "Apresentar Reforço"
-            });
-          });
+          this.openProposalModal(btn.dataset.proposeTeam, btn.dataset.proposePlayer);
+        });
+      });
+
+      document.querySelectorAll("[data-check-outgoing]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.checkOutgoingProposalNow(btn.dataset.checkOutgoing);
+        });
+      });
+
+      document.querySelectorAll("[data-accept-outgoing]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.finalizeOutgoingProposal(btn.dataset.acceptOutgoing, false);
+        });
+      });
+
+      document.querySelectorAll("[data-accept-counter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.finalizeOutgoingProposal(btn.dataset.acceptCounter, true);
+        });
+      });
+
+      document.querySelectorAll("[data-dismiss-outgoing]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.dismissOutgoingProposal(btn.dataset.dismissOutgoing);
         });
       });
 

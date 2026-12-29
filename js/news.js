@@ -227,8 +227,164 @@ window.FM = window.FM || {};
     }
   }
 
+  function getTeamAvgOvr(team, Data) {
+    if (!team || !Array.isArray(team.players) || team.players.length === 0) return 65;
+    const sum = team.players.reduce((acc, p) => acc + Data.calcOverall(p), 0);
+    return sum / team.players.length;
+  }
+
+  function isClubStar(team, player, Data) {
+    if (!team || !player || !Array.isArray(team.players) || team.players.length === 0) return false;
+    const sorted = team.players.slice().sort((a, b) => Data.calcOverall(b) - Data.calcOverall(a));
+    const topCount = Math.min(3, sorted.length);
+    const inTop3 = sorted.slice(0, topCount).some((p) => p.id === player.id);
+    const ovr = Data.calcOverall(player);
+    return inTop3 && (ovr >= 75 || sorted[0].id === player.id);
+  }
+
+  function isSellingClubBetter(state, userTeam, fromTeam, Engine, Data) {
+    if (!userTeam || !fromTeam) return false;
+    const isHigherDivision =
+      state.division === "silver" &&
+      Array.isArray(state.sisterTeams) &&
+      state.sisterTeams.some((t) => t.id === fromTeam.id);
+    if (isHigherDivision) return { better: true, isHigherDivision: true, rankDiff: 10, ovrDiff: getTeamAvgOvr(fromTeam, Data) - getTeamAvgOvr(userTeam, Data) };
+
+    const sorted = Engine.getSortedStandings(state.standings || {});
+    const userRowIdx = sorted.findIndex((r) => r.teamId === userTeam.id);
+    const fromRowIdx = sorted.findIndex((r) => r.teamId === fromTeam.id);
+    const hasPlayed =
+      userRowIdx >= 0 &&
+      fromRowIdx >= 0 &&
+      ((sorted[userRowIdx].played || 0) >= 1 || (sorted[fromRowIdx].played || 0) >= 1);
+    const rankDiff = hasPlayed ? userRowIdx - fromRowIdx : 0; // positivo = clube vendedor está acima na tabela
+    const ovrDiff = getTeamAvgOvr(fromTeam, Data) - getTeamAvgOvr(userTeam, Data);
+    const better = rankDiff >= 2 || ovrDiff >= 2.0 || (rankDiff >= 1 && ovrDiff >= 0.8);
+    return { better, isHigherDivision: false, rankDiff, ovrDiff };
+  }
+
+  function evaluatePlayerWillingness(state, player, userTeam, fromTeam, offerAmount, Engine, Data) {
+    const star = isClubStar(fromTeam, player, Data);
+    const cmp = isSellingClubBetter(state, userTeam, fromTeam, Engine, Data);
+    if (!star || !cmp.better) {
+      return { willing: true, isStar: star, clubIsBetter: cmp.better };
+    }
+
+    const basePrice = Data.calcBuyPrice(player);
+    let refusalChance = 0.68;
+    if (cmp.isHigherDivision) refusalChance += 0.2;
+    if (cmp.rankDiff >= 5) refusalChance += 0.12;
+    if (cmp.ovrDiff >= 4) refusalChance += 0.1;
+    if (offerAmount >= basePrice * 1.25) refusalChance -= 0.16;
+    refusalChance = Math.max(0.45, Math.min(0.92, refusalChance));
+
+    if (rand() < refusalChance) {
+      return {
+        willing: false,
+        isStar: true,
+        clubIsBetter: true,
+        reason: `${player.name} recusou a proposta! Ele é uma das estrelas do ${fromTeam.name}, que está em fase melhor que o ${userTeam.short}, e preferiu continuar no clube.`
+      };
+    }
+    return { willing: true, isStar: true, clubIsBetter: true };
+  }
+
+  function evaluateOutgoingOffer(state, offer, userTeam, fromTeam, Engine, Data) {
+    if (!offer || offer.status !== "pending") return false;
+    if (!userTeam || !fromTeam) {
+      offer.status = "rejected_club";
+      offer.reason = "Clube vendedor não encontrado.";
+      return true;
+    }
+    const player = (fromTeam.players || []).find((p) => p.id === offer.playerId);
+    if (!player || fromTeam.players.length <= 6) {
+      offer.status = "rejected_club";
+      offer.reason = `${fromTeam.name} encerrou a negociação (jogador indisponível ou elenco no limite mínimo).`;
+      addNews(state, {
+        category: "PROPOSTA",
+        title: `Negociação encerrada por ${offer.playerName}`,
+        body: offer.reason
+      });
+      return true;
+    }
+
+    const star = isClubStar(fromTeam, player, Data);
+    const basePrice = Data.calcBuyPrice(player);
+    const askingPrice = star
+      ? Math.round((basePrice * 1.15) / 1000) * 1000
+      : basePrice;
+
+    if (offer.amount < Math.round(askingPrice * 0.85)) {
+      offer.status = "rejected_club";
+      offer.reason = `A diretoria do ${fromTeam.name} recusou ${Data.formatMoney(offer.amount)} por ${player.name} (valor pedido: ${Data.formatMoney(askingPrice)}).`;
+      addNews(state, {
+        category: "PROPOSTA",
+        title: `${fromTeam.short} recusou proposta por ${player.name}`,
+        body: offer.reason
+      });
+      return true;
+    }
+
+    if (offer.amount < askingPrice && !(rand() < 0.32 && offer.amount >= basePrice * 0.96)) {
+      offer.status = "counter";
+      offer.counterAmount = askingPrice;
+      offer.reason = `${fromTeam.name} aceitou negociar ${player.name}, mas fez contraproposta de ${Data.formatMoney(askingPrice)}.`;
+      addNews(state, {
+        category: "PROPOSTA",
+        title: `Contraproposta do ${fromTeam.short} por ${player.name}!`,
+        body: `${offer.reason} Responda na aba Transferências ou Notícias.`
+      });
+      return true;
+    }
+
+    // Clube aceitou o valor — agora o jogador decide se quer ir para o seu clube
+    const pCheck = evaluatePlayerWillingness(state, player, userTeam, fromTeam, offer.amount, Engine, Data);
+    if (!pCheck.willing) {
+      offer.status = "rejected_player";
+      offer.reason = pCheck.reason;
+      addNews(state, {
+        category: "PROPOSTA",
+        title: `${player.name} recusou ir para o ${userTeam.short}!`,
+        body: pCheck.reason
+      });
+      return true;
+    }
+
+    offer.status = "accepted";
+    offer.reason = `${fromTeam.name} e ${player.name} aceitaram a proposta de ${Data.formatMoney(offer.amount)}! Finalize a contratação em Transferências.`;
+    addNews(state, {
+      category: "PROPOSTA",
+      title: `PROPOSTA ACEITA! ${player.name} quer jogar no ${userTeam.short}!`,
+      body: offer.reason
+    });
+    return true;
+  }
+
+  function processOutgoingOffers(state, userTeamId, Engine, Data) {
+    if (!Array.isArray(state.outgoingOffers) || state.outgoingOffers.length === 0) return false;
+    const userTeam = (state.league.teams || []).find((t) => t.id === userTeamId);
+    if (!userTeam) return false;
+    const findTeam = (id) =>
+      (state.league.teams || []).find((t) => t.id === id) ||
+      (Array.isArray(state.sisterTeams) ? state.sisterTeams.find((t) => t.id === id) : null);
+
+    let resolvedAny = false;
+    state.outgoingOffers.forEach((offer) => {
+      if (offer.status === "pending" && (!offer.responseDate || state.currentDate >= offer.responseDate)) {
+        const fromTeam = findTeam(offer.fromTeamId);
+        if (evaluateOutgoingOffer(state, offer, userTeam, fromTeam, Engine, Data)) {
+          resolvedAny = true;
+        }
+      }
+    });
+    return resolvedAny;
+  }
+
   function runDailyWorldEvents(state, userTeamId, isWindowOpen, Engine, Data) {
     let didSomething = false;
+    if (!state.isNationalMode) {
+      didSomething = processOutgoingOffers(state, userTeamId, Engine, Data) || didSomething;
+    }
     if (isWindowOpen && !state.isNationalMode) {
       if (rand() < 0.72) {
         didSomething = runRivalTransfer(state, userTeamId, Data) || didSomething;
@@ -289,6 +445,11 @@ window.FM = window.FM || {};
     addNews,
     addRoundSummaryNews,
     runDailyWorldEvents,
-    generateEndOfSeasonJobOffers
+    generateEndOfSeasonJobOffers,
+    isClubStar,
+    isSellingClubBetter,
+    evaluatePlayerWillingness,
+    evaluateOutgoingOffer,
+    processOutgoingOffers
   };
 })();

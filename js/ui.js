@@ -1701,6 +1701,66 @@ window.FM = window.FM || {};
     `;
   }
 
+  function renderOutgoingOffersList(outgoingOffers, budget, windowOpen) {
+    const { formatMoney } = window.FM.Data;
+    if (!Array.isArray(outgoingOffers) || outgoingOffers.length === 0) return "";
+    const statusBadge = {
+      pending: { label: "Aguardando", cls: "pos-FIXO" },
+      counter: { label: "Contraproposta", cls: "pos-PIVO" },
+      accepted: { label: "Aceita", cls: "pos-ALA" },
+      rejected_club: { label: "Clube Recusou", cls: "pos-GK" },
+      rejected_player: { label: "Jogador Recusou", cls: "pos-GK" }
+    };
+    return `
+      <div class="sub-list">
+        ${outgoingOffers
+          .map((o) => {
+            const st = statusBadge[o.status] || statusBadge.pending;
+            const borderColor =
+              o.status === "accepted"
+                ? "rgba(25,195,125,0.5)"
+                : o.status === "counter"
+                ? "rgba(250,204,21,0.5)"
+                : o.status === "rejected_player" || o.status === "rejected_club"
+                ? "rgba(248,113,113,0.45)"
+                : "rgba(56,189,248,0.4)";
+            return `
+            <div class="sub-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:${borderColor}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span class="club-inline">
+                  ${renderClubLogo({ logo: o.fromTeamLogo, name: o.fromTeamName }, 24)}
+                  <strong>${esc(o.playerName)}</strong>
+                  <span class="muted">(${esc(o.fromTeamShort)} · ${o.playerPos} · OVR ${o.playerOvr})</span>
+                </span>
+                <span class="pos-badge ${st.cls}">${st.label}</span>
+              </div>
+              <div class="muted" style="font-size:0.82rem">${esc(o.reason)}</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <span style="font-size:0.86rem">
+                  Sua oferta: <strong>${formatMoney(o.amount)}</strong>
+                  ${o.status === "counter" && o.counterAmount ? ` · Pedida: <strong style="color:var(--gold)">${formatMoney(o.counterAmount)}</strong>` : ""}
+                </span>
+                <div class="btn-group">
+                  ${
+                    o.status === "pending"
+                      ? `<button class="btn btn-sm btn-blue" data-check-outgoing="${o.id}">Ver Resposta</button>
+                         <button class="btn btn-sm btn-red" data-dismiss-outgoing="${o.id}">Cancelar</button>`
+                      : o.status === "counter"
+                      ? `<button class="btn btn-sm btn-amber" data-accept-counter="${o.id}" ${windowOpen && budget >= (o.counterAmount || 0) ? "" : "disabled"}>Aceitar (${formatMoney(o.counterAmount)})</button>
+                         <button class="btn btn-sm btn-red" data-dismiss-outgoing="${o.id}">Recusar</button>`
+                      : o.status === "accepted"
+                      ? `<button class="btn btn-sm btn-primary" data-accept-outgoing="${o.id}" ${windowOpen && budget >= o.amount ? "" : "disabled"}>Finalizar Contratação</button>
+                         <button class="btn btn-sm" data-dismiss-outgoing="${o.id}">Desistir</button>`
+                      : `<button class="btn btn-sm" data-dismiss-outgoing="${o.id}">Fechar</button>`
+                  }
+                </div>
+              </div>
+            </div>`;
+          })
+          .join("")}
+      </div>`;
+  }
+
   function renderMarketTab(app) {
     const { calcOverall, calcBuyPrice, calcSellValue, calcFreeAgentFee, calcSalary, formatMoney } = window.FM.Data;
     const userTeam = app.getUserTeam();
@@ -1892,6 +1952,21 @@ window.FM = window.FM || {};
         </div>
       </div>
 
+      ${
+        (app.state.outgoingOffers || []).length > 0
+          ? `
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">${ic("transfer")} Minhas Propostas Enviadas (${app.state.outgoingOffers.length})</h2>
+              <p class="muted">Acompanhe as respostas dos clubes e dos jogadores às suas propostas oficiais.</p>
+            </div>
+          </div>
+          ${renderOutgoingOffersList(app.state.outgoingOffers, budget, windowOpen)}
+        </div>`
+          : ""
+      }
+
       <div class="grid-2">
         <div class="card">
           <div class="card-header">
@@ -1998,9 +2073,19 @@ window.FM = window.FM || {};
                     <td><span class="muted" style="font-weight:700;color:${item.pot > item.ovr ? "var(--accent)" : "var(--text-muted)"}">${item.pot}</span></td>
                     <td>${formatMoney(item.value)}</td>
                     <td>
-                      <button class="btn btn-sm btn-primary" data-buy-team="${item.team.id}" data-buy-player="${item.player.id}" ${windowOpen && budget >= item.value && item.team.players.length > 6 ? "" : "disabled"}>
-                        Contratar
-                      </button>
+                      ${(() => {
+                        const activeOffer = (app.state.outgoingOffers || []).find(
+                          (o) =>
+                            o.playerId === item.player.id &&
+                            (o.status === "pending" || o.status === "counter" || o.status === "accepted")
+                        );
+                        if (activeOffer) {
+                          return `<button class="btn btn-sm" disabled>Em negociação</button>`;
+                        }
+                        const canPropose =
+                          windowOpen && budget >= Math.min(10000, Math.round(item.value * 0.7)) && item.team.players.length > 6;
+                        return `<button class="btn btn-sm btn-primary" data-propose-team="${item.team.id}" data-propose-player="${item.player.id}" ${canPropose ? "" : "disabled"}>Propor</button>`;
+                      })()}
                     </td>
                   </tr>`
                         )
@@ -2519,8 +2604,12 @@ window.FM = window.FM || {};
   function renderNewsTab(app) {
     const { formatMoney } = window.FM.Data;
     const offers = app.state.offers || [];
+    const outgoingOffers = app.state.outgoingOffers || [];
     const jobOffers = app.state.jobOffers || [];
     const newsList = app.state.news || [];
+    const userTeam = app.getUserTeam();
+    const userBudget = userTeam ? userTeam.budget || 0 : 0;
+    const windowOpen = app.isTransferWindowOpen();
 
     const catColor = {
       MERCADO: "pos-ALA",
@@ -2598,6 +2687,18 @@ window.FM = window.FM || {};
                 )
                 .join("")}
             </div>`
+          }
+
+          ${
+            !app.state.isNationalMode
+              ? `
+            <h3 style="font-size:0.9rem;color:var(--accent);margin:16px 0 8px">Propostas Enviadas por Você (${outgoingOffers.length})</h3>
+            ${
+              outgoingOffers.length === 0
+                ? `<p class="muted" style="margin-bottom:10px">Você ainda não enviou propostas. Vá na aba Transferências e clique em <strong>Propor</strong> em qualquer atleta.</p>`
+                : renderOutgoingOffersList(outgoingOffers, userBudget, windowOpen)
+            }`
+              : ""
           }
         </div>
 
