@@ -81,6 +81,11 @@ window.FM = window.FM || {};
       if (document.getElementById("j-mg-overlay")) return; // Minigame controla Space/Enter
 
       if (e.key === "Escape") {
+        const playModal = document.getElementById("qf-play-modal");
+        if (playModal) {
+          playModal.remove();
+          return;
+        }
         const propOverlay = document.getElementById("fm-proposal-overlay");
         if (propOverlay) {
           propOverlay.remove();

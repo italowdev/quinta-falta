@@ -1977,24 +1977,83 @@ window.FM = window.FM || {};
       }
     },
 
+    openPlayModeModal() {
+      const old = document.getElementById("qf-play-modal");
+      if (old) old.remove();
+
+      const ic = (name, cls) => (window.FM.Icons ? window.FM.Icons.get(name, cls) : "");
+      const savedJourney = window.FM.JourneyData ? window.FM.JourneyData.loadJourney() : null;
+      const overlay = document.createElement("div");
+      overlay.id = "qf-play-modal";
+      overlay.className = "event-overlay";
+      overlay.innerHTML = `
+        <div class="event-card" style="max-width:640px;width:92vw;text-align:left">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+              <div class="event-kicker">ESCOLHA COMO JOGAR</div>
+              <h2 style="margin:4px 0 0;font-size:1.35rem">Qual modo você quer jogar agora?</h2>
+            </div>
+            <button type="button" class="btn btn-sm" id="btn-close-play-modal">Fechar</button>
+          </div>
+
+          <div class="qf-play-modal-grid">
+            <div class="qf-play-mode-card">
+              <div>
+                <span class="pos-badge pos-ALA" style="margin-bottom:8px;display:inline-block">TREINADOR</span>
+                <h3 style="margin:0 0 6px;font-size:1.15rem">${ic("futsal-ball", "qf-green")} Modo Manager</h3>
+                <p class="muted" style="font-size:0.84rem;line-height:1.45">Comande clubes reais da LNF, LNF Silver, Brasileiro, Taça Brasil, Copa LNF e Desafio dos Estados. Monte táticas, gerencie finanças e busque títulos.</p>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-modal-manager" style="width:100%">Entrar no Modo Manager</button>
+            </div>
+
+            <div class="qf-play-mode-card amber">
+              <div>
+                <span class="pos-badge pos-PIVO" style="margin-bottom:8px;display:inline-block">CARREIRA DE ATLETA</span>
+                <h3 style="margin:0 0 6px;font-size:1.15rem">${ic("sparkle", "qf-gold")} Modo Minha Jornada</h3>
+                <p class="muted" style="font-size:0.84rem;line-height:1.45">Crie seu atleta da várzea até a Seleção Brasileira, evolua atributos e habilidades especiais, dispute minigames e viva grandes momentos em quadra.</p>
+              </div>
+              <button type="button" class="btn btn-amber" id="btn-modal-journey" style="width:100%">
+                ${savedJourney ? `Continuar (${savedJourney.athlete.nickname})` : "Entrar em Minha Jornada"}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      const close = () => overlay.remove();
+      overlay.querySelector("#btn-close-play-modal").addEventListener("click", close);
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay) close();
+      });
+      overlay.querySelector("#btn-modal-manager").addEventListener("click", () => {
+        close();
+        this.startView = "manager_setup";
+        this.mobileStartView = "manager_setup";
+        this.render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      overlay.querySelector("#btn-modal-journey").addEventListener("click", () => {
+        close();
+        if (window.FM.JourneyUI) window.FM.JourneyUI.open(false);
+      });
+    },
+
     bindStartScreenEvents() {
       const openJourney = (forceNew) => {
         if (window.FM.JourneyUI) window.FM.JourneyUI.open(forceNew);
       };
-      const scrollToManager = () => {
-        if (window.FM.Desktop && window.FM.Desktop.isMobileApp && window.FM.Desktop.isMobileApp()) {
-          this.mobileStartView = "manager_setup";
-          this.render();
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          return;
-        }
-        const el = document.getElementById("manager-careers-section");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      const openManagerPage = () => {
+        this.startView = "manager_setup";
+        this.mobileStartView = "manager_setup";
+        this.render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
-      const btnMobileBack = document.getElementById("btn-mobile-back-home");
-      if (btnMobileBack) {
-        btnMobileBack.addEventListener("click", () => {
+      const btnBackHome = document.getElementById("btn-start-back-home") || document.getElementById("btn-mobile-back-home");
+      if (btnBackHome) {
+        btnBackHome.addEventListener("click", () => {
+          this.startView = "home";
           this.mobileStartView = "home";
           this.render();
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2003,10 +2062,12 @@ window.FM = window.FM || {};
 
       const btnHeaderPlay = document.getElementById("btn-header-play");
       if (btnHeaderPlay) {
-        btnHeaderPlay.addEventListener("click", () => {
-          const el = document.getElementById("journey-banner-section") || document.getElementById("manager-careers-section");
-          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
+        btnHeaderPlay.addEventListener("click", () => this.openPlayModeModal());
+      }
+
+      const btnFooterPlay = document.getElementById("btn-footer-play");
+      if (btnFooterPlay) {
+        btnFooterPlay.addEventListener("click", () => this.openPlayModeModal());
       }
 
       const btnHeroMobile = document.getElementById("btn-hero-mobile");
@@ -2024,10 +2085,10 @@ window.FM = window.FM || {};
       if (btnHeroJourney) btnHeroJourney.addEventListener("click", () => openJourney(false));
 
       const btnHeaderManager = document.getElementById("btn-header-manager");
-      if (btnHeaderManager) btnHeaderManager.addEventListener("click", scrollToManager);
+      if (btnHeaderManager) btnHeaderManager.addEventListener("click", openManagerPage);
 
       const btnHeroManager = document.getElementById("btn-hero-manager");
-      if (btnHeroManager) btnHeroManager.addEventListener("click", scrollToManager);
+      if (btnHeroManager) btnHeroManager.addEventListener("click", openManagerPage);
 
       const btnHowto = document.getElementById("btn-header-howto");
       if (btnHowto) {

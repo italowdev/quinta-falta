@@ -2292,9 +2292,10 @@ window.FM = window.FM || {};
 
     const isMobileApp = Boolean(window.FM.Desktop && window.FM.Desktop.isMobileApp && window.FM.Desktop.isMobileApp());
     const isDesktopApp = Boolean(window.FM.Desktop && window.FM.Desktop.isTauri && window.FM.Desktop.isTauri() && !isMobileApp);
+    const startView = app.startView || app.mobileStartView || "home";
 
-    // Versão APK Mobile — Tela Principal limpa (apenas Hero com Modo Manager + Minha Jornada + Sobre o Jogo)
-    if (isMobileApp && app.mobileStartView !== "manager_setup") {
+    // 1. Versão APK Mobile — Tela Principal limpa
+    if (isMobileApp && startView !== "manager_setup") {
       return `
       <div class="welcome-screen mobile-app-home">
         <header class="home-header">
@@ -2370,21 +2371,117 @@ window.FM = window.FM || {};
       `;
     }
 
-    const topSectionHtml = isMobileApp
-      ? `
+    // 2. Versão Web — Tela cheia (Hero 100vh + Sobre o Jogo abaixo + Modal JOGAR AQUI!)
+    if (!isMobileApp && !isDesktopApp && startView !== "manager_setup") {
+      return `
+      <div class="web-landing-screen">
+        <div class="web-hero-stage">
+          <header class="home-header">
+            <div class="home-brand">
+              <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
+              <span class="home-wordmark">Quinta Falta</span>
+            </div>
+            <button class="home-update-pill" id="btn-header-play">
+              <span class="home-pulse-dot"></span> JOGAR AQUI!
+            </button>
+            <div class="home-nav-links">
+              <button class="home-link-btn" id="btn-header-manager">Modo Manager</button>
+              <button class="home-link-btn" id="btn-header-journey">Modo Minha Jornada</button>
+            </div>
+          </header>
+
+          <section class="welcome-hero hero-split">
+            <div class="hero-copy">
+              <h1>Cinco em quadra.<br />Nenhuma falta sobrando.</h1>
+              <p>
+                Assuma a prancheta dos clubes da LNF e LNF Silver ou crie seu atleta na várzea até a Seleção Brasileira.
+                <span class="hero-inline-tag">${ic("futsal-ball")} Futsal Brasileiro 2026</span>
+              </p>
+              <div class="hero-cta-row">
+                <a class="btn btn-primary hero-cta-btn" id="btn-hero-mobile" href="assets/downloads/QuintaFalta-Mobile.apk" download="QuintaFalta-Mobile.apk" data-apk-ready="true" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão Mobile</a>
+                <a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>
+              </div>
+            </div>
+            <div class="hero-visual-3d">
+              <img class="hero-card-3d" src="assets/hero-falcao-3d.jpg" alt="Quinta Falta 3D" />
+            </div>
+          </section>
+
+          <div class="web-scroll-cue">↓ Role para baixo e conheça tudo sobre o Quinta Falta</div>
+        </div>
+
+        <section class="web-about-section">
+          <div class="card">
+            <div class="card-header" style="margin-bottom:12px">
+              <div>
+                <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">SOBRE O JOGO</span>
+                <h2 class="card-title" style="font-size:1.35rem">${ic("trophy", "qf-gold")} O Simulador Definitivo de Futsal Brasileiro</h2>
+                <p class="muted" style="margin-top:4px">Jogue direto no navegador, baixe no Windows PC ou leve no bolso com o aplicativo Android.</p>
+              </div>
+              <button class="btn btn-amber" id="btn-footer-play">${ic("futsal-ball")} JOGAR AQUI!</button>
+            </div>
+
+            <div class="web-features-grid">
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("users", "qf-green")}</div>
+                <h3>Modo Manager Completo</h3>
+                <p class="muted">Comande clubes reais da LNF, LNF Silver, Brasileiro, Taça Brasil, Copa LNF e Desafio dos Estados. Ajuste formações (3-1, 2-2, 4-0), estilo de jogo, marcação, intensidade, goleiro-linha e substituições volantes ao vivo.</p>
+              </div>
+
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("sparkle", "qf-gold")}</div>
+                <h3>Modo Minha Jornada</h3>
+                <p class="muted">Crie seu próprio atleta do zero, faça treinos pré-jogo, encare decisões criativas com leitura defensiva, minigames de finalização/drible/passe/defesa, evolua atributos e chegue à Seleção Brasileira.</p>
+              </div>
+
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("stadium", "qf-blue")}</div>
+                <h3>Transmissão Tática 2D</h3>
+                <p class="muted">Acompanhe cada lance em uma quadra 2D estilo transmissão esportiva com placar integrado, câmera acompanhando a bola, linhas de passe, comemorações de gol e narração visual em tempo real.</p>
+              </div>
+
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("transfer", "qf-amber")}</div>
+                <h3>Mercado de Propostas Realista</h3>
+                <p class="muted">Envie propostas oficiais por atletas rivais, negocie contrapropostas, lide com recusas de estrelas de clubes rivais e receba bônus anual de patrocínios para todos os clubes.</p>
+              </div>
+
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("chart-up", "qf-green")}</div>
+                <h3>Análise Pós-Jogo &amp; Notas</h3>
+                <p class="muted">Avaliações individuais reais por posição (Goleiro, Fixo, Ala e Pivô), decisões contextuais do treinador durante a partida e relatório tático explicando o resultado.</p>
+              </div>
+
+              <div class="web-feature-card">
+                <div class="mobile-info-ic">${ic("bolt", "qf-amber")}</div>
+                <h3>Web, PC Windows &amp; Android APK</h3>
+                <p class="muted">Jogue grátis online agora mesmo ou instale a versão nativa no PC ou celular com suporte offline e salvamento local de até 3 carreiras + Minha Jornada.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      `;
+    }
+
+    // 3. Página dedicada do Modo Manager (ou tela Desktop Tauri)
+    const topSectionHtml =
+      startView === "manager_setup"
+        ? `
         <header class="home-header" style="margin-bottom:12px">
-          <button class="btn btn-sm" id="btn-mobile-back-home">← Voltar ao Início</button>
-          <span class="home-wordmark" style="font-size:1rem">${ic("futsal-ball")} Modo Manager</span>
+          <button class="btn btn-sm" id="btn-start-back-home">← Voltar ao Início</button>
+          <span class="home-wordmark" style="font-size:1rem">${ic("futsal-ball")} Modo Manager — Escolha sua Carreira</span>
+          <button class="btn btn-sm btn-amber" id="btn-header-journey">${ic("sparkle")} Ir p/ Minha Jornada</button>
         </header>
       `
-      : `
+        : `
         <header class="home-header">
           <div class="home-brand">
             <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
             <span class="home-wordmark">Quinta Falta</span>
           </div>
           <button class="home-update-pill" id="btn-header-play">
-            <span class="home-pulse-dot"></span> JOGAR AGORA
+            <span class="home-pulse-dot"></span> JOGAR AQUI!
           </button>
           <div class="home-nav-links">
             <button class="home-link-btn" id="btn-header-manager">Modo Manager</button>
@@ -2400,37 +2497,14 @@ window.FM = window.FM || {};
               <span class="hero-inline-tag">${ic("futsal-ball")} Futsal Brasileiro 2026</span>
             </p>
             <div class="hero-cta-row">
-              ${
-                isDesktopApp
-                  ? `<button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
-                     <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>`
-                  : `<a class="btn btn-primary hero-cta-btn" id="btn-hero-mobile" href="assets/downloads/QuintaFalta-Mobile.apk" download="QuintaFalta-Mobile.apk" data-apk-ready="true" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão Mobile</a>
-                     <a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>`
-              }
+              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
+              <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>
             </div>
           </div>
           <div class="hero-visual-3d">
             <img class="hero-card-3d" src="assets/hero-falcao-3d.jpg" alt="Quinta Falta 3D" />
           </div>
         </section>
-
-        <div class="card journey-banner" id="journey-banner-section">
-          <div class="card-header" style="margin-bottom:0">
-            <div>
-              <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">MODO CARREIRA DE JOGADOR</span>
-              <h2 class="card-title" style="font-size:1.2rem">${ic("sparkle", "qf-gold")} Minha Jornada — Da Várzea à Seleção</h2>
-              <p class="muted" style="margin-top:4px">Treino pré-jogo obrigatório, lances 2D em quadra, jogos extras escondidos, empresário e contratos 100% nacionais.</p>
-            </div>
-            <div class="btn-group">
-              ${
-                savedJourney
-                  ? `<button class="btn btn-primary" id="btn-continue-journey">Continuar (${esc(savedJourney.athlete.nickname)} · OVR ${savedJourney.athlete.ovr})</button>
-                     <button class="btn btn-amber" id="btn-new-journey">Nova Jornada</button>`
-                  : `<button class="btn btn-amber" id="btn-new-journey">Começar Minha Jornada</button>`
-              }
-            </div>
-          </div>
-        </div>
       `;
 
     return `
