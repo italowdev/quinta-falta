@@ -1758,7 +1758,7 @@ window.FM = window.FM || {};
     return `
       <div class="welcome-screen">
         <div class="welcome-hero">
-          <img class="hero-logo-img" src="assets/logo-quinta-falta.svg" alt="Quinta Falta" />
+          <img class="hero-logo-img" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
           <h1>Seja bem-vindo ao Quinta Falta</h1>
           <p>Assuma a prancheta, comande o rodízio do quarteto, controle as 5 faltas e leve seu clube ao título nas quadras do Brasil.</p>
         </div>

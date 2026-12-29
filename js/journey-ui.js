@@ -1076,7 +1076,7 @@ window.FM = window.FM || {};
         <div class="journey-shell">
           <div class="topbar journey-topbar">
             <div class="brand">
-              <img class="brand-logo-img" src="assets/logo-quinta-falta.svg" alt="5F" />
+              <img class="brand-logo-img" src="assets/logo-quinta-falta.png" alt="5F" />
               <div>
                 <h1>Minha Jornada</h1>
                 <span class="subtitle">${esc(s.athlete.nickname)} · ${esc(s.club.short)} · OVR ${s.athlete.ovr}</span>
