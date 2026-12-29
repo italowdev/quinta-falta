@@ -204,136 +204,221 @@ window.FM = window.FM || {};
       const a = s.athlete;
       const nextFx = s.fixtures.find((f) => !f.played);
       const trained = Boolean(s.preMatchTrained);
+      const playedCount = s.fixtures.filter((f) => f.played).length;
+      const avgRating = s.stats.seasonMatches > 0 ? (s.stats.seasonRatingSum / s.stats.seasonMatches).toFixed(1) : "-";
+      const topExtra = (s.extrasInvites || [])[0] || null;
+      const stars = Math.max(1, Math.min(5, Math.round((a.ovr - 52) / 8)));
+      const starsHtml = Array.from({ length: 5 })
+        .map((_, i) => `<span style="color:${i < stars ? "#EABF53" : "#475569"}">★</span>`)
+        .join("");
 
       return `
-        ${
-          s.selecaoCallup
-            ? `<div class="card" style="margin-bottom:14px;border-color:rgba(250,204,21,0.7);background:rgba(250,204,21,0.12)">
-                <div class="card-header" style="margin-bottom:0">
-                  <div>
-                    <h3 style="color:var(--gold)">🇧🇷 CONVOCADO PARA A SELEÇÃO BRASILEIRA!</h3>
-                    <p class="muted">Amistoso contra <strong>${esc(s.selecaoCallup.opponent)}</strong> liberado para jogar!</p>
+        <div class="mgr-dashboard">
+          ${
+            s.selecaoCallup
+              ? `<div class="card" style="border-color:#EABF53;background:linear-gradient(105deg,rgba(234,191,83,0.18),#19283B)">
+                  <div class="card-header" style="margin-bottom:0">
+                    <div>
+                      <h3 style="color:#EABF53">🇧🇷 CONVOCADO PARA A SELEÇÃO BRASILEIRA!</h3>
+                      <p class="muted">Amistoso contra <strong>${esc(s.selecaoCallup.opponent)}</strong> liberado para jogar!</p>
+                    </div>
+                    <button class="btn btn-amber" id="j-play-selecao">Jogar pela Seleção 🇧🇷</button>
                   </div>
-                  <button class="btn btn-amber" id="j-play-selecao">Jogar pela Seleção 🇧🇷</button>
-                </div>
-              </div>`
-            : ""
-        }
-        ${
-          s.pendingEvent
-            ? `<div class="card" style="margin-bottom:14px;border-color:rgba(56,189,248,0.65);background:rgba(56,189,248,0.1)">
-                <h3 style="color:var(--blue);margin-bottom:4px">💬 ${esc(s.pendingEvent.title)}</h3>
-                <p class="muted" style="margin-bottom:10px">${esc(s.pendingEvent.desc)}</p>
-                <div class="btn-group">
-                  ${s.pendingEvent.choices
-                    .map((c) => `<button class="btn btn-sm btn-blue" data-j-event-choice="${c.id}">${esc(c.label)}</button>`)
-                    .join("")}
-                </div>
-              </div>`
-            : ""
-        }
+                </div>`
+              : ""
+          }
+          ${
+            s.transferWindowOpen
+              ? `<div class="card" style="border-color:#EABF53;background:linear-gradient(105deg,rgba(234,191,83,0.16),#19283B)">
+                  <div class="card-header" style="margin-bottom:8px">
+                    <div>
+                      <h3 style="color:#EABF53">🔁 JANELA DE FIM DE TEMPORADA ${s.season} ABERTA!</h3>
+                      <p class="muted">3 clubes brasileiros demonstraram interesse (fixos nesta janela). Escolha um destino ou fique no ${esc(s.club.name)}!</p>
+                    </div>
+                    <div class="btn-group">
+                      <button class="btn btn-amber btn-sm" id="j-open-window-offers">Ver 3 Clubes Interessados</button>
+                      <button class="btn btn-primary btn-sm" id="j-stay-club">Ficar no ${esc(s.club.short)} (Temp. ${s.season + 1})</button>
+                    </div>
+                  </div>
+                </div>`
+              : ""
+          }
+          ${
+            s.pendingEvent
+              ? `<div class="card" style="border-color:#19C37D;background:rgba(25,195,125,0.1)">
+                  <h3 style="color:#19C37D;margin-bottom:4px">💬 ${esc(s.pendingEvent.title)}</h3>
+                  <p class="muted" style="margin-bottom:10px">${esc(s.pendingEvent.desc)}</p>
+                  <div class="btn-group">
+                    ${s.pendingEvent.choices
+                      .map((c) => `<button class="btn btn-sm btn-blue" data-j-event-choice="${c.id}">${esc(c.label)}</button>`)
+                      .join("")}
+                  </div>
+                </div>`
+              : ""
+          }
 
-        <div class="grid-2">
-          <div class="card">
-            <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
-              ${D.renderAvatarSVG(a, s.club.color, 82)}
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <h2 class="card-title" style="margin:0">${esc(a.nickname)} #${a.shirtNumber}</h2>
-                  <span class="pos-badge pos-${a.pos}">${a.pos}</span>
-                  <span class="ovr-badge ${a.ovr >= 82 ? "ovr-gold" : a.ovr >= 72 ? "ovr-silver" : "ovr-bronze"}">${a.ovr}</span>
-                </div>
-                <p class="muted">${esc(a.firstName)} ${esc(a.lastName)} · ${a.age} anos · 🇧🇷 ${esc(a.city)} (${a.state})</p>
-                <div class="club-inline" style="margin-top:6px">
-                  ${clubLogo(s.club, 22)}
-                  <strong>${esc(s.club.name)}</strong>
-                  <span class="muted">(${esc(a.roleStatus)})</span>
+          <!-- Linha 1: Banner do Atleta + Treino/Próximo Jogo -->
+          <div class="dash-row-top">
+            <div class="dash-club-banner" style="--club-accent:${esc(s.club.color || "#19C37D")}">
+              <div class="dash-banner-left">
+                ${D.renderAvatarSVG(a, s.club.color, 86)}
+                <div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                    <h2 class="dash-club-name" style="margin:0">${esc(a.nickname)} #${a.shirtNumber}</h2>
+                    <span class="pos-badge pos-${a.pos}">${a.pos}</span>
+                    ${s.streak >= 2 ? `<span class="pos-badge pos-GK">🔥 Embalado x${s.streak}</span>` : ""}
+                  </div>
+                  <p class="dash-club-sub">${esc(s.club.name)} (${esc(a.roleStatus)}) · ${a.age} anos · 🇧🇷 ${esc(a.city)} (${a.state})</p>
+                  <div class="dash-stars">${starsHtml} <span class="muted" style="font-size:0.78rem;margin-left:6px">OVR <strong style="color:#EABF53">${a.ovr}</strong> / POT ${a.pot}</span></div>
                 </div>
               </div>
+              <div class="dash-slogan">DA VÁRZEA<br />ATÉ A<br />SELEÇÃO!</div>
             </div>
 
-            <div class="stats-grid" style="margin-bottom:10px">
-              <div class="stat-box"><div class="val" style="color:var(--accent)">${JE().formatMoney(s.finances.balance)}</div><div class="lbl">Saldo</div></div>
-              <div class="stat-box"><div class="val">${JE().formatMoney(s.contract.salary)}</div><div class="lbl">Salário/Mês</div></div>
-              <div class="stat-box"><div class="val" style="color:${a.fitness < 45 ? "#f87171" : "#4ade80"}">${a.fitness}%</div><div class="lbl">Físico</div></div>
-            </div>
-
-            <div class="stats-grid" style="margin-bottom:12px">
-              <div class="stat-box"><div class="val">${a.morale}%</div><div class="lbl">Moral</div></div>
-              <div class="stat-box"><div class="val">${a.coachTrust}%</div><div class="lbl">Confiança</div></div>
-              <div class="stat-box"><div class="val" style="color:var(--gold)">${a.pot}</div><div class="lbl">Potencial</div></div>
-            </div>
-
-            <div class="j-rep-grid">
-              <div class="j-rep-box">
-                <div class="muted" style="font-size:0.74rem">Reputação Profissional</div>
-                <div class="j-bar"><span style="width:${s.reputation.pro}%;background:#38bdf8"></span></div>
-                <strong>${s.reputation.pro}/100</strong>
+            <div class="card dash-next-match">
+              <div class="dash-card-head">
+                <span class="dash-card-title">${s.transferWindowOpen ? "🔁 Fim de Temporada" : trained ? "🏆 Passo 2: Dia de Jogo!" : "🏋️ Passo 1: Treino Obrigatório"}</span>
+                <span class="muted" style="font-size:0.75rem">${playedCount}/${s.fixtures.length} jogos</span>
               </div>
-              <div class="j-rep-box">
-                <div class="muted" style="font-size:0.74rem">Reputação na Várzea</div>
-                <div class="j-bar"><span style="width:${s.reputation.varzea}%;background:#f59e0b"></span></div>
-                <strong>${s.reputation.varzea}/100</strong>
-              </div>
+
+              ${
+                a.injuredDays > 0
+                  ? `<div class="fatigue-alert-banner">🏥 Lesionado (${a.injuredDays} dia(s)). Avance para recuperar!</div>
+                     <button class="btn btn-amber" id="j-adv-day" style="width:100%">🏥 Descansar +1 Dia</button>`
+                  : s.transferWindowOpen || !nextFx
+                  ? `<p class="muted" style="margin:10px 0">Todas as rodadas foram concluídas! Escolha entre os 3 clubes interessados ou renove no clube atual.</p>
+                     <div class="btn-group">
+                       <button class="btn btn-amber" id="j-open-window-offers" style="flex:1">Ver 3 Clubes</button>
+                       <button class="btn btn-primary" id="j-stay-club" style="flex:1">Ficar (Temp. ${s.season + 1})</button>
+                     </div>`
+                  : `
+                    <div class="dash-versus" style="margin:4px 0 8px">
+                      <div class="dash-vs-team">${clubLogo(s.club, 40)}<span>${esc(s.club.short)}</span></div>
+                      <span class="dash-vs-x">X</span>
+                      <div class="dash-vs-team">${clubLogo({ logo: nextFx.opponentLogo, color: nextFx.opponentColor }, 40)}<span>${esc(nextFx.opponentShort)}</span></div>
+                    </div>
+                    ${
+                      !trained
+                        ? `
+                          <div class="j-drill-grid" style="margin-bottom:8px">
+                            ${D.TRAINING_DRILLS.slice(0, 5)
+                              .map(
+                                (d) => `
+                              <button class="btn btn-sm j-drill-btn" data-j-train="${d.id}" title="${esc(d.desc)}">
+                                <span>${esc(d.name.split(" ")[0])}</span>
+                                <span class="muted" style="font-size:0.68rem">-${d.energyCost}%</span>
+                              </button>`
+                              )
+                              .join("")}
+                            <button class="btn btn-sm btn-amber j-drill-btn" data-j-train="recuperacao">
+                              <span>💆 Recup.</span><span style="font-size:0.68rem">+Físico</span>
+                            </button>
+                          </div>
+                          <button class="btn" disabled style="width:100%">🔒 Treine acima para liberar o jogo</button>
+                        `
+                        : `<button class="btn btn-primary" id="j-start-match" style="width:100%">▶ Jogar Partida (Rodada ${nextFx.round})</button>`
+                    }
+                  `
+              }
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="card-title">${trained ? "Passo 2: Dia de Jogo!" : "Passo 1: Treino Pré-Jogo (Obrigatório)"}</h2>
-                <p class="muted">${trained ? "Treino concluído! Você está pronto para entrar em quadra." : "Escolha seu treino da semana para liberar a próxima partida."}</p>
+          <!-- Linha 2: Números da Temporada + Reputação & Objetivos + Extra em Destaque -->
+          <div class="dash-row-mid">
+            <div class="card dash-card">
+              <div class="dash-card-head">
+                <span class="dash-card-title">📈 Temporada ${s.season} em Números</span>
+                <button class="dash-link" data-j-tab="atleta">Ver Atleta →</button>
               </div>
-              <span class="club-pill">${JE().formatDateBR(s.currentDate)}</span>
+              <div class="dash-ved-grid">
+                <div class="dash-ved-box"><strong>${s.stats.seasonGoals}</strong><span>Gols</span></div>
+                <div class="dash-ved-box"><strong>${s.stats.seasonAssists}</strong><span>Assist.</span></div>
+                <div class="dash-ved-box"><strong style="color:#EABF53">${avgRating}</strong><span>Nota Média</span></div>
+              </div>
+              <div style="margin-bottom:10px">
+                <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:4px">
+                  <span class="muted">Confiança do Treinador (${esc(a.roleStatus)})</span><strong>${a.coachTrust}%</strong>
+                </div>
+                <div class="j-bar"><span style="width:${a.coachTrust}%;background:#19C37D"></span></div>
+              </div>
+              <div class="j-rep-grid">
+                <div class="j-rep-box">
+                  <div class="muted" style="font-size:0.7rem">Rep. Profissional</div>
+                  <div class="j-bar"><span style="width:${s.reputation.pro}%;background:#19C37D"></span></div>
+                  <strong>${s.reputation.pro}/100</strong>
+                </div>
+                <div class="j-rep-box">
+                  <div class="muted" style="font-size:0.7rem">Rep. na Várzea</div>
+                  <div class="j-bar"><span style="width:${s.reputation.varzea}%;background:#EABF53"></span></div>
+                  <strong>${s.reputation.varzea}/100</strong>
+                </div>
+              </div>
             </div>
 
-            ${
-              a.injuredDays > 0
-                ? `<div class="fatigue-alert-banner">🏥 Lesionado (${a.injuredDays} dia(s)). Avance o dia para se recuperar!</div>
-                   <button class="btn btn-amber" id="j-adv-day" style="width:100%;margin-bottom:12px">🏥 Descansar e Avançar +1 Dia</button>`
-                : !nextFx
-                ? `<p class="muted" style="margin-bottom:10px">Temporada concluída! Avance para iniciar a próxima temporada.</p>
-                   <button class="btn btn-primary" id="j-adv-day" style="width:100%;margin-bottom:12px">Iniciar Próxima Temporada</button>`
-                : `
-                  <div class="sub-row" style="margin-bottom:12px">
-                    <span class="club-inline">
-                      ${clubLogo(s.club, 24)} <strong>${esc(s.club.short)}</strong>
-                      <span class="muted">x</span>
-                      <strong>${esc(nextFx.opponentShort)}</strong> ${clubLogo({ logo: nextFx.opponentLogo, color: nextFx.opponentColor }, 24)}
-                    </span>
-                    <span class="muted">Rodada ${nextFx.round} · ${JE().formatDateBR(nextFx.date)}</span>
-                  </div>
+            <div class="card dash-card">
+              <div class="dash-card-head">
+                <span class="dash-card-title">🎯 Objetivos da Temporada</span>
+              </div>
+              <div class="sub-list">
+                ${s.goals.map((g) => `<div class="sub-row" style="font-size:0.8rem"><span>${g.done ? "✅" : "⬜"} ${esc(g.text)}</span></div>`).join("")}
+              </div>
+            </div>
 
-                  ${
-                    !trained
-                      ? `
-                        <div class="j-drill-grid" style="margin-bottom:12px">
-                          ${D.TRAINING_DRILLS.map(
-                            (d) => `
-                            <button class="btn btn-sm j-drill-btn" data-j-train="${d.id}" title="${esc(d.desc)}">
-                              <span>${esc(d.name)}</span>
-                              <span class="muted" style="font-size:0.68rem">-${d.energyCost}%</span>
-                            </button>`
-                          ).join("")}
-                          <button class="btn btn-sm btn-amber j-drill-btn" data-j-train="recuperacao" title="Recupera físico sem risco de lesão">
-                            <span>💆 Recuperação Física</span>
-                            <span style="font-size:0.68rem">+Físico</span>
-                          </button>
-                        </div>
-                        <button class="btn" disabled style="width:100%;opacity:0.55">🔒 Faça o treino acima para liberar o jogo</button>
-                      `
-                      : `
-                        <button class="btn btn-primary" id="j-start-match" style="width:100%;padding:13px;font-size:0.98rem;margin-bottom:8px">
-                          ⚽ Jogar Partida Agora (Rodada ${nextFx.round})
-                        </button>
-                      `
-                  }
-                `
-            }
+            <div class="card dash-card">
+              <div class="dash-card-head">
+                <span class="dash-card-title">🔥 Convite de Extra (Várzea)</span>
+                <button class="dash-link" data-j-tab="mercado">Ver Extras →</button>
+              </div>
+              ${
+                topExtra
+                  ? `
+                    <div class="dash-market-row" style="flex-direction:column;align-items:stretch;gap:8px">
+                      <div style="display:flex;justify-content:space-between;align-items:center">
+                        <span class="pos-badge pos-ALA">${JE().formatMoney(topExtra.fee)}</span>
+                        <span class="j-risk-badge j-risk-${topExtra.risk.cls}">Risco: ${esc(topExtra.risk.label)}</span>
+                      </div>
+                      <strong style="font-size:0.86rem">${esc(topExtra.title)}</strong>
+                      <button class="btn btn-sm ${topExtra.risk.pct >= 48 ? "btn-red" : "btn-amber"}" data-j-play-extra="${topExtra.id}" style="width:100%">
+                        ${topExtra.risk.pct > 0 ? "Jogar Escondido" : "Jogar Extra"} (-${topExtra.energyCost}% Físico)
+                      </button>
+                    </div>
+                  `
+                  : `<p class="muted">Sem convites de várzea no momento.</p>`
+              }
+            </div>
+          </div>
 
-            <h3 style="font-size:0.86rem;color:var(--gold);margin:12px 0 6px">Objetivos da Temporada</h3>
-            <div class="sub-list">
-              ${s.goals.map((g) => `<div class="sub-row"><span>${g.done ? "✅" : "⬜"} ${esc(g.text)}</span></div>`).join("")}
+          <!-- Linha 3: Contrato + Últimas Notícias -->
+          <div class="grid-2">
+            <div class="card dash-card">
+              <div class="dash-card-head">
+                <span class="dash-card-title">📄 Contrato &amp; Empresário</span>
+                <button class="dash-link" data-j-tab="mercado">Gerenciar →</button>
+              </div>
+              <div class="dash-ved-grid" style="margin-bottom:0">
+                <div class="dash-ved-box"><strong>${s.contract.type.toUpperCase()}</strong><span>Vínculo</span></div>
+                <div class="dash-ved-box"><strong style="color:#19C37D">${JE().formatMoney(s.contract.salary)}</strong><span>Salário/Mês</span></div>
+                <div class="dash-ved-box"><strong>${esc(s.agent.name.split(" ")[0])}</strong><span>Empresário</span></div>
+              </div>
+            </div>
+
+            <div class="card dash-card">
+              <div class="dash-card-head">
+                <span class="dash-card-title">📰 Últimas Notícias</span>
+                <button class="dash-link" data-j-tab="vida">Ver Mais →</button>
+              </div>
+              <div class="dash-news-list">
+                ${s.news
+                  .slice(0, 2)
+                  .map(
+                    (n) => `
+                  <div class="dash-news-item">
+                    <strong>${esc(n.title)}</strong>
+                    <p class="muted">${esc(n.body)}</p>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
             </div>
           </div>
         </div>
@@ -575,17 +660,26 @@ window.FM = window.FM || {};
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Banner de resultado no fim da animação
-      if (play && p >= 0.78) {
+      // Banner + confetes na mini-quadra quando sai gol/assistência
+      if (play && p >= 0.65 && play.success && (play.kind === "goal" || play.kind === "assist")) {
+        const cols = ["#19C37D", "#EABF53", "#F1F5F9"];
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2;
+          const dist = (p - 0.65) * 140;
+          ctx.fillStyle = cols[i % cols.length];
+          ctx.fillRect(W - pad - 18 + Math.cos(ang) * dist, H / 2 + Math.sin(ang) * dist, 4, 4);
+        }
+      }
+      if (play && p >= 0.72) {
         const bw = 250;
         const bh = 38;
-        ctx.fillStyle = play.success ? "rgba(5, 28, 16, 0.92)" : "rgba(42, 10, 14, 0.92)";
+        ctx.fillStyle = play.success ? "rgba(16, 27, 45, 0.94)" : "rgba(42, 10, 14, 0.94)";
         ctx.fillRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
-        ctx.strokeStyle = play.success ? "#22c55e" : "#ef4444";
+        ctx.strokeStyle = play.success ? "#19C37D" : "#ef4444";
         ctx.lineWidth = 2;
         ctx.strokeRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
-        ctx.fillStyle = play.success ? "#4ade80" : "#fca5a5";
-        ctx.font = "700 15px 'Chakra Petch', sans-serif";
+        ctx.fillStyle = play.success ? "#19C37D" : "#fca5a5";
+        ctx.font = "800 15px 'Archivo', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(play.banner || "", W / 2, H / 2 + 1);
@@ -602,7 +696,7 @@ window.FM = window.FM || {};
         return;
       }
       const start = performance.now();
-      const duration = 1250;
+      const duration = 950;
       const step = (now) => {
         const p = Math.min(1, (now - start) / duration);
         this.drawMomentCourt(canvas, m, m.lastPlay, p);
@@ -858,7 +952,9 @@ window.FM = window.FM || {};
                 <div class="stat-box"><div class="val">${s.contract.monthsLeft}m</div><div class="lbl">Duração</div></div>
               </div>
               <p class="muted" style="margin-bottom:12px">Cláusula de Extras: <strong>${s.contract.extrasRule.toUpperCase()}</strong> · Multa rescisória: <strong>${JE().formatMoney(s.contract.buyout)}</strong></p>
-              <button class="btn btn-primary" id="j-renew-contract">Negociar Renovação &amp; Aumento</button>
+              <button class="btn btn-primary" id="j-renew-contract" ${s.contract.renewalNegotiatedSeason === s.season ? "disabled" : ""}>
+                ${s.contract.renewalNegotiatedSeason === s.season ? "🔒 Já negociado nesta temporada" : "Pedir Aumento / Renovação (1x por temporada)"}
+              </button>
             </div>
             <div class="card">
               <h2 class="card-title" style="margin-bottom:10px">Histórico Disciplinar (${s.disciplinary.infractions} infração(ões))</h2>
@@ -909,30 +1005,42 @@ window.FM = window.FM || {};
         );
       }
 
-      // Transferências nacionais
+      // Transferências nacionais (somente no fim da temporada + 3 clubes travados!)
+      const remainingGames = (s.fixtures || []).filter((f) => !f.played).length;
       return (
         subNav +
         `<div class="card">
           <div class="card-header">
             <div>
               <h2 class="card-title">Transferências Nacionais (100% Brasil)</h2>
-              <p class="muted">Peça ao seu empresário para sondar clubes brasileiros da Taça Brasil, Brasileiro, LNF Silver e LNF!</p>
+              <p class="muted">
+                ${
+                  s.transferWindowOpen
+                    ? "🟢 Janela de Fim de Temporada ABERTA! Apenas estes 3 clubes interessados estão disponíveis nesta janela (novos clubes só na próxima janela)."
+                    : `🔒 Janela FECHADA durante a temporada. Faltam ${remainingGames} partida(s) para abrir a janela de transferências.`
+                }
+              </p>
             </div>
-            <button class="btn btn-sm btn-blue" data-j-agent-act="clubs">Buscar Propostas</button>
+            ${
+              s.transferWindowOpen
+                ? `<button class="btn btn-sm btn-primary" id="j-stay-club">Ficar no ${esc(s.club.short)} (Temp. ${s.season + 1})</button>`
+                : `<span class="pos-badge pos-PIVO">JANELA FECHADA</span>`
+            }
           </div>
           ${
-            s.transferOffers.length === 0
-              ? `<p class="muted">Nenhuma proposta aberta no momento. Clique em "Buscar Propostas" ou destaque-se em quadra!</p>`
+            !s.transferWindowOpen
+              ? `<p class="muted">Continue atuando bem pelo ${esc(s.club.name)}! Ao encerrar a última rodada, 3 clubes brasileiros interessados farão proposta oficial.</p>`
               : `<div class="comp-grid">
                   ${s.transferOffers
+                    .slice(0, 3)
                     .map(
                       (o) => `
                     <div class="comp-card" style="cursor:default">
                       <div class="club-inline" style="margin-bottom:6px">${clubLogo(o.club, 28)} <strong>${esc(o.club.name)}</strong></div>
                       <p class="muted" style="font-size:0.8rem">${esc(o.club.compName)} · ${o.isLoan ? "Empréstimo Nacional" : `Contrato ${o.contractType}`}</p>
-                      <p style="margin:6px 0;font-weight:700;color:var(--accent)">${JE().formatMoney(o.salary)} / mês (${o.months} meses)</p>
+                      <p style="margin:6px 0;font-weight:700;color:#19C37D">${JE().formatMoney(o.salary)} / mês (${o.months} meses)</p>
                       <p class="muted" style="font-size:0.74rem;margin-bottom:8px">Cláusula de Extras: ${o.extrasRule.toUpperCase()}</p>
-                      <button class="btn btn-sm btn-primary" data-j-accept-transfer="${o.id}" style="width:100%">Assinar Contrato</button>
+                      <button class="btn btn-sm btn-primary" data-j-accept-transfer="${o.id}" style="width:100%">Assinar para Temp. ${s.season + 1}</button>
                     </div>`
                     )
                     .join("")}
@@ -1077,31 +1185,68 @@ window.FM = window.FM || {};
       else bodyHtml = this.renderDashboard();
 
       main.innerHTML = `
-        <div class="journey-shell">
-          <div class="topbar journey-topbar">
-            <div class="brand">
+        <div class="j-layout">
+          <aside class="mgr-sidebar j-sidebar">
+            <div class="mgr-sidebar-brand">
               <img class="brand-logo-img" src="assets/logo-quinta-falta.png" alt="5F" />
               <div>
-                <h1>Minha Jornada</h1>
-                <span class="subtitle">${esc(s.athlete.nickname)} · ${esc(s.club.short)} · OVR ${s.athlete.ovr}</span>
+                <div class="mgr-brand-title">MINHA</div>
+                <div class="mgr-brand-sub">JORNADA</div>
               </div>
             </div>
-            <div class="topbar-club">
-              <span class="club-pill" style="color:var(--accent)">${JE().formatMoney(s.finances.balance)}</span>
-              <span class="round-pill">${JE().formatDateBR(s.currentDate)}</span>
-              <button class="btn btn-sm" id="j-btn-exit">Menu</button>
+            <nav class="nav-tabs mgr-nav">
+              <button class="nav-btn ${this.tab === "carreira" ? "active" : ""}" data-j-tab="carreira"><span class="nav-ic">🏠</span><span>Início</span></button>
+              <button class="nav-btn ${this.tab === "partida" ? "active" : ""}" data-j-tab="partida"><span class="nav-ic">⚽</span><span>Partida</span></button>
+              <button class="nav-btn ${this.tab === "atleta" ? "active" : ""}" data-j-tab="atleta"><span class="nav-ic">⭐</span><span>Atleta</span></button>
+              <button class="nav-btn ${this.tab === "mercado" ? "active" : ""}" data-j-tab="mercado"><span class="nav-ic">🔥</span><span>Extras &amp; Pro</span></button>
+              <button class="nav-btn ${this.tab === "vida" ? "active" : ""}" data-j-tab="vida"><span class="nav-ic">💰</span><span>Vida &amp; News</span></button>
+              <button class="nav-btn" id="j-btn-exit" type="button"><span class="nav-ic">🚪</span><span>Sair p/ Menu</span></button>
+            </nav>
+            <div class="sidebar-promo-card">
+              <div class="sidebar-promo-icon">🇧🇷</div>
+              <strong>Da Várzea à Seleção!</strong>
+              <p>Evolua nos treinos, decida jogos e conquiste o futsal brasileiro!</p>
             </div>
+          </aside>
+
+          <div class="mgr-workspace">
+            <header class="topbar mgr-topbar">
+              <div class="mgr-top-club">
+                <span class="mgr-club-display club-inline">
+                  ${clubLogo(s.club, 24)}
+                  <strong>${esc(s.athlete.nickname)}</strong>
+                  <span class="pos-badge pos-${s.athlete.pos}">${s.athlete.pos}</span>
+                  <span class="muted">· ${esc(s.club.short)}</span>
+                </span>
+                <span class="subtitle">OVR ${s.athlete.ovr} · ${esc(s.club.compName)} · Temp. ${s.season}</span>
+              </div>
+              <div class="mgr-top-metrics">
+                <div class="mgr-metric-item">
+                  <span class="mgr-metric-ic">💰</span>
+                  <div>
+                    <div class="mgr-metric-val" style="color:#19C37D">${JE().formatMoney(s.finances.balance)}</div>
+                    <div class="mgr-metric-lbl">Saldo Pessoal</div>
+                  </div>
+                </div>
+                <div class="mgr-metric-item">
+                  <span class="mgr-metric-ic">⚡</span>
+                  <div>
+                    <div class="mgr-metric-val" style="color:${s.athlete.fitness < 45 ? "#ef4444" : "#EABF53"}">${s.athlete.fitness}%</div>
+                    <div class="mgr-metric-lbl">Físico</div>
+                  </div>
+                </div>
+                <div class="mgr-metric-item">
+                  <span class="mgr-metric-ic">📅</span>
+                  <div>
+                    <div class="mgr-metric-val">${JE().formatDateBR(s.currentDate)}</div>
+                    <div class="mgr-metric-lbl">${s.transferWindowOpen ? "Janela Aberta" : "Em Temporada"}</div>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            <div>${bodyHtml}</div>
           </div>
-
-          <nav class="nav-tabs journey-nav">
-            <button class="nav-btn ${this.tab === "carreira" ? "active" : ""}" data-j-tab="carreira">Carreira</button>
-            <button class="nav-btn ${this.tab === "partida" ? "active" : ""}" data-j-tab="partida">Partida</button>
-            <button class="nav-btn ${this.tab === "atleta" ? "active" : ""}" data-j-tab="atleta">Atleta</button>
-            <button class="nav-btn ${this.tab === "mercado" ? "active" : ""}" data-j-tab="mercado">Extras &amp; Pro</button>
-            <button class="nav-btn ${this.tab === "vida" ? "active" : ""}" data-j-tab="vida">Vida &amp; News</button>
-          </nav>
-
-          <div style="margin-top:12px">${bodyHtml}</div>
         </div>
       `;
 
@@ -1264,6 +1409,22 @@ window.FM = window.FM || {};
 
       const renewBtn = document.getElementById("j-renew-contract");
       if (renewBtn) renewBtn.addEventListener("click", () => { toast(JE().negotiateRenewal(this.state)); this.render(); });
+
+      document.querySelectorAll("#j-open-window-offers").forEach((b) =>
+        b.addEventListener("click", () => {
+          this.tab = "mercado";
+          this.proSub = "transferencias";
+          this.render();
+        })
+      );
+
+      document.querySelectorAll("#j-stay-club").forEach((b) =>
+        b.addEventListener("click", () => {
+          toast(JE().stayAtClubAndStartNewSeason(this.state));
+          this.tab = "carreira";
+          this.render();
+        })
+      );
 
       document.querySelectorAll("[data-j-hire-agent]").forEach((b) =>
         b.addEventListener("click", () => { toast(JE().hireAgent(this.state, b.dataset.jHireAgent)); this.render(); })

@@ -144,7 +144,8 @@ window.FM = window.FM || {};
         buyout: startSalary * 10,
         extrasRule: club.tier === 1 ? "livre" : isSemi ? "restrito" : "proibido",
         extraPermission: false,
-        isLoan: false
+        isLoan: false,
+        renewalNegotiatedSeason: null
       },
       agent: { ...D.AGENTS_CATALOG[0] },
       reputation: {
@@ -191,6 +192,9 @@ window.FM = window.FM || {};
       ],
       fixtures: buildClubSeasonFixtures(club, startDate),
       transferOffers: [],
+      transferWindowOpen: false,
+      windowOffersSeason: null,
+      streak: 0,
       extrasInvites: [],
       pendingEvent: null,
       selecaoCallup: null,
@@ -268,19 +272,19 @@ window.FM = window.FM || {};
     }
 
     const gains = [];
-    const ageMult = a.age <= 20 ? 1.15 : a.age <= 25 ? 0.92 : 0.65;
+    const ageMult = a.age <= 20 ? 1.2 : a.age <= 25 ? 1.0 : 0.72;
     drill.attrs.forEach((key) => {
       if (key === "reflexos" && a.pos !== "GK") return;
-      if (a.attrs[key] < a.pot && Math.random() < 0.48 * ageMult) {
+      if (a.attrs[key] < a.pot && Math.random() < 0.62 * ageMult) {
         a.attrs[key] = D.clamp(a.attrs[key] + 1, 20, 99);
         const meta = D.ATTR_META.find((m) => m.key === key);
         gains.push(`+1 ${meta ? meta.short : key}`);
       }
     });
 
-    a.xp += 18;
-    a.skillPoints = (a.skillPoints || 0) + 14;
-    a.coachTrust = D.clamp(a.coachTrust + 1, 0, 100);
+    a.xp += 25;
+    a.skillPoints = (a.skillPoints || 0) + 24;
+    a.coachTrust = D.clamp(a.coachTrust + 2, 0, 100);
 
     // Avança automaticamente para o dia do próximo jogo após o treino obrigatório
     const nextFx = state.fixtures.find((f) => !f.played);
@@ -292,7 +296,7 @@ window.FM = window.FM || {};
     D.saveJourney(state);
     return {
       ok: true,
-      msg: gains.length > 0 ? `Treino "${drill.name}" concluído! ${gains.join(", ")} · Partida liberada!` : `Treino "${drill.name}" concluído! (+14 pts hab.) · Partida liberada!`
+      msg: gains.length > 0 ? `Treino "${drill.name}" concluído! ${gains.join(", ")} (+24 pts) · Partida liberada!` : `Treino "${drill.name}" concluído! (+24 pts hab.) · Partida liberada!`
     };
   }
 
@@ -334,55 +338,80 @@ window.FM = window.FM || {};
   function buildMatchMoments(athlete, oppName, isSelecao) {
     const pos = athlete.pos;
     if (pos === "GK") {
-      return [
-        { min: 6, title: "Bomba de média distância!", desc: `O ala adversário puxa pro meio e solta uma pancada no ângulo!`, options: [
-          { id: "save_reflex", label: "Saltar no reflexo (REF)", attr: "reflexos", skill: null, kind: "save" },
-          { id: "save_pos", label: "Fechar o ângulo adiantando (POS)", attr: "posicionamento", skill: null, kind: "save" }
+      const gkPool = [
+        { min: 5, title: "Bomba de média distância!", desc: `O ala do ${oppName} puxa pro meio e solta uma pancada no ângulo!`, options: [
+          { id: "save_reflex", label: "Saltar no reflexo", attr: "reflexos", skill: null, kind: "save" },
+          { id: "save_pos", label: "Fechar o ângulo adiantando", attr: "posicionamento", skill: null, kind: "save" }
         ]},
-        { min: 13, title: "Contra-ataque 1 contra 1!", desc: `O pivô do ${oppName} sai na sua cara!`, options: [
-          { id: "save_x", label: "Fazer o 'X' na saída (POS+FOR)", attr: "posicionamento", skill: null, kind: "save" },
-          { id: "save_dive", label: "Esperar o canto no reflexo (REF)", attr: "reflexos", skill: null, kind: "save" }
+        { min: 11, title: "Contra-ataque 1 contra 1!", desc: `O pivô do ${oppName} sai cara a cara com você!`, options: [
+          { id: "save_x", label: "Fazer o 'X' na saída", attr: "posicionamento", skill: null, kind: "save" },
+          { id: "save_dive", label: "Esperar o canto no reflexo", attr: "reflexos", skill: null, kind: "save" }
         ]},
-        { min: 19, title: "Reposição rápida de ataque!", desc: `Você segura a bola e vê seu ala disparando livre na quadra adversária!`, options: [
-          { id: "pass_long", label: "Lançamento longo na medida (PAS)", attr: "passe", skill: "passe_primeira", kind: "assist" },
-          { id: "pass_safe", label: "Sair jogando curto com segurança (INT)", attr: "inteligencia", skill: "visao_jogo", kind: "safe" }
+        { min: 17, title: "Reposição rápida de ataque!", desc: `Você segura a bola e vê seu ala disparando livre na quadra adversária!`, options: [
+          { id: "pass_long", label: "Lançamento longo na medida", attr: "passe", skill: "passe_primeira", kind: "assist" },
+          { id: "pass_safe", label: "Sair jogando curto seguro", attr: "inteligencia", skill: "visao_jogo", kind: "safe" }
         ]},
-        { min: 29, title: "Tiro Livre Direto (10m)!", desc: `6ª falta acumulada! O batedor do ${oppName} parte para a cobrança!`, options: [
-          { id: "save_fk", label: "Ler o batedor e fechar o canto (REF)", attr: "reflexos", skill: null, kind: "save" },
-          { id: "save_step", label: "Dar passo à frente p/ diminuir ângulo (POS)", attr: "posicionamento", skill: null, kind: "save" }
+        { min: 24, title: "Chute desviado na área!", desc: `A bola desvia na zaga e muda de direção em cima da linha!`, options: [
+          { id: "save_inst", label: "Esticar a perna no reflexo", attr: "reflexos", skill: null, kind: "save" },
+          { id: "save_body", label: "Se jogar bloqueando o canto", attr: "forca", skill: null, kind: "save" }
         ]},
-        { min: 37, title: "Pressão final do adversário!", desc: `${oppName} vem no goleiro-linha nos minutos finais!`, options: [
-          { id: "save_final", label: "Defesa milagrosa à queima-roupa (REF)", attr: "reflexos", skill: null, kind: "save" },
-          { id: "shot_empty", label: "Arriscar chute pro gol vazio! (FIN+PAS)", attr: "passe", skill: "chute_colocado", kind: "goal" }
+        { min: 31, title: "Tiro Livre Direto (10m)!", desc: `6ª falta acumulada! O batedor do ${oppName} parte para a cobrança!`, options: [
+          { id: "save_fk", label: "Ler o batedor e fechar o canto", attr: "reflexos", skill: null, kind: "save" },
+          { id: "save_step", label: "Avançar p/ diminuir o ângulo", attr: "posicionamento", skill: null, kind: "save" }
+        ]},
+        { min: 38, title: "Goleiro-linha no desespero!", desc: `${oppName} pressiona com 5 na linha nos segundos finais!`, options: [
+          { id: "save_final", label: "Defesa milagrosa à queima-roupa", attr: "reflexos", skill: null, kind: "save" },
+          { id: "shot_empty", label: "Chutar de quadra a quadra pro gol vazio!", attr: "passe", skill: "chute_colocado", kind: "goal" }
         ]}
       ];
+      return gkPool;
     }
 
-    return [
-      { min: 7, title: isSelecao ? "Jogada rápida da Seleção!" : "Abertura de placar na vista!", desc: `Você recebe na ala em velocidade com um marcador pela frente.`, options: [
+    const linePool = [
+      { min: 4, title: isSelecao ? "Jogada elétrica da Seleção!" : "Contra-ataque 2 contra 1!", desc: `Você dispara em velocidade pela ala com companheiro livre no meio.`, options: [
         { id: "dribble_shot", label: "Cortar no drible e bater colocado", attr: "drible", skill: "drible_rapido", kind: "goal" },
         { id: "pass_first", label: "Tocar de primeira no segundo pau", attr: "passe", skill: "passe_primeira", kind: "assist" },
         { id: "bico", label: "Soltar o bico rápido surpreendendo", attr: "finalizacao", skill: "bico", kind: "goal" }
       ]},
-      { min: 14, title: "Pressão defensiva!", desc: `O armador do ${oppName} tenta puxar o contra-ataque pelo meio.`, options: [
-        { id: "tackle", label: "Dar o bote limpo na marcação", attr: "marcacao", skill: "marcacao_ind", kind: "tackle" },
-        { id: "close_line", label: "Fechar linha de passe (INT)", attr: "inteligencia", skill: "visao_jogo", kind: "tackle" }
+      { min: 10, title: "Pressão na saída do adversário!", desc: `O fixo do ${oppName} vacila no domínio perto da área deles.`, options: [
+        { id: "tackle_high", label: "Dar o bote limpo e roubar a bola", attr: "marcacao", skill: "marcacao_ind", kind: "tackle" },
+        { id: "close_line", label: "Fechar a linha de passe", attr: "inteligencia", skill: "visao_jogo", kind: "tackle" }
       ]},
-      { min: 22, title: "Bola parada perigosa!", desc: `Falta frontal na entrada da área adversária. O técnico olha para você!`, options: [
-        { id: "fk_shot", label: "Bater direto no ângulo", attr: "finalizacao", skill: "bola_parada", kind: "goal" },
-        { id: "fk_play", label: "Jogada ensaiada com passe curto", attr: "passe", skill: "visao_jogo", kind: "assist" }
+      { min: 15, title: "Duelo 1x1 na linha de fundo!", desc: `Arquibancada vibra! Você encara o marcador no mano a mano.`, options: [
+        { id: "elastic", label: "Pedalada + chute cruzado", attr: "drible", skill: "drible_rapido", kind: "goal" },
+        { id: "cutback", label: "Rolar pra trás na entrada da área", attr: "passe", skill: "passe_primeira", kind: "assist" },
+        { id: "protect", label: "Proteger a bola e ganhar falta", attr: "controle", skill: null, kind: "safe" }
       ]},
-      { min: 31, title: "Pivô faz a parede na área!", desc: `A bola sobra limpa para você decidir o lance no 2º tempo.`, options: [
-        { id: "chapa", label: "Finalizar colocado no canto", attr: "finalizacao", skill: "chute_colocado", kind: "goal" },
-        { id: "assist_back", label: "Achar companheiro livre atrás", attr: "passe", skill: "passe_primeira", kind: "assist" },
-        { id: "hold_ball", label: "Proteger a bola e girar (CON+FOR)", attr: "controle", skill: null, kind: "safe" }
+      { min: 19, title: "5ª Falta — Tiro Livre Direto (10m)!", desc: `Sem barreira! Só você e o goleiro do ${oppName} a 10 metros!`, options: [
+        { id: "fk_corner", label: "Chapada colocada no ângulo", attr: "finalizacao", skill: "bola_parada", kind: "goal" },
+        { id: "fk_bico", label: "Bomba de bico no cantinho", attr: "finalizacao", skill: "bico", kind: "goal" }
       ]},
-      { min: 38, title: "Minutos finais — Lance decisivo!", desc: `Última posse quente do jogo contra o ${oppName}!`, options: [
+      { min: 25, title: "Tabela rápida com o Pivô!", desc: `O pivô faz a parede de costas e a bola sobra limpa para você.`, options: [
+        { id: "chapa", label: "Finalizar colocado de primeira", attr: "finalizacao", skill: "chute_colocado", kind: "goal" },
+        { id: "assist_back", label: "Achar o ala entrando livre atrás", attr: "passe", skill: "visao_jogo", kind: "assist" },
+        { id: "hold_ball", label: "Girar em cima do marcador", attr: "forca", skill: null, kind: "safe" }
+      ]},
+      { min: 30, title: "Contra-ataque perigoso do rival!", desc: `${oppName} puxa transição rápida 3x2 — você volta no gás!`, options: [
+        { id: "sprint_tackle", label: "Arrancada e desarme no carrinho limpo", attr: "velocidade", skill: "marcacao_ind", kind: "tackle" },
+        { id: "read_pass", label: "Antecipar o passe no meio", attr: "posicionamento", skill: "visao_jogo", kind: "tackle" }
+      ]},
+      { min: 34, title: "Escanteio ensaiado!", desc: `Jogada treinada na semana: você aparece livre na entrada da área.`, options: [
+        { id: "volley", label: "Soltar o chute seco de primeira", attr: "finalizacao", skill: "chute_colocado", kind: "goal" },
+        { id: "fake_pass", label: "Fintar o chute e pifar o pivô", attr: "inteligencia", skill: "passe_primeira", kind: "assist" }
+      ]},
+      { min: 38, title: "Minutos finais — Goleiro-linha!", desc: `Última posse quente do jogo contra o ${oppName}! Tudo ou nada!`, options: [
         { id: "hero_bico", label: "Bico no ângulo! Decidir o jogo!", attr: "finalizacao", skill: "bico", kind: "goal" },
         { id: "hero_dribble", label: "Fila de dribles e chute cruzado", attr: "drible", skill: "drible_rapido", kind: "goal" },
         { id: "hero_pass", label: "Passe açucarado para o gol", attr: "inteligencia", skill: "visao_jogo", kind: "assist" }
       ]}
     ];
+
+    // Seleciona 6 cenários variados ordenados por minuto
+    return linePool
+      .slice()
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 6)
+      .sort((a, b) => a.min - b.min);
   }
 
   function startOfficialMatch(state, isSelecao) {
@@ -470,13 +499,25 @@ window.FM = window.FM || {};
     const opt = mom.options.find((o) => o.id === optionId) || mom.options[0];
     const a = state.athlete;
 
-    // Dificuldade aumentada: exige evolução, atributos certos, físico e habilidades especiais
+    // Dificuldade equilibrada + bônus de sequência "Embalado 🔥"
     const attrVal = a.attrs[opt.attr] || 58;
     const skillBonus = opt.skill && a.skills.includes(opt.skill) ? 0.14 : 0;
-    const fitBonus = (a.fitness - 72) * 0.0045;
-    const moraleBonus = (a.morale - 65) * 0.0025;
-    const diffPenalty = ((m.oppOvr || 74) - a.ovr) * 0.009;
-    const prob = D.clamp(0.31 + (attrVal - 60) * 0.011 + skillBonus + fitBonus + moraleBonus - diffPenalty, 0.12, 0.84);
+    const streakBonus = Math.min(0.10, (state.streak || 0) * 0.035);
+    const fitBonus = (a.fitness - 70) * 0.004;
+    const moraleBonus = (a.morale - 62) * 0.0025;
+    const diffPenalty = ((m.oppOvr || 74) - a.ovr) * 0.008;
+    const prob = D.clamp(0.35 + (attrVal - 60) * 0.011 + skillBonus + streakBonus + fitBonus + moraleBonus - diffPenalty, 0.15, 0.86);
+
+    // Gols dinâmicos dos companheiros/rivais entre os lances para placares realistas de futsal
+    if (m.momentIdx > 0 && Math.random() < 0.24) {
+      if (Math.random() < 0.5) {
+        m.myScore += 1;
+        m.logs.unshift(`${Math.max(1, mom.min - 2)}' — Gol do seu time! Companheiro balança a rede!`);
+      } else {
+        m.oppScore += 1;
+        m.logs.unshift(`${Math.max(1, mom.min - 2)}' — ${m.oppName} marca em jogada trabalhada.`);
+      }
+    }
 
     const success = Math.random() < prob;
     let banner = "";
@@ -620,12 +661,22 @@ window.FM = window.FM || {};
     a.xp += Math.round(rating * 6);
     a.skillPoints = (a.skillPoints || 0) + Math.round(rating * 3.5);
 
-    if (rating >= 7.6) {
-      state.reputation.pro = D.clamp(state.reputation.pro + (rating >= 8.5 ? 4 : 2), 0, 100);
-      // Bônus de evolução natural de 1 atributo em grande atuação
-      const keys = Object.keys(a.attrs).filter((k) => (a.pos === "GK" ? true : k !== "reflexos"));
-      const k = keys[D.randInt(0, keys.length - 1)];
+    if (rating >= 7.2) {
+      state.streak = (state.streak || 0) + 1;
+      state.reputation.pro = D.clamp(state.reputation.pro + (rating >= 8.4 ? 4 : 2), 0, 100);
+      // Bônus de evolução natural de 1 atributo relevante para a posição
+      const posKeys =
+        a.pos === "GK"
+          ? ["reflexos", "posicionamento", "passe"]
+          : a.pos === "FIXO"
+          ? ["marcacao", "passe", "inteligencia", "forca"]
+          : a.pos === "PIVO"
+          ? ["finalizacao", "forca", "controle", "posicionamento"]
+          : ["drible", "velocidade", "aceleracao", "finalizacao", "passe"];
+      const k = posKeys[D.randInt(0, posKeys.length - 1)];
       if (a.attrs[k] < a.pot) a.attrs[k] += 1;
+    } else if (rating < 6.0) {
+      state.streak = 0;
     }
 
     if (won && state.contract.type !== "amador") {
@@ -672,8 +723,82 @@ window.FM = window.FM || {};
     updateRoleAndGoals(state);
     checkSelecaoCallup(state);
     generateExtrasInvites(state);
+    // Se terminou a última rodada oficial, abre a Janela de Transferências de Fim de Temporada (3 clubes travados!)
+    if (!m.isSelecao && state.fixtures.every((f) => f.played) && !state.transferWindowOpen) {
+      openEndOfSeasonWindow(state);
+    }
     if (Math.random() < 0.32) maybeSpawnLifeEvent(state);
     D.saveJourney(state);
+  }
+
+  function openEndOfSeasonWindow(state) {
+    const D = JD();
+    const a = state.athlete;
+    const ag = state.agent;
+    state.transferWindowOpen = true;
+
+    // Gera EXATAMENTE 3 clubes brasileiros interessados e TRAVA até a próxima janela
+    if (state.windowOffersSeason !== state.season || !Array.isArray(state.transferOffers) || state.transferOffers.length === 0) {
+      const pool = D.getBrazilianClubsPool().filter((c) => c.id !== state.club.id);
+      const maxTier = a.ovr >= 78 && state.reputation.pro >= 55 ? 4 : a.ovr >= 68 && state.reputation.pro >= 35 ? 3 : 2;
+      let eligible = pool.filter((c) => c.tier <= maxTier && c.tier >= Math.max(1, state.club.tier - 1));
+      if (eligible.length < 3) eligible = pool;
+      const picked = eligible.sort(() => Math.random() - 0.5).slice(0, 3);
+
+      state.transferOffers = picked.map((c) => {
+        const baseSal =
+          c.tier === 4
+            ? D.randInt(9000, 22000)
+            : c.tier === 3
+            ? D.randInt(4200, 9500)
+            : c.tier === 2
+            ? D.randInt(1600, 3800)
+            : D.randInt(600, 1400);
+        const salary = Math.round((baseSal * (1 + (ag.quality || 35) / 260)) / 100) * 100;
+        const isLoan = c.tier > state.club.tier && Math.random() < 0.22;
+        return {
+          id: `toff_${state.season}_${c.id}`,
+          club: c,
+          contractType: c.tier >= 3 ? "profissional" : c.tier === 2 ? "semipro" : "amador",
+          salary,
+          months: D.randInt(12, 24),
+          isLoan,
+          extrasRule: c.tier >= 3 ? "proibido" : c.tier === 2 ? "restrito" : "livre"
+        };
+      });
+      state.windowOffersSeason = state.season;
+
+      addNews(
+        state,
+        "JANELA",
+        `FIM DE TEMPORADA ${state.season}! 3 clubes brasileiros querem contratar ${a.nickname}!`,
+        `Clubes interessados nesta janela: ${state.transferOffers.map((o) => o.club.name).join(", ")}. Escolha um destino ou renove para a próxima temporada!`
+      );
+    }
+  }
+
+  function stayAtClubAndStartNewSeason(state) {
+    const D = JD();
+    state.season += 1;
+    state.athlete.age += 1;
+    state.transferWindowOpen = false;
+    state.transferOffers = [];
+    state.windowOffersSeason = null;
+    state.contract.renewalNegotiatedSeason = null;
+    state.stats.seasonMatches = 0;
+    state.stats.seasonGoals = 0;
+    state.stats.seasonAssists = 0;
+    state.stats.seasonRatingSum = 0;
+    state.preMatchTrained = false;
+    state.fixtures = buildClubSeasonFixtures(state.club, state.currentDate);
+    addNews(
+      state,
+      "CARREIRA",
+      `${state.athlete.nickname} permanece no ${state.club.name} para a temporada ${state.season}!`,
+      `Aos ${state.athlete.age} anos, o atleta inicia nova temporada com foco total nas quadras do Brasil.`
+    );
+    D.saveJourney(state);
+    return `Temporada ${state.season} iniciada no ${state.club.name}!`;
   }
 
   function playExtraMatch(state, inviteId) {
@@ -781,29 +906,15 @@ window.FM = window.FM || {};
     const a = state.athlete;
 
     if (action === "clubs") {
-      const pool = D.getBrazilianClubsPool().filter((c) => c.id !== state.club.id);
-      const maxTier = a.ovr >= 81 && state.reputation.pro >= 68 ? 4 : a.ovr >= 72 && state.reputation.pro >= 45 ? 3 : 2;
-      const eligible = pool.filter((c) => c.tier <= maxTier && c.tier >= Math.max(1, state.club.tier - 1));
-      const picked = eligible.sort(() => Math.random() - 0.5).slice(0, ag.tier >= 3 ? 3 : 2);
-      state.transferOffers = picked.map((c) => {
-        const baseSal = c.tier === 4 ? D.randInt(9000, 22000) : c.tier === 3 ? D.randInt(4200, 9500) : c.tier === 2 ? D.randInt(1600, 3800) : D.randInt(600, 1400);
-        const salary = Math.round((baseSal * (1 + ag.quality / 260)) / 100) * 100;
-        const isLoan = c.tier > state.club.tier && Math.random() < 0.25;
-        return {
-          id: `toff_${Date.now()}_${c.id}`,
-          club: c,
-          contractType: c.tier >= 3 ? "profissional" : c.tier === 2 ? "semipro" : "amador",
-          salary,
-          months: D.randInt(12, 24),
-          isLoan,
-          extrasRule: c.tier >= 3 ? "proibido" : c.tier === 2 ? "restrito" : "livre"
-        };
-      });
-      if (state.transferOffers.length > 0) {
-        addNews(state, "MERCADO", `Empresário ${ag.name} traz ${state.transferOffers.length} proposta(s) de clubes brasileiros!`, `Clubes interessados: ${state.transferOffers.map((o) => o.club.name).join(", ")}.`);
+      if (!state.transferWindowOpen) {
+        return "🔒 A janela de transferências só abre no fim da temporada! Termine os jogos do ano para receber propostas.";
       }
+      if (state.windowOffersSeason === state.season && (state.transferOffers || []).length > 0) {
+        return `🔒 Os 3 clubes interessados desta janela já estão definidos (${state.transferOffers.map((o) => o.club.short).join(", ")}). Novos clubes só na próxima janela!`;
+      }
+      openEndOfSeasonWindow(state);
       D.saveJourney(state);
-      return state.transferOffers.length > 0 ? `${state.transferOffers.length} proposta(s) nacional(is) encontrada(s)! Veja em Transferências.` : "Nenhum clube brasileiro fez proposta no momento. Evolua em quadra!";
+      return `3 clubes brasileiros interessados liberados em Transferências!`;
     }
 
     if (action === "permission") {
@@ -842,10 +953,15 @@ window.FM = window.FM || {};
 
   function acceptTransferOffer(state, offerId) {
     const D = JD();
+    if (!state.transferWindowOpen) {
+      return { ok: false, msg: "🔒 Transferências só são permitidas na janela de fim de temporada!" };
+    }
     const idx = (state.transferOffers || []).findIndex((o) => o.id === offerId);
     if (idx < 0) return { ok: false, msg: "Proposta não encontrada." };
     const off = state.transferOffers[idx];
 
+    state.season += 1;
+    state.athlete.age += 1;
     state.club = off.club;
     state.contract = {
       type: off.contractType,
@@ -854,9 +970,17 @@ window.FM = window.FM || {};
       buyout: off.salary * 12,
       extrasRule: off.extrasRule,
       extraPermission: false,
-      isLoan: Boolean(off.isLoan)
+      isLoan: Boolean(off.isLoan),
+      renewalNegotiatedSeason: null
     };
     state.transferOffers = [];
+    state.transferWindowOpen = false;
+    state.windowOffersSeason = null;
+    state.stats.seasonMatches = 0;
+    state.stats.seasonGoals = 0;
+    state.stats.seasonAssists = 0;
+    state.stats.seasonRatingSum = 0;
+    state.preMatchTrained = false;
     state.fixtures = buildClubSeasonFixtures(off.club, state.currentDate);
     state.athlete.coachTrust = 52;
     state.athlete.morale = D.clamp(state.athlete.morale + 12, 0, 100);
@@ -895,16 +1019,55 @@ window.FM = window.FM || {};
 
   function negotiateRenewal(state) {
     const D = JD();
-    const raise = Math.round((state.contract.salary * (0.18 + state.athlete.coachTrust * 0.002)) / 50) * 50;
-    if (state.athlete.coachTrust < 45) {
-      return "O clube não quer renovar agora — melhore a confiança do treinador em quadra.";
+    if (state.contract.renewalNegotiatedSeason === state.season) {
+      return "🔒 Você já negociou aumento salarial nesta temporada. Aguarde a próxima temporada!";
     }
-    state.contract.salary += Math.max(150, raise);
+    if ((state.stats.seasonMatches || 0) < 4) {
+      return "⏳ A diretoria exige pelo menos 4 jogos disputados na temporada antes de discutir aumento.";
+    }
+    const avgRating = state.stats.seasonMatches > 0 ? state.stats.seasonRatingSum / state.stats.seasonMatches : 0;
+    const tierCap =
+      state.club.tier === 4 ? 28000 : state.club.tier === 3 ? 11000 : state.club.tier === 2 ? 4500 : 1600;
+
+    state.contract.renewalNegotiatedSeason = state.season;
+
+    if (state.contract.salary >= tierCap) {
+      D.saveJourney(state);
+      return `❌ Diretoria recusou: você já recebe o teto salarial do ${state.club.short} (${formatMoney(tierCap)}/mês).`;
+    }
+
+    const approvalChance =
+      0.22 +
+      (state.athlete.coachTrust >= 65 ? 0.30 : state.athlete.coachTrust >= 52 ? 0.14 : -0.15) +
+      (avgRating >= 7.2 ? 0.25 : avgRating >= 6.6 ? 0.10 : -0.15) +
+      ((state.agent && state.agent.quality) || 35) * 0.002;
+
+    if (Math.random() > approvalChance) {
+      state.athlete.morale = D.clamp(state.athlete.morale - 4, 10, 100);
+      addNews(
+        state,
+        "CONTRATO",
+        `${state.club.name} recusa pedido de aumento de ${state.athlete.nickname}.`,
+        `A diretoria avaliou os números (nota média ${avgRating.toFixed(1)}) e manteve o salário atual.`
+      );
+      D.saveJourney(state);
+      return `❌ Pedido recusado pela diretoria! Melhore sua nota média (${avgRating.toFixed(1)}) e confiança para tentar na próxima temporada.`;
+    }
+
+    const rawRaise = Math.round((state.contract.salary * (0.14 + Math.min(0.16, (avgRating - 6.0) * 0.06))) / 50) * 50;
+    const newSalary = Math.min(tierCap, state.contract.salary + Math.max(100, rawRaise));
+    state.contract.salary = newSalary;
     state.contract.monthsLeft = 18;
-    state.contract.buyout = state.contract.salary * 12;
-    addNews(state, "CONTRATO", `${state.athlete.nickname} renova contrato com o ${state.club.name}!`, `Novo salário: ${formatMoney(state.contract.salary)}/mês por 18 meses.`);
+    state.contract.buyout = newSalary * 12;
+    state.athlete.morale = D.clamp(state.athlete.morale + 6, 0, 100);
+    addNews(
+      state,
+      "CONTRATO",
+      `${state.athlete.nickname} renova contrato com aumento no ${state.club.name}!`,
+      `Após boa temporada (nota média ${avgRating.toFixed(1)}), novo salário definido em ${formatMoney(newSalary)}/mês.`
+    );
     D.saveJourney(state);
-    return `✍️ Contrato renovado! Novo salário: ${formatMoney(state.contract.salary)}/mês.`;
+    return `✍️ Aumento aprovado! Novo salário: ${formatMoney(newSalary)}/mês (próxima negociação só na próxima temporada).`;
   }
 
   function hireAgent(state, agentId) {
@@ -1068,17 +1231,10 @@ window.FM = window.FM || {};
     a.fitness = D.clamp(a.fitness + rec, 0, 100);
     processMonthlyFinances(state);
 
-    // Se todas as partidas da temporada terminaram, inicia nova temporada automaticamente
+    // Se todas as partidas terminaram, mantém na Janela de Transferências até o jogador escolher clube ou ficar
     const nextFx = state.fixtures.find((f) => !f.played);
-    if (!nextFx) {
-      state.season += 1;
-      a.age += 1;
-      state.stats.seasonMatches = 0;
-      state.stats.seasonGoals = 0;
-      state.stats.seasonAssists = 0;
-      state.stats.seasonRatingSum = 0;
-      state.fixtures = buildClubSeasonFixtures(state.club, state.currentDate);
-      addNews(state, "CARREIRA", `Nova temporada ${state.season}! ${a.nickname} completa ${a.age} anos.`, `Novos desafios pelo ${state.club.name} no futsal brasileiro.`);
+    if (!nextFx && !state.transferWindowOpen) {
+      openEndOfSeasonWindow(state);
     }
 
     if (Math.random() < 0.16) maybeSpawnLifeEvent(state);
@@ -1110,6 +1266,7 @@ window.FM = window.FM || {};
     playExtraMatch,
     requestAgentSearch,
     acceptTransferOffer,
+    stayAtClubAndStartNewSeason,
     negotiateRenewal,
     hireAgent,
     buyLifestyleItem,

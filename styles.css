@@ -3589,6 +3589,21 @@ h2 {
   }
 }
 
+/* Layout Sidebar + Workspace da Minha Jornada (idêntico ao Modo Manager) */
+.j-layout {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .j-layout {
+    grid-template-columns: 1fr;
+    padding-bottom: 76px;
+  }
+}
+
 .signing-fut-card {
   margin: 0 auto 14px;
   max-width: 260px;
