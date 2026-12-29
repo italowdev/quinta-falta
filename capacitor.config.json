@@ -1,0 +1,8 @@
+{
+  "appId": "com.italowdev.quintafalta",
+  "appName": "Quinta Falta",
+  "webDir": "dist-desktop",
+  "android": {
+    "backgroundColor": "#101B2D"
+  }
+}

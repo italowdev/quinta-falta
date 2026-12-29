@@ -3866,3 +3866,73 @@ body.is-desktop .mgr-topbar {
   }
 }
 
+/* Native Mobile APK UX (Capacitor / Android) */
+body.is-mobile-app {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.is-mobile-app .fen-top-bar,
+body.is-mobile-app #btn-toggle-fullscreen {
+  display: none !important;
+}
+
+body.is-mobile-app .btn,
+body.is-mobile-app .nav-btn {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.is-mobile-app .hero-cta-btn {
+  min-height: 50px;
+  font-size: 0.96rem;
+  justify-content: center;
+}
+
+.mobile-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.mobile-info-item strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 3px;
+}
+
+.mobile-info-item p {
+  font-size: 0.78rem;
+  line-height: 1.38;
+  margin: 0;
+}
+
+.mobile-info-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 680px) {
+  .mobile-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

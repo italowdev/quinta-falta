@@ -8,9 +8,13 @@
     "desktop:prepare": "node scripts/prepare-desktop-dist.mjs",
     "tauri": "tauri",
     "tauri:dev": "npm run desktop:prepare && tauri dev",
-    "tauri:build": "npm run desktop:prepare && tauri build"
+    "tauri:build": "npm run desktop:prepare && tauri build",
+    "android:sync": "npm run desktop:prepare && cap sync android"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
     "@tauri-apps/cli": "^2.5.0"
   }
 }

@@ -2290,8 +2290,94 @@ window.FM = window.FM || {};
 
     const savedJourney = window.FM.JourneyData ? window.FM.JourneyData.loadJourney() : null;
 
-    return `
-      <div class="welcome-screen">
+    const isMobileApp = Boolean(window.FM.Desktop && window.FM.Desktop.isMobileApp && window.FM.Desktop.isMobileApp());
+    const isDesktopApp = Boolean(window.FM.Desktop && window.FM.Desktop.isTauri && window.FM.Desktop.isTauri() && !isMobileApp);
+
+    // Versão APK Mobile — Tela Principal limpa (apenas Hero com Modo Manager + Minha Jornada + Sobre o Jogo)
+    if (isMobileApp && app.mobileStartView !== "manager_setup") {
+      return `
+      <div class="welcome-screen mobile-app-home">
+        <header class="home-header">
+          <div class="home-brand">
+            <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
+            <span class="home-wordmark">Quinta Falta</span>
+          </div>
+          <span class="pos-badge pos-ALA" style="font-size:0.7rem">VERSÃO MOBILE</span>
+        </header>
+
+        <section class="welcome-hero hero-split">
+          <div class="hero-copy">
+            <h1>Cinco em quadra.<br />Nenhuma falta sobrando.</h1>
+            <p>
+              Assuma a prancheta dos clubes da LNF e LNF Silver ou crie seu atleta na várzea até a Seleção Brasileira.
+              <span class="hero-inline-tag">${ic("futsal-ball")} Futsal Brasileiro 2026</span>
+            </p>
+            <div class="hero-cta-row">
+              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
+              <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">
+                ${savedJourney ? `${ic("sparkle")} Continuar Minha Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}
+              </button>
+            </div>
+          </div>
+          <div class="hero-visual-3d">
+            <img class="hero-card-3d" src="assets/hero-falcao-3d.jpg" alt="Quinta Falta 3D" />
+          </div>
+        </section>
+
+        <div class="card mobile-about-card">
+          <div class="card-header" style="margin-bottom:10px">
+            <div>
+              <h2 class="card-title">${ic("trophy", "qf-gold")} Sobre o Quinta Falta</h2>
+              <p class="muted">Simulador completo de futsal brasileiro feito para jogar onde estiver.</p>
+            </div>
+          </div>
+          <div class="mobile-info-grid">
+            <div class="mobile-info-item">
+              <div class="mobile-info-ic">${ic("users", "qf-green")}</div>
+              <div>
+                <strong>Modo Manager</strong>
+                <p class="muted">Comande clubes reais, ajuste táticas ao vivo, faça substituições volantes e negocie propostas no mercado.</p>
+              </div>
+            </div>
+            <div class="mobile-info-item">
+              <div class="mobile-info-ic">${ic("sparkle", "qf-gold")}</div>
+              <div>
+                <strong>Minha Jornada</strong>
+                <p class="muted">Crie seu atleta, evolua atributos e habilidades, encare minigames decisivos e chegue à Seleção Brasileira.</p>
+              </div>
+            </div>
+            <div class="mobile-info-item">
+              <div class="mobile-info-ic">${ic("stadium", "qf-blue")}</div>
+              <div>
+                <strong>Competições Oficiais 2026</strong>
+                <p class="muted">LNF, LNF Silver com acesso/rebaixamento, Campeonato Brasileiro, Taça Brasil, Copa LNF e Desafio dos Estados.</p>
+              </div>
+            </div>
+            <div class="mobile-info-item">
+              <div class="mobile-info-ic">${ic("bolt", "qf-amber")}</div>
+              <div>
+                <strong>100% Offline &amp; Quadra 2D</strong>
+                <p class="muted">Transmissão tática 2D ao vivo, salvamento automático local no aparelho e sem necessidade de internet.</p>
+              </div>
+            </div>
+          </div>
+          <div class="muted" style="margin-top:12px;font-size:0.74rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
+            <span>Quinta Falta · v1.0.0 Mobile</span>
+            <span>Feito para fãs de futsal brasileiro</span>
+          </div>
+        </div>
+      </div>
+      `;
+    }
+
+    const topSectionHtml = isMobileApp
+      ? `
+        <header class="home-header" style="margin-bottom:12px">
+          <button class="btn btn-sm" id="btn-mobile-back-home">← Voltar ao Início</button>
+          <span class="home-wordmark" style="font-size:1rem">${ic("futsal-ball")} Modo Manager</span>
+        </header>
+      `
+      : `
         <header class="home-header">
           <div class="home-brand">
             <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
@@ -2315,10 +2401,10 @@ window.FM = window.FM || {};
             </p>
             <div class="hero-cta-row">
               ${
-                window.FM.Desktop && window.FM.Desktop.isTauri && window.FM.Desktop.isTauri()
+                isDesktopApp
                   ? `<button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
                      <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>`
-                  : `<a class="btn btn-primary hero-cta-btn" id="btn-hero-mobile" href="assets/downloads/QuintaFalta-Mobile.apk" download="QuintaFalta-Mobile.apk" data-apk-ready="false" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão Mobile</a>
+                  : `<a class="btn btn-primary hero-cta-btn" id="btn-hero-mobile" href="assets/downloads/QuintaFalta-Mobile.apk" download="QuintaFalta-Mobile.apk" data-apk-ready="true" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão Mobile</a>
                      <a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>`
               }
             </div>
@@ -2345,6 +2431,11 @@ window.FM = window.FM || {};
             </div>
           </div>
         </div>
+      `;
+
+    return `
+      <div class="welcome-screen">
+        ${topSectionHtml}
 
         <div class="card" id="manager-careers-section">
           <div class="card-header">

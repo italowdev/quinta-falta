@@ -5,6 +5,20 @@ window.FM = window.FM || {};
     return typeof window !== "undefined" && Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__);
   }
 
+  function isMobileApp() {
+    if (typeof window === "undefined") return false;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) {
+      return true;
+    }
+    if (isTauri() && typeof navigator !== "undefined" && /Android|iPhone|iPad/i.test(navigator.userAgent || "")) {
+      return true;
+    }
+    if (typeof location !== "undefined" && location.search && location.search.includes("mobileApp=1")) {
+      return true;
+    }
+    return false;
+  }
+
   function getTauriWindow() {
     try {
       if (window.__TAURI__ && window.__TAURI__.window && window.__TAURI__.window.getCurrentWindow) {
@@ -102,7 +116,9 @@ window.FM = window.FM || {};
 
   function init() {
     if (typeof document === "undefined") return;
-    if (isTauri()) {
+    if (isMobileApp()) {
+      document.body.classList.add("is-mobile-app");
+    } else if (isTauri()) {
       document.body.classList.add("is-desktop");
     }
 
@@ -128,6 +144,7 @@ window.FM = window.FM || {};
 
   window.FM.Desktop = {
     isTauri,
+    isMobileApp,
     toggleFullscreen
   };
 })();

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Quinta Falta</string>
+    <string name="title_activity_main">Quinta Falta</string>
+    <string name="package_name">com.italowdev.quintafalta</string>
+    <string name="custom_url_scheme">com.italowdev.quintafalta</string>
+</resources>

@@ -1982,9 +1982,24 @@ window.FM = window.FM || {};
         if (window.FM.JourneyUI) window.FM.JourneyUI.open(forceNew);
       };
       const scrollToManager = () => {
+        if (window.FM.Desktop && window.FM.Desktop.isMobileApp && window.FM.Desktop.isMobileApp()) {
+          this.mobileStartView = "manager_setup";
+          this.render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
         const el = document.getElementById("manager-careers-section");
         if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
       };
+
+      const btnMobileBack = document.getElementById("btn-mobile-back-home");
+      if (btnMobileBack) {
+        btnMobileBack.addEventListener("click", () => {
+          this.mobileStartView = "home";
+          this.render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      }
 
       const btnHeaderPlay = document.getElementById("btn-header-play");
       if (btnHeaderPlay) {
