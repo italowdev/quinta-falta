@@ -285,6 +285,8 @@ window.FM = window.FM || {};
     a.xp += 25;
     a.skillPoints = (a.skillPoints || 0) + 24;
     a.coachTrust = D.clamp(a.coachTrust + 2, 0, 100);
+    applyXpLevelUps(state);
+    a.ovr = D.calcAthleteOverall(a);
 
     // Avança automaticamente para o dia do próximo jogo após o treino obrigatório
     const nextFx = state.fixtures.find((f) => !f.played);
@@ -313,6 +315,62 @@ window.FM = window.FM || {};
     a.morale = D.clamp(a.morale + 3, 0, 100);
     D.saveJourney(state);
     return `Sessão de recuperação concluída! Condicionamento: ${a.fitness}%.`;
+  }
+
+  function getAttrUpgradeCost(curVal) {
+    const v = curVal || 50;
+    if (v < 70) return 15;
+    if (v < 80) return 22;
+    if (v < 90) return 32;
+    return 45;
+  }
+
+  function applyXpLevelUps(state) {
+    const a = state && state.athlete;
+    if (!a) return 0;
+    if (typeof a.level !== "number" || a.level < 1) a.level = 1;
+    let ups = 0;
+    let need = 100 + (a.level - 1) * 40;
+    while ((a.xp || 0) >= need) {
+      a.xp -= need;
+      a.level += 1;
+      a.skillPoints = (a.skillPoints || 0) + 25;
+      ups += 1;
+      addNews(
+        state,
+        "EVOLUÇÃO",
+        `${a.nickname} subiu para o Nível ${a.level}!`,
+        `Evolução de carreira! Você recebeu +25 pontos de habilidade para evoluir atributos ou desbloquear habilidades especiais.`
+      );
+      need = 100 + (a.level - 1) * 40;
+    }
+    return ups;
+  }
+
+  function upgradeAttribute(state, attrKey) {
+    const D = JD();
+    const a = state && state.athlete;
+    if (!a || !a.attrs || typeof a.attrs[attrKey] !== "number") {
+      return { ok: false, msg: "Atributo inválido." };
+    }
+    const maxCap = Math.min(99, a.pot || 95);
+    const curVal = a.attrs[attrKey];
+    if (curVal >= maxCap) {
+      return { ok: false, msg: `Este atributo já atingiu seu limite de potencial (${maxCap}).` };
+    }
+    const cost = getAttrUpgradeCost(curVal);
+    if ((a.skillPoints || 0) < cost) {
+      return { ok: false, msg: `Precisa de ${cost} pts de habilidade (atual: ${a.skillPoints || 0}).` };
+    }
+    a.skillPoints -= cost;
+    a.attrs[attrKey] = curVal + 1;
+    const prevOvr = a.ovr;
+    a.ovr = D.calcAthleteOverall(a);
+    D.saveJourney(state);
+    const meta = D.ATTR_META.find((m) => m.key === attrKey);
+    const lbl = meta ? meta.label : attrKey;
+    const ovrNote = a.ovr > prevOvr ? ` (OVR subiu para ${a.ovr}!)` : "";
+    return { ok: true, msg: `${lbl} evoluiu para ${a.attrs[attrKey]}!${ovrNote}` };
   }
 
   function unlockSkill(state, skillId) {
@@ -715,6 +773,7 @@ window.FM = window.FM || {};
     a.morale = D.clamp(a.morale + (won ? 5 : drew ? 1 : -4) + (rating >= 7.5 ? 3 : 0), 10, 100);
     a.xp += Math.round(rating * 6);
     a.skillPoints = (a.skillPoints || 0) + Math.round(rating * 3.5);
+    applyXpLevelUps(state);
 
     if (rating >= 7.2) {
       state.streak = (state.streak || 0) + 1;
@@ -730,6 +789,7 @@ window.FM = window.FM || {};
           : ["drible", "velocidade", "aceleracao", "finalizacao", "passe"];
       const k = posKeys[D.randInt(0, posKeys.length - 1)];
       if (a.attrs[k] < a.pot) a.attrs[k] += 1;
+      a.ovr = D.calcAthleteOverall(a);
     } else if (rating < 6.0) {
       state.streak = 0;
     }
@@ -1344,6 +1404,8 @@ window.FM = window.FM || {};
     createNewJourney,
     doTraining,
     doRest,
+    getAttrUpgradeCost,
+    upgradeAttribute,
     unlockSkill,
     startOfficialMatch,
     applyMatchTacticalMove,

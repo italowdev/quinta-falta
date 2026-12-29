@@ -442,14 +442,36 @@ window.FM = window.FM || {};
               </div>
               <span class="pos-badge pos-ALA">${a.skillPoints || 0} pts hab.</span>
             </div>
+            ${(() => {
+              const lvl = a.level || 1;
+              const xpNeed = 100 + (lvl - 1) * 40;
+              const xpCur = a.xp || 0;
+              const xpPct = Math.min(100, Math.round((xpCur / xpNeed) * 100));
+              return `<div style="margin-bottom:12px">
+                <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:4px">
+                  <span><strong>Nível ${lvl}</strong> · +25 pts ao subir</span>
+                  <span class="muted">${xpCur} / ${xpNeed} XP</span>
+                </div>
+                <div class="j-bar"><span style="width:${xpPct}%;background:var(--accent)"></span></div>
+              </div>`;
+            })()}
             <div class="j-attr-grid">
               ${D.ATTR_META.map((m) => {
                 const v = a.attrs[m.key] || 50;
                 const col = v >= 80 ? "#22c55e" : v >= 68 ? "#38bdf8" : "#f59e0b";
+                const cost = JE().getAttrUpgradeCost ? JE().getAttrUpgradeCost(v) : 20;
+                const maxCap = Math.min(99, a.pot || 95);
+                const canUp = v < maxCap && (a.skillPoints || 0) >= cost;
                 return `
                   <div class="j-attr-row">
-                    <div style="display:flex;justify-content:space-between;font-size:0.8rem">
-                      <span>${m.label}</span><strong>${v}</strong>
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;gap:6px;margin-bottom:3px">
+                      <span>${m.label}</span>
+                      <span style="display:flex;align-items:center;gap:6px">
+                        <strong>${v}</strong>
+                        <button type="button" class="btn btn-sm ${canUp ? "btn-primary" : ""}" data-j-upgrade-attr="${m.key}" ${canUp ? "" : "disabled"} style="padding:2px 7px;font-size:0.68rem" title="${v >= maxCap ? "Potencial máximo" : `Evoluir +1 por ${cost} pts`}">
+                          ${v >= maxCap ? "MAX" : `+1 (${cost})`}
+                        </button>
+                      </span>
                     </div>
                     <div class="j-bar"><span style="width:${v}%;background:${col}"></span></div>
                   </div>`;
@@ -464,17 +486,26 @@ window.FM = window.FM || {};
             <div class="sub-list" style="margin-bottom:14px">
               ${D.SPECIAL_SKILLS.map((sk) => {
                 const has = a.skills.includes(sk.id);
-                const can = !has && (a.attrs[sk.reqAttr] || 0) >= sk.reqVal && (a.skillPoints || 0) >= sk.xpCost;
+                const curAttrVal = a.attrs[sk.reqAttr] || 0;
+                const attrOk = curAttrVal >= sk.reqVal;
+                const ptsOk = (a.skillPoints || 0) >= sk.xpCost;
+                const can = !has && attrOk && ptsOk;
+                const lockHint = !attrOk
+                  ? `Falta ${sk.reqAttr.toUpperCase()} ${sk.reqVal} (atual ${curAttrVal})`
+                  : !ptsOk
+                  ? `Falta ${sk.xpCost - (a.skillPoints || 0)} pts`
+                  : "Pronta!";
                 return `
                   <div class="sub-row">
                     <div>
                       <strong>${has ? `${ic("star", "qf-gold")} ` : ""}${esc(sk.name)}</strong>
                       <div class="muted" style="font-size:0.74rem">${esc(sk.desc)} · Req: ${sk.reqAttr.toUpperCase()} ${sk.reqVal} · ${sk.xpCost} pts</div>
+                      ${!has ? `<div style="font-size:0.7rem;color:${can ? "#19C37D" : "#94a3b8"}">${esc(lockHint)}</div>` : ""}
                     </div>
                     ${
                       has
                         ? `<span class="pos-badge pos-ALA">Ativa</span>`
-                        : `<button class="btn btn-sm btn-blue" data-j-unlock-skill="${sk.id}" ${can ? "" : "disabled"}>Desbloquear</button>`
+                        : `<button class="btn btn-sm ${can ? "btn-primary" : "btn-blue"}" data-j-unlock-skill="${sk.id}" ${can ? "" : "disabled"}>Desbloquear</button>`
                     }
                   </div>`;
               }).join("")}
@@ -879,7 +910,14 @@ window.FM = window.FM || {};
                       ${isV2 ? `<span class="muted" style="font-size:0.75rem">Pressão: <strong>${esc(mom.pressure || m.pressure)}</strong> · Pé: ${esc(s.athlete.foot)}</span>` : ""}
                     </div>
                     <h2 class="card-title" style="font-size:1.12rem;margin-bottom:4px">${esc(mom.title)}</h2>
-                    <p class="muted" style="margin-bottom:12px;font-size:0.86rem">${esc(mom.desc)}</p>
+                    <p class="muted" style="margin-bottom:10px;font-size:0.86rem">${esc(mom.desc)}</p>
+                    ${
+                      isV2 && mom.defenseCue
+                        ? `<div style="background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.34);border-radius:9px;padding:7px 10px;margin-bottom:10px;font-size:0.79rem;color:#bae6fd">
+                            ${ic("search", "qf-blue")} ${esc(mom.defenseCue.text)}
+                          </div>`
+                        : ""
+                    }
                     <div class="btn-group" style="flex-direction:column">
                       ${mom.options
                         .map((o) => {
@@ -1570,6 +1608,14 @@ window.FM = window.FM || {};
       document.querySelectorAll("[data-j-train]").forEach((b) =>
         b.addEventListener("click", () => {
           const res = JE().doTraining(this.state, b.dataset.jTrain);
+          toast(res.msg);
+          this.render();
+        })
+      );
+
+      document.querySelectorAll("[data-j-upgrade-attr]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const res = JE().upgradeAttribute(this.state, b.dataset.jUpgradeAttr);
           toast(res.msg);
           this.render();
         })

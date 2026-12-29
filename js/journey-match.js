@@ -174,6 +174,92 @@ window.FM = window.FM || {};
     return clamp(Number(r.toFixed(1)), 3.2, 10.0);
   }
 
+  const DEFENSE_CUES = {
+    attack: [
+      {
+        id: "gk_rushing",
+        text: "Leitura: goleiro rival adiantado fechando o chute forte — colocada ou passe no 2º pau abrem o gol!",
+        favors: ["shoot_placed", "pass_key"],
+        punishes: ["shoot_power"]
+      },
+      {
+        id: "marker_passing_lane",
+        text: "Leitura: fixo rival antecipando a linha de passe — drible curto ou finalização surpreendem!",
+        favors: ["dribble", "dribble_shoot", "shoot_power"],
+        punishes: ["pass_key"]
+      },
+      {
+        id: "double_team_wing",
+        text: "Leitura: dobra de marcação fechando seu drible — tabela de primeira ou passe rápido quebram a dobra!",
+        favors: ["pass_key", "pass_safe"],
+        punishes: ["dribble", "dribble_shoot"]
+      },
+      {
+        id: "deep_block",
+        text: "Leitura: defesa recuada congestionando a área — chute seco de bico ou proteção pra cavar falta!",
+        favors: ["shoot_power", "hold_protect", "set_piece"],
+        punishes: ["dribble_shoot"]
+      },
+      {
+        id: "marker_off_balance",
+        text: "Leitura: marcador chegou desequilibrado no 1×1 — finta curta ou giro limpo deixam ele no chão!",
+        favors: ["dribble", "dribble_shoot", "shoot_placed"],
+        punishes: ["pass_safe"]
+      }
+    ],
+    defense: [
+      {
+        id: "attacker_head_down",
+        text: "Leitura: atacante rival conduz de cabeça baixa — bote firme no tempo certo rouba a bola!",
+        favors: ["defend_tackle"],
+        punishes: ["defend_contain"]
+      },
+      {
+        id: "telegraphed_pass",
+        text: "Leitura: rival olhou duas vezes para o pivô — antecipar a linha de passe corta o ataque!",
+        favors: ["defend_anticipate"],
+        punishes: ["defend_tackle"]
+      },
+      {
+        id: "fast_winger",
+        text: "Leitura: ala rival muito rápido esperando o bote seco — cercar e fechar o corredor evita o drible!",
+        favors: ["defend_contain", "defend_anticipate"],
+        punishes: ["defend_tackle"]
+      }
+    ],
+    gk: [
+      {
+        id: "shooter_power",
+        text: "Leitura: batedor armou o pé para bomba no canto — reflexo rápido ou fechar o ângulo em X!",
+        favors: ["gk_save"],
+        punishes: ["pass_key"]
+      },
+      {
+        id: "rival_open_back",
+        text: "Leitura: adversário subiu demais deixando espaço atrás — encaixar e ligar o contra-ataque!",
+        favors: ["gk_counter", "pass_key"],
+        punishes: ["pass_safe"]
+      }
+    ]
+  };
+
+  function pickDefenseCue(sit, athletePos) {
+    if (!sit || !Array.isArray(sit.options) || sit.options.length < 2) return null;
+    const pool =
+      athletePos === "GK"
+        ? DEFENSE_CUES.gk
+        : sit.zone === "meio_defesa" || sit.zone === "area_defesa"
+        ? DEFENSE_CUES.defense
+        : DEFENSE_CUES.attack;
+    const actions = sit.options.map((o) => o.action);
+    const matching = pool.filter(
+      (c) =>
+        c.favors.some((f) => actions.includes(f)) &&
+        actions.some((a) => !c.favors.includes(a))
+    );
+    return matching.length > 0 ? pick(matching) : pick(pool);
+  }
+
   function getModeConfig(modeId) {
     return MODES[modeId] || MODES.casual;
   }
@@ -344,7 +430,9 @@ window.FM = window.FM || {};
           ]
         }
       ];
-      return pick(gkPool);
+      const gkSit = pick(gkPool);
+      gkSit.defenseCue = pickDefenseCue(gkSit, pos);
+      return gkSit;
     }
 
     // --- SITUAÇÕES CONTEXTUAIS DE LINHA (ALA / PIVO / FIXO) ---
@@ -516,7 +604,9 @@ window.FM = window.FM || {};
       const w = item.weight || 2;
       for (let i = 0; i < w; i++) weighted.push(item);
     });
-    return pick(weighted);
+    const chosen = pick(weighted);
+    chosen.defenseCue = pickDefenseCue(chosen, pos);
+    return chosen;
   }
 
   function computeActionScore(state, m, sit, opt) {
@@ -525,39 +615,59 @@ window.FM = window.FM || {};
     const primaryVal = attrs[opt.primary] || 58;
     const secondaryVal = attrs[opt.secondary] || 58;
     const decisionVal = attrs.inteligencia || 58;
-    const effectiveAttr = primaryVal * 0.62 + secondaryVal * 0.26 + decisionVal * 0.12;
+    const effectiveAttr = primaryVal * 0.60 + secondaryVal * 0.25 + decisionVal * 0.15;
 
-    // Pé dominante: finalizar/cruzar do lado oposto (puxar pra dentro) favorece pé trocado; na linha de fundo favorece pé do lado
+    // Pé dominante
     let footMod = 0;
     if (sit.side === "right" && opt.action === "shoot_placed") {
-      footMod = a.foot === "Esquerdo" ? 0.04 : -0.015;
+      footMod = a.foot === "Esquerdo" ? 0.045 : -0.02;
     } else if (sit.side === "left" && opt.action === "shoot_placed") {
-      footMod = a.foot === "Direito" ? 0.04 : -0.015;
+      footMod = a.foot === "Direito" ? 0.045 : -0.02;
     }
 
-    // Fadiga em quadra (quanto menor stamina, maior penalidade, suavizada pela resistência)
+    // Fadiga em quadra
     const stamina = m.stamina;
-    const fatiguePenalty = stamina < 65 ? ((65 - stamina) / 100) * (0.28 - ((attrs.resistencia || 58) / 500)) : 0;
+    const fatiguePenalty = stamina < 68 ? ((68 - stamina) / 100) * (0.32 - ((attrs.resistencia || 58) / 480)) : 0;
 
     // Pressão dos marcadores
-    const pressurePenalty = sit.pressure === "alta" ? 0.065 : sit.pressure === "media" ? 0.025 : -0.03;
+    const pressurePenalty = sit.pressure === "alta" ? 0.08 : sit.pressure === "media" ? 0.035 : -0.025;
 
-    // Habilidade especial + fase/sequência + moral + momento do jogo + estratégia + diferença de OVR
+    // Leitura defensiva (criatividade / explorar a brecha real da jogada)
+    let readMod = 0;
+    const cue = sit.defenseCue;
+    if (cue) {
+      if (Array.isArray(cue.favors) && cue.favors.includes(opt.action)) {
+        readMod = 0.11;
+      } else if (Array.isArray(cue.punishes) && cue.punishes.includes(opt.action)) {
+        readMod = -0.12;
+      }
+    }
+
+    // Anti-repetição / Improviso criativo: repetir a mesma ação torna você previsível
+    let creativityMod = 0;
+    const recent = m.recentActions || [];
+    if (recent.length > 0 && recent[0] === opt.action) {
+      creativityMod = recent[1] === opt.action ? -0.18 : -0.11;
+    } else if (recent.length >= 1 && !recent.slice(0, 2).includes(opt.action)) {
+      creativityMod = m.moveMeta ? 0.065 : 0.03; // Variar jogada + movimentação tática = combo criativo!
+    }
+
+    // Habilidade especial + fase/sequência + moral + momento + estratégia + diferença de OVR
     const skillBonus = opt.skill && Array.isArray(a.skills) && a.skills.includes(opt.skill) ? 0.11 : 0;
-    const streakBonus = Math.min(0.07, (state.streak || 0) * 0.022);
+    const streakBonus = Math.min(0.06, (state.streak || 0) * 0.02);
     const moraleMod = ((a.morale || 65) - 65) * 0.002;
-    const momentumMod = (m.momentum || 0) * 0.022;
-    const oppMod = ((m.oppOvr || 72) - (a.ovr || 65)) * 0.0065;
-    const riskMod = opt.risk === "alto" ? -0.055 : opt.risk === "baixo" ? 0.06 : 0;
+    const momentumMod = (m.momentum || 0) * 0.02;
+    const oppMod = ((m.oppOvr || 72) - (a.ovr || 65)) * 0.0085;
+    const riskMod = opt.risk === "alto" ? -0.065 : opt.risk === "baixo" ? 0.05 : 0;
 
     // Bônus da movimentação tática escolhida antes da ação
     let moveMod = 0;
     if (m.moveMeta) {
       const acts = m.moveMeta.actions || [];
       if (acts.includes("all") || acts.includes(opt.action)) {
-        moveMod = m.moveMeta.bonus || 0.06;
+        moveMod = m.moveMeta.bonus || 0.065;
       } else {
-        moveMod = 0.015;
+        moveMod = 0.01;
       }
     }
 
@@ -572,10 +682,12 @@ window.FM = window.FM || {};
     }
 
     const raw =
-      0.46 +
+      0.38 +
       (effectiveAttr - 62) * 0.0095 +
       footMod +
       moveMod +
+      readMod +
+      creativityMod +
       eventMod +
       skillBonus +
       streakBonus +
@@ -586,7 +698,7 @@ window.FM = window.FM || {};
       oppMod +
       riskMod;
 
-    return clamp(raw, 0.14, 0.88);
+    return clamp(raw, 0.10, 0.85);
   }
 
   function simulateBackgroundAction(m) {
@@ -665,6 +777,7 @@ window.FM = window.FM || {};
       lastMinigameMoment: -99,
       activeEvent: null,
       usedDynamicEvents: {},
+      recentActions: [],
       yellowCard: false,
       lateGoalScored: false,
       // Compatibilidade com campos antigos + novas estatísticas detalhadas
@@ -706,7 +819,12 @@ window.FM = window.FM || {};
       m.lastMinigameMoment = m.momentsPlayed;
     }
 
-    const prob = clamp(computeActionScore(state, m, sit, opt) + mgBonus, 0.10, 0.92);
+    const prob = clamp(computeActionScore(state, m, sit, opt) + mgBonus, 0.08, 0.88);
+    const wasPredictable = Array.isArray(m.recentActions) && m.recentActions[0] === opt.action;
+    const wasSmartRead = sit.defenseCue && Array.isArray(sit.defenseCue.favors) && sit.defenseCue.favors.includes(opt.action);
+    if (!Array.isArray(m.recentActions)) m.recentActions = [];
+    m.recentActions.unshift(opt.action);
+    if (m.recentActions.length > 3) m.recentActions.length = 3;
     const roll = Math.random();
     const margin = prob - roll; // > 0 sucesso; quanto maior, mais limpo; < 0 erro/bloqueio
 
@@ -725,7 +843,7 @@ window.FM = window.FM || {};
       st.shots += 1;
       if (opt.action === "dribble_shoot") st.dribblesAttempted += 1;
 
-      if (margin >= 0.08) {
+      if (margin >= 0.13) {
         outcome = "goal";
         m.myScore += 1;
         m.goals += 1;
@@ -1020,6 +1138,11 @@ window.FM = window.FM || {};
 
     if (minigameResult && minigameResult.label) {
       logText += ` [${minigameResult.label}]`;
+    }
+    if (wasPredictable && !success) {
+      logText += " (Jogada repetida — marcador já esperava!)";
+    } else if (wasSmartRead && success) {
+      logText += " (Leitura criativa da defesa!)";
     }
     m.logs.unshift(logText);
     m.lastPlay = {

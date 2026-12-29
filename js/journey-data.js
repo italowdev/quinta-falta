@@ -69,13 +69,13 @@ window.FM = window.FM || {};
   ];
 
   const SPECIAL_SKILLS = [
-    { id: "chute_colocado", name: "Chute Colocado", desc: "+12% precisão em finalizações colocadas", reqAttr: "finalizacao", reqVal: 72, xpCost: 120 },
-    { id: "bico", name: "Finalização de Bico", desc: "+14% surpresa em chutes rápidos de bico", reqAttr: "finalizacao", reqVal: 75, xpCost: 140 },
-    { id: "drible_rapido", name: "Drible Rápido", desc: "+14% sucesso no 1x1 em espaço curto", reqAttr: "drible", reqVal: 74, xpCost: 130 },
-    { id: "passe_primeira", name: "Passe de Primeira", desc: "+13% precisão em tabelas e assistências", reqAttr: "passe", reqVal: 73, xpCost: 125 },
-    { id: "bola_parada", name: "Especialista em Bola Parada", desc: "+16% em tiros livres de 10m e faltas", reqAttr: "controle", reqVal: 74, xpCost: 145 },
-    { id: "visao_jogo", name: "Visão de Jogo", desc: "+12% em passes decisivos e leitura tática", reqAttr: "inteligencia", reqVal: 74, xpCost: 140 },
-    { id: "marcacao_ind", name: "Marcação Individual", desc: "+15% em desarmes e bloqueios defensivos", reqAttr: "marcacao", reqVal: 73, xpCost: 130 }
+    { id: "chute_colocado", name: "Chute Colocado", desc: "+11% precisão em finalizações colocadas", reqAttr: "finalizacao", reqVal: 68, xpCost: 90 },
+    { id: "bico", name: "Finalização de Bico", desc: "+11% surpresa em chutes rápidos de bico", reqAttr: "finalizacao", reqVal: 70, xpCost: 105 },
+    { id: "drible_rapido", name: "Drible Rápido", desc: "+11% sucesso no 1x1 em espaço curto", reqAttr: "drible", reqVal: 69, xpCost: 95 },
+    { id: "passe_primeira", name: "Passe de Primeira", desc: "+11% precisão em tabelas e assistências", reqAttr: "passe", reqVal: 68, xpCost: 95 },
+    { id: "bola_parada", name: "Especialista em Bola Parada", desc: "+12% em tiros livres de 10m e faltas", reqAttr: "controle", reqVal: 70, xpCost: 110 },
+    { id: "visao_jogo", name: "Visão de Jogo", desc: "+11% em passes decisivos e leitura tática", reqAttr: "inteligencia", reqVal: 70, xpCost: 110 },
+    { id: "marcacao_ind", name: "Marcação Individual", desc: "+11% em desarmes e bloqueios defensivos", reqAttr: "marcacao", reqVal: 68, xpCost: 95 }
   ];
 
   const TRAINING_DRILLS = [
