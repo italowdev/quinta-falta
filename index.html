@@ -3,15 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="theme-color" content="#f7d24c" />
   <title>Quinta Falta — Manager de Futsal</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo-quinta-falta.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202616" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=202617" />
 </head>
 <body>
+  <div class="fen-top-bar">
+    <span>⚽ <strong>QUINTA FALTA</strong> · Futsal Brasileiro 2026 (LNF, Silver, Copa LNF &amp; Minha Jornada)</span>
+    <span class="fen-pill">100% GRÁTIS</span>
+  </div>
   <div class="app-shell">
     <header id="app-topbar" class="topbar">
       <div id="btn-home-menu" class="brand clickable" title="Voltar à Tela Inicial">
@@ -33,6 +37,7 @@
       </nav>
 
       <div class="topbar-club">
+        <button class="btn btn-sm" id="btn-toggle-theme" title="Alternar Modo Claro / Escuro">🌙</button>
         <button class="btn btn-sm" id="btn-toggle-sound" title="Ligar/Desligar sons">Som: ON</button>
         <span id="date-pill" class="club-pill" style="color:var(--blue)">01/03/2026</span>
         <span id="user-team-pill" class="club-pill">Meu Clube</span>
@@ -59,6 +64,6 @@
   <script defer src="js/journey-data.js?v=202615"></script>
   <script defer src="js/journey-engine.js?v=202616"></script>
   <script defer src="js/journey-ui.js?v=202616"></script>
-  <script defer src="js/main.js?v=202615"></script>
+  <script defer src="js/main.js?v=202617"></script>
 </body>
 </html>

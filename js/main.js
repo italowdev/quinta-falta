@@ -1201,6 +1201,20 @@ window.FM = window.FM || {};
         });
       }
 
+      const savedTheme = localStorage.getItem("quinta_falta_theme") || "light";
+      document.documentElement.setAttribute("data-theme", savedTheme);
+      const btnTheme = document.getElementById("btn-toggle-theme");
+      if (btnTheme) {
+        btnTheme.textContent = savedTheme === "dark" ? "☀️" : "🌙";
+        btnTheme.addEventListener("click", () => {
+          const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+          const next = cur === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          localStorage.setItem("quinta_falta_theme", next);
+          btnTheme.textContent = next === "dark" ? "☀️" : "🌙";
+        });
+      }
+
       const btnSound = document.getElementById("btn-toggle-sound");
       if (btnSound && window.FM.Sound) {
         btnSound.addEventListener("click", () => {
