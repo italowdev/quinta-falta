@@ -1201,6 +1201,15 @@ window.FM = window.FM || {};
         });
       }
 
+      const btnTopbarMenu = document.getElementById("btn-topbar-menu");
+      if (btnTopbarMenu) {
+        btnTopbarMenu.addEventListener("click", () => {
+          this.stopTimer();
+          this.showStartScreen = true;
+          this.render();
+        });
+      }
+
       document.documentElement.setAttribute("data-theme", "dark");
 
       const btnSound = document.getElementById("btn-toggle-sound");
@@ -2866,5 +2875,6 @@ window.FM = window.FM || {};
     }
   };
 
+  window.FM.App = app;
   document.addEventListener("DOMContentLoaded", () => app.init());
 })();

@@ -2430,62 +2430,102 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Botões táteis estilo 100pracada (.btn / .btn.sun / .btn.ink) */
+/* Botões táteis refinados (acabamento 3D + brilho interno + glow suave) */
 .btn {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border: 1.5px solid var(--line) !important;
-  border-radius: 9px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: relative;
+  background: linear-gradient(180deg, #1b2c23 0%, #132019 100%) !important;
+  color: #e6f1ea !important;
+  border: 1.5px solid #2b4235 !important;
+  border-radius: 10px !important;
   font-family: var(--font-body) !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 0 var(--line) !important;
-  transition: transform 0.08s ease, filter 0.14s ease, background 0.14s ease !important;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 #09110d !important;
+  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease, filter 0.15s ease, border-color 0.15s ease !important;
 }
 
 .btn:hover:not(:disabled) {
-  filter: brightness(0.97);
-  border-color: var(--pri) !important;
+  transform: translateY(-1px);
+  border-color: #35c079 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 0 #09110d, 0 6px 16px rgba(53, 192, 121, 0.16) !important;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--line) !important;
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 #09110d !important;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none !important;
 }
 
 .btn-primary {
-  background: var(--pri) !important;
-  color: var(--pri-ink) !important;
-  border: 1.5px solid #0d3a22 !important;
-  box-shadow: 0 2px 0 #0d3a22 !important;
+  background: linear-gradient(180deg, #42d488 0%, #27ae68 100%) !important;
+  color: #031c0d !important;
+  border: 1.5px solid #157544 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #0a3b22 !important;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.07);
+  filter: brightness(1.06);
+  border-color: #6ee7a8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 0 #0a3b22, 0 8px 22px rgba(53, 192, 121, 0.32) !important;
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #0a3b22 !important;
 }
 
 .btn-amber {
-  background: #38bdf8 !important;
-  color: #041726 !important;
-  border: 1.5px solid #0c4a6e !important;
-  box-shadow: 0 2px 0 #0c4a6e !important;
+  background: linear-gradient(180deg, #56ccf8 0%, #22acee 100%) !important;
+  color: #031624 !important;
+  border: 1.5px solid #0e6b99 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 3px 0 #083c59 !important;
 }
 
 .btn-amber:hover:not(:disabled) {
-  background: #7dd3fc !important;
+  filter: brightness(1.06);
+  border-color: #93e0ff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #083c59, 0 8px 22px rgba(56, 189, 248, 0.32) !important;
+}
+
+.btn-amber:active:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 0 #083c59 !important;
 }
 
 .btn-blue {
-  background: #163047 !important;
-  color: #bae6fd !important;
-  border: 1.5px solid #38bdf8 !important;
-  box-shadow: 0 2px 0 #082032 !important;
+  background: linear-gradient(180deg, #1c3d59 0%, #132a3e 100%) !important;
+  color: #d6f1ff !important;
+  border: 1.5px solid #2b6f99 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #081826 !important;
+}
+
+.btn-blue:hover:not(:disabled) {
+  border-color: #38bdf8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 0 #081826, 0 6px 18px rgba(56, 189, 248, 0.22) !important;
 }
 
 .btn-red {
-  background: #c2362b !important;
+  background: linear-gradient(180deg, #ef4444 0%, #c22828 100%) !important;
   color: #ffffff !important;
-  border: 1.5px solid #8a1f17 !important;
-  box-shadow: 0 2px 0 #8a1f17 !important;
+  border: 1.5px solid #8a1919 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #5c1010 !important;
+}
+
+.btn-red:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 0 #5c1010, 0 8px 20px rgba(239, 68, 68, 0.3) !important;
 }
 
 /* Inputs e Selects */
