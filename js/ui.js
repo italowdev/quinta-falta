@@ -2418,7 +2418,7 @@ window.FM = window.FM || {};
                 <h2 class="card-title" style="font-size:1.35rem">${ic("trophy", "qf-gold")} O Simulador Definitivo de Futsal Brasileiro</h2>
                 <p class="muted" style="margin-top:4px">Jogue direto no navegador, baixe no Windows PC ou leve no bolso com o aplicativo Android.</p>
               </div>
-              <button class="btn btn-amber" id="btn-footer-play">${ic("futsal-ball")} JOGAR NO NAVEGADOR</button>
+              <button class="btn btn-amber" id="btn-footer-play">${ic("futsal-ball")} JOGAR</button>
             </div>
 
             <div class="web-features-grid">
