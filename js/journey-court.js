@@ -9,14 +9,43 @@ window.FM = window.FM || {};
     return Math.max(min, Math.min(max, v));
   }
 
-  // Gera formação 5x5 realista de futsal (coordenadas normalizadas 0..1) por zona/situação
+  function easeOut(t) {
+    return 1 - Math.pow(1 - clamp(t, 0, 1), 2);
+  }
+
+  function setupHiDPI(canvas, logicalW, logicalH) {
+    const dpr = Math.max(2, (typeof window !== "undefined" && window.devicePixelRatio) || 2);
+    const targetW = Math.round(logicalW * dpr);
+    const targetH = Math.round(logicalH * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    const ctx = canvas.getContext("2d");
+    if (ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   function buildFormation(sit, athletePos, selectedMove) {
     const zone = (sit && sit.zone) || "ala_ataque";
     const side = (sit && sit.side) || "right";
 
-    // Padrão: meu time ataca para a DIREITA (x -> 1.0), adversário defende à direita
     let myTeam = [
-      { role: "GK", label: "GK", x: 0.07, y: 0.50 },
+      { role: "GK", label: "GK", x: 0.08, y: 0.50 },
       { role: "FIXO", label: "FX", x: 0.38, y: 0.50 },
       { role: "ALA_D", label: "AD", x: 0.64, y: 0.80 },
       { role: "ALA_E", label: "AE", x: 0.64, y: 0.20 },
@@ -24,7 +53,7 @@ window.FM = window.FM || {};
     ];
 
     let oppTeam = [
-      { role: "GK", label: "GK", x: 0.93, y: 0.50 },
+      { role: "GK", label: "GK", x: 0.92, y: 0.50 },
       { role: "FIXO", label: "FX", x: 0.82, y: 0.48 },
       { role: "ALA_D", label: "AD", x: 0.68, y: 0.72 },
       { role: "ALA_E", label: "AE", x: 0.68, y: 0.28 },
@@ -45,7 +74,7 @@ window.FM = window.FM || {};
         { role: "PIVO", label: "PV", x: 0.81, y: isRight ? 0.56 : 0.44 }
       ];
       oppTeam = [
-        { role: "GK", label: "GK", x: 0.93, y: 0.50 },
+        { role: "GK", label: "GK", x: 0.92, y: 0.50 },
         { role: "FIXO", label: "FX", x: 0.84, y: isRight ? 0.54 : 0.46 },
         { role: "ALA_D", label: "AD", x: 0.74, y: isRight ? 0.76 : 0.66 },
         { role: "ALA_E", label: "AE", x: 0.72, y: isRight ? 0.34 : 0.24 },
@@ -64,7 +93,7 @@ window.FM = window.FM || {};
         { role: "PIVO", label: "PV", x: 0.80, y: 0.50 }
       ];
       oppTeam = [
-        { role: "GK", label: "GK", x: 0.93, y: 0.50 },
+        { role: "GK", label: "GK", x: 0.92, y: 0.50 },
         { role: "FIXO", label: "FX", x: 0.84, y: 0.50 },
         { role: "ALA_D", label: "AD", x: 0.72, y: 0.70 },
         { role: "ALA_E", label: "AE", x: 0.72, y: 0.30 },
@@ -75,7 +104,6 @@ window.FM = window.FM || {};
         { x: 0.75, y: 0.75, r: 0.07, label: "Ala" }
       ];
     } else if (zone === "meio_ataque") {
-      // Contra-ataque 3x2
       myTeam = [
         { role: "GK", label: "GK", x: 0.09, y: 0.50 },
         { role: "FIXO", label: "FX", x: 0.34, y: 0.50 },
@@ -100,7 +128,7 @@ window.FM = window.FM || {};
         { role: "FIXO", label: "FX", x: 0.48, y: 0.50 },
         { role: "ALA_D", label: "AD", x: 0.74, y: 0.76 },
         { role: "ALA_E", label: "AE", x: 0.76, y: 0.26 },
-        { role: "PIVO", label: "PV", x: 0.78, y: 0.50 }
+        { role: "PIVO", label: "PV", x: 0.76, y: 0.50 }
       ];
       oppTeam = [
         { role: "GK", label: "GK", x: 0.92, y: 0.50 },
@@ -149,14 +177,12 @@ window.FM = window.FM || {};
       ];
     }
 
-    // Identifica qual índice é o atleta controlado
-    let meIdx = 2; // ALA_D padrão
+    let meIdx = 2;
     if (athletePos === "GK") meIdx = 0;
     else if (athletePos === "FIXO") meIdx = 1;
     else if (athletePos === "PIVO") meIdx = 4;
     else if (side === "left") meIdx = 3;
 
-    // Aplica deslocamento visual conforme movimentação tática escolhida
     const me = myTeam[meIdx];
     const baseMe = { x: me.x, y: me.y };
     if (selectedMove) {
@@ -189,86 +215,223 @@ window.FM = window.FM || {};
     return { myTeam, oppTeam, meIdx, baseMe, dangerZones, openSpaces, ballOwner };
   }
 
-  function drawPitchBase(ctx, W, H, pad, cw, ch) {
-    // Fundo da quadra (madeira / poliesportiva estilizada Quinta Falta)
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, "#0b2436");
-    grad.addColorStop(0.5, "#0f3246");
-    grad.addColorStop(1, "#0b2436");
-    ctx.fillStyle = grad;
+  function drawArenaBase(ctx, W, H, padX, padY, cw, ch) {
+    const apronGrad = ctx.createLinearGradient(0, 0, 0, H);
+    apronGrad.addColorStop(0, "#091529");
+    apronGrad.addColorStop(1, "#060e1c");
+    ctx.fillStyle = apronGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Faixas sutis de quadra
-    ctx.fillStyle = "rgba(255,255,255,0.025)";
-    const stripes = 8;
+    // Piso profissional azul-royal com holofote central
+    const grad = ctx.createRadialGradient(W / 2, H / 2, 16, W / 2, H / 2, W * 0.6);
+    grad.addColorStop(0, "#216ab4");
+    grad.addColorStop(0.58, "#164e8a");
+    grad.addColorStop(1, "#0e3562");
+    ctx.fillStyle = grad;
+    ctx.fillRect(padX, padY, cw, ch);
+
+    ctx.fillStyle = "rgba(255,255,255,0.03)";
+    const stripes = 12;
+    const sw = cw / stripes;
     for (let i = 0; i < stripes; i += 2) {
-      ctx.fillRect(pad + (i * cw) / stripes, pad, cw / stripes, ch);
+      ctx.fillRect(padX + i * sw, padY, sw, ch);
     }
 
-    // Linhas da quadra
-    ctx.strokeStyle = "rgba(226,232,240,0.42)";
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(pad, pad, cw, ch);
-
-    // Linha do meio + círculo central
+    const areaR = Math.min(68, ch * 0.28);
+    ctx.fillStyle = "rgba(8, 28, 56, 0.45)";
     ctx.beginPath();
-    ctx.moveTo(W / 2, pad);
-    ctx.lineTo(W / 2, H - pad);
-    ctx.stroke();
-
+    ctx.arc(padX, H / 2, areaR, -Math.PI / 2, Math.PI / 2);
+    ctx.closePath();
+    ctx.fill();
     ctx.beginPath();
-    ctx.arc(W / 2, H / 2, ch * 0.18, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(W / 2, H / 2, 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(226,232,240,0.65)";
+    ctx.arc(W - padX, H / 2, areaR, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.closePath();
     ctx.fill();
 
-    // Áreas semicirculares de futsal (esquerda e direita)
+    ctx.strokeStyle = "rgba(241, 248, 255, 0.90)";
+    ctx.lineWidth = 1.9;
+    ctx.strokeRect(padX, padY, cw, ch);
+
     ctx.beginPath();
-    ctx.arc(pad, H / 2, ch * 0.30, -Math.PI / 2, Math.PI / 2);
+    ctx.moveTo(W / 2, padY);
+    ctx.lineTo(W / 2, H - padY);
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.arc(W - pad, H / 2, ch * 0.30, Math.PI / 2, (3 * Math.PI) / 2);
+    ctx.arc(W / 2, H / 2, Math.min(40, ch * 0.17), 0, Math.PI * 2);
     ctx.stroke();
 
-    // Marcas de 6m e 10m
-    [pad + cw * 0.16, W - pad - cw * 0.16, pad + cw * 0.26, W - pad - cw * 0.26].forEach((mx) => {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(padX, H / 2, areaR, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(W - padX, H / 2, areaR, Math.PI / 2, (Math.PI * 3) / 2);
+    ctx.stroke();
+
+    // Arcos de escanteio e marcas de 6m / 10m
+    const cr = 8;
+    ctx.beginPath(); ctx.arc(padX, padY, cr, 0, Math.PI / 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W - padX, padY, cr, Math.PI / 2, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(padX, H - padY, cr, -Math.PI / 2, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(W - padX, H - padY, cr, Math.PI, Math.PI * 1.5); ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+    [0.15, 0.25, 0.75, 0.85].forEach((f) => {
       ctx.beginPath();
-      ctx.arc(mx, H / 2, 2, 0, Math.PI * 2);
+      ctx.arc(padX + cw * f, H / 2, 2.2, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Balizas
+    // Balizas com profundidade
+    const gH = ch * 0.24;
     ctx.fillStyle = "rgba(255,255,255,0.16)";
-    ctx.fillRect(pad - 6, H / 2 - ch * 0.14, 6, ch * 0.28);
-    ctx.fillRect(W - pad, H / 2 - ch * 0.14, 6, ch * 0.28);
+    ctx.fillRect(padX - 8, H / 2 - gH / 2, 8, gH);
+    ctx.fillRect(W - padX, H / 2 - gH / 2, 8, gH);
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(padX - 8, H / 2 - gH / 2, 8, gH);
+    ctx.strokeRect(W - padX, H / 2 - gH / 2, 8, gH);
   }
 
   function drawTacticalCourt(canvas, state, m, play, progress) {
     if (!canvas || !m) return;
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width;
-    const H = canvas.height;
-    const pad = 16;
-    const cw = W - pad * 2;
-    const ch = H - pad * 2;
+    const W = 640;
+    const H = 300;
+    const ctx = setupHiDPI(canvas, W, H);
+    const padX = 24;
+    const padY = 24;
+    const cw = W - padX * 2;
+    const ch = H - padY * 2;
     const p = typeof progress === "number" ? clamp(progress, 0, 1) : 1;
-
-    drawPitchBase(ctx, W, H, pad, cw, ch);
 
     const athlete = state.athlete || {};
     const sit = m.currentSituation || null;
     const myColor = (state.club && state.club.color) || "#19C37D";
     const oppColor = "#ef4444";
     const num = String(athlete.shirtNumber || 10);
+    const nick = String(athlete.nickname || "VOCÊ").slice(0, 10);
 
     const form = buildFormation(sit, athlete.pos || "ALA", m.selectedMove || null);
-    const toPx = (nx, ny) => ({ x: pad + nx * cw, y: pad + ny * ch });
+    const meToken = form.myTeam[form.meIdx];
+    let meDrawX = meToken.x;
+    let meDrawY = meToken.y;
 
-    // 1. Zonas de perigo
+    if (!play && m.selectedMove && p < 1) {
+      meDrawX = lerp(form.baseMe.x, meToken.x, easeOut(p));
+      meDrawY = lerp(form.baseMe.y, meToken.y, easeOut(p));
+    }
+
+    // Calcula posição da bola, deslocamento dos jogadores e efeitos sincronizados com play.outcome
+    let ballX = form.ballOwner === "me" ? meDrawX + 0.024 : form.oppTeam[4].x - 0.024;
+    let ballY = form.ballOwner === "me" ? meDrawY : form.oppTeam[4].y;
+    let trail = [];
+    let ripple = null;
+    let gkOppY = form.oppTeam[0].y;
+    let oppDefX = form.oppTeam[1].x;
+    let oppDefY = form.oppTeam[1].y;
+    let celebrate = false;
+
+    if (play) {
+      const out = play.outcome || "";
+      const mate = form.myTeam[form.meIdx === 4 ? 2 : 4];
+      if (out === "goal") {
+        const tMove = Math.min(1, p * 1.6);
+        const tShot = clamp((p - 0.38) / 0.38, 0, 1);
+        meDrawX = lerp(meToken.x, Math.min(0.84, meToken.x + 0.09), easeOut(tMove));
+        meDrawY = lerp(meToken.y, 0.48, easeOut(tMove));
+        gkOppY = lerp(0.50, 0.62, tShot);
+        ballX = tShot > 0 ? lerp(meDrawX, 0.995, easeOut(tShot)) : meDrawX + 0.02;
+        ballY = tShot > 0 ? lerp(meDrawY, 0.43, easeOut(tShot)) : meDrawY;
+        if (tShot > 0) trail = [{ x: meDrawX, y: meDrawY }, { x: ballX, y: ballY }];
+        if (p >= 0.72) {
+          celebrate = true;
+          ripple = { x: 0.99, y: 0.43, r: (p - 0.72) * 140, color: "#19C37D" };
+        }
+      } else if (out === "hit_post") {
+        const tShot = clamp(p / 0.55, 0, 1);
+        const tBounce = clamp((p - 0.55) / 0.45, 0, 1);
+        ballX = tBounce <= 0 ? lerp(meToken.x, 0.97, easeOut(tShot)) : lerp(0.97, 0.80, easeOut(tBounce));
+        ballY = tBounce <= 0 ? lerp(meToken.y, 0.38, easeOut(tShot)) : lerp(0.38, 0.24, easeOut(tBounce));
+        trail = [{ x: meToken.x, y: meToken.y }, { x: ballX, y: ballY }];
+        if (tBounce > 0) ripple = { x: 0.97, y: 0.38, r: tBounce * 65, color: "#f59e0b" };
+      } else if (out === "shot_saved" || out === "rebound" || out === "corner_won") {
+        const tShot = clamp(p / 0.55, 0, 1);
+        const tDefl = clamp((p - 0.55) / 0.45, 0, 1);
+        gkOppY = lerp(0.50, 0.41, tShot);
+        const endX = out === "rebound" ? 0.80 : 0.96;
+        const endY = out === "rebound" ? 0.56 : 0.18;
+        ballX = tDefl <= 0 ? lerp(meToken.x, 0.92, easeOut(tShot)) : lerp(0.92, endX, easeOut(tDefl));
+        ballY = tDefl <= 0 ? lerp(meToken.y, 0.42, easeOut(tShot)) : lerp(0.42, endY, easeOut(tDefl));
+        trail = [{ x: meToken.x, y: meToken.y }, { x: ballX, y: ballY }];
+        if (tDefl > 0) ripple = { x: 0.92, y: 0.42, r: tDefl * 60, color: "#38bdf8" };
+      } else if (out === "assist") {
+        const tPass = clamp(p / 0.48, 0, 1);
+        const tFin = clamp((p - 0.48) / 0.42, 0, 1);
+        if (tFin <= 0) {
+          ballX = lerp(meToken.x, mate.x, easeOut(tPass));
+          ballY = lerp(meToken.y, mate.y, easeOut(tPass));
+          trail = [{ x: meToken.x, y: meToken.y }, { x: ballX, y: ballY }];
+        } else {
+          ballX = lerp(mate.x, 0.995, easeOut(tFin));
+          ballY = lerp(mate.y, 0.46, easeOut(tFin));
+          trail = [{ x: mate.x, y: mate.y }, { x: ballX, y: ballY }];
+          if (p >= 0.78) celebrate = true;
+        }
+      } else if (out === "dribble_success") {
+        const e = easeOut(p);
+        meDrawX = lerp(meToken.x, Math.min(0.86, meToken.x + 0.16), e);
+        meDrawY = lerp(meToken.y, clamp(meToken.y + (meToken.y > 0.5 ? -0.18 : 0.18), 0.18, 0.82), Math.sin(e * Math.PI * 0.65));
+        oppDefX = lerp(form.oppTeam[1].x, form.oppTeam[1].x - 0.05, e);
+        ballX = meDrawX + 0.022;
+        ballY = meDrawY;
+        ripple = { x: meDrawX, y: meDrawY, r: p * 42, color: "#19C37D" };
+      } else if (out === "tackle_won" || out === "recovery") {
+        const e = easeOut(Math.min(1, p * 1.4));
+        meDrawX = lerp(meToken.x, form.oppTeam[4].x + 0.02, e);
+        meDrawY = lerp(meToken.y, form.oppTeam[4].y, e);
+        ballX = lerp(meDrawX, Math.min(0.75, meDrawX + 0.22), clamp((p - 0.45) * 2, 0, 1));
+        ballY = meDrawY;
+        if (p >= 0.45) ripple = { x: meDrawX, y: meDrawY, r: (p - 0.45) * 75, color: "#19C37D" };
+      } else if (out === "big_save") {
+        meDrawY = lerp(0.50, 0.40, easeOut(p));
+        const tShot = clamp(p / 0.52, 0, 1);
+        const tDefl = clamp((p - 0.52) / 0.48, 0, 1);
+        ballX = tDefl <= 0 ? lerp(0.32, 0.08, easeOut(tShot)) : lerp(0.08, 0.26, easeOut(tDefl));
+        ballY = tDefl <= 0 ? lerp(0.42, 0.41, easeOut(tShot)) : lerp(0.41, 0.20, easeOut(tDefl));
+        trail = [{ x: 0.32, y: 0.42 }, { x: ballX, y: ballY }];
+        if (tDefl > 0) ripple = { x: 0.08, y: 0.41, r: tDefl * 65, color: "#38bdf8" };
+      } else if (out === "goal_conceded" || play.counterGoal) {
+        const tShot = clamp(p / 0.72, 0, 1);
+        ballX = lerp(0.34, 0.01, easeOut(tShot));
+        ballY = lerp(0.48, 0.46, easeOut(tShot));
+        trail = [{ x: 0.34, y: 0.48 }, { x: ballX, y: ballY }];
+      } else {
+        // Interceptado / falta / passe curto
+        const e = easeOut(p);
+        ballX = lerp(meToken.x, oppDefX, e);
+        ballY = lerp(meToken.y, oppDefY, e);
+        ripple = { x: ballX, y: ballY, r: p * 44, color: play.success ? "#19C37D" : "#ef4444" };
+      }
+    }
+
+    // Câmera suave acompanhando a ação
+    const zoom = play ? 1.06 : 1.02;
+    const focusX = play ? ballX : meDrawX;
+    const panX = (0.5 - focusX) * (W * (zoom - 1) * 0.75);
+    ctx.save();
+    ctx.translate(W / 2 + panX, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+
+    drawArenaBase(ctx, W, H, padX, padY, cw, ch);
+    const toPx = (nx, ny) => ({ x: padX + nx * cw, y: padY + ny * ch });
+
+    // Zonas de perigo e espaços livres (durante decisão)
     form.dangerZones.forEach((dz) => {
       const c = toPx(dz.x, dz.y);
       ctx.save();
@@ -283,196 +446,208 @@ window.FM = window.FM || {};
       ctx.restore();
     });
 
-    // 2. Espaços disponíveis (quando ainda está decidindo, não no replay)
     if (!play) {
       form.openSpaces.forEach((sp) => {
         const c = toPx(sp.x, sp.y);
         ctx.save();
         ctx.beginPath();
         ctx.arc(c.x, c.y, sp.r * ch, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(25, 195, 125, 0.14)";
+        ctx.fillStyle = "rgba(25, 195, 125, 0.15)";
         ctx.fill();
         ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = "rgba(25, 195, 125, 0.55)";
+        ctx.strokeStyle = "rgba(25, 195, 125, 0.58)";
         ctx.lineWidth = 1.2;
         ctx.stroke();
         if (sp.label) {
-          ctx.fillStyle = "rgba(167, 243, 208, 0.9)";
-          ctx.font = "700 9px 'Archivo', sans-serif";
+          ctx.fillStyle = "rgba(167, 243, 208, 0.92)";
+          ctx.font = "700 9.5px 'Archivo', sans-serif";
           ctx.textAlign = "center";
           ctx.fillText(sp.label, c.x, c.y + 3);
         }
         ctx.restore();
       });
-    }
 
-    // 3. Animação de movimentação tática (se houver) ou de replay do lance
-    const meToken = form.myTeam[form.meIdx];
-    let meDrawX = meToken.x;
-    let meDrawY = meToken.y;
+      if (m.selectedMove) {
+        const a0 = toPx(form.baseMe.x, form.baseMe.y);
+        const a1 = toPx(meToken.x, meToken.y);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(a0.x, a0.y);
+        ctx.lineTo(a1.x, a1.y);
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = "rgba(25, 195, 125, 0.9)";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
 
-    if (!play && m.selectedMove && p < 1) {
-      meDrawX = lerp(form.baseMe.x, meToken.x, p);
-      meDrawY = lerp(form.baseMe.y, meToken.y, p);
-    }
-
-    // Seta tracejada da movimentação tática escolhida
-    if (!play && m.selectedMove) {
-      const a0 = toPx(form.baseMe.x, form.baseMe.y);
-      const a1 = toPx(meToken.x, meToken.y);
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(a0.x, a0.y);
-      ctx.lineTo(a1.x, a1.y);
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = "rgba(25, 195, 125, 0.85)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Posição da bola e rastro
-    let ballX = form.ballOwner === "me" ? meDrawX + 0.025 : form.oppTeam[4].x - 0.025;
-    let ballY = form.ballOwner === "me" ? meDrawY : form.oppTeam[4].y;
-    let trail = [];
-
-    if (play) {
-      const mate = form.myTeam[form.meIdx === 4 ? 2 : 4];
-      const def = form.oppTeam[1];
-      if (play.kind === "goal") {
-        const tMove = Math.min(1, p * 1.45);
-        const tShot = Math.max(0, (p - 0.42) / 0.58);
-        meDrawX = lerp(meToken.x, Math.min(0.84, meToken.x + 0.09), tMove);
-        meDrawY = lerp(meToken.y, 0.48, tMove);
-        const endX = play.success ? 0.99 : play.counterGoal ? 0.10 : 0.92;
-        const endY = play.success ? 0.43 : play.counterGoal ? 0.50 : 0.28;
-        ballX = tShot > 0 ? lerp(meDrawX, endX, tShot) : meDrawX + 0.02;
-        ballY = tShot > 0 ? lerp(meDrawY, endY, tShot) : meDrawY;
-        if (tShot > 0) trail = [{ x: meDrawX, y: meDrawY }, { x: ballX, y: ballY }];
-      } else if (play.kind === "assist") {
-        const tPass = Math.min(1, p * 2.0);
-        const tFin = Math.max(0, (p - 0.5) / 0.5);
-        if (tFin <= 0) {
-          ballX = lerp(meToken.x, play.success ? mate.x : def.x, tPass);
-          ballY = lerp(meToken.y, play.success ? mate.y : def.y, tPass);
-          trail = [{ x: meToken.x, y: meToken.y }, { x: ballX, y: ballY }];
-        } else if (play.success) {
-          ballX = lerp(mate.x, 0.99, tFin);
-          ballY = lerp(mate.y, 0.46, tFin);
-          trail = [{ x: mate.x, y: mate.y }, { x: ballX, y: ballY }];
-        } else {
-          ballX = def.x;
-          ballY = def.y;
-        }
-      } else if (play.kind === "tackle") {
-        meDrawX = lerp(meToken.x, form.oppTeam[4].x + 0.02, Math.min(1, p * 1.4));
-        meDrawY = lerp(meToken.y, form.oppTeam[4].y, Math.min(1, p * 1.4));
-        ballX = play.success ? lerp(meDrawX, Math.min(0.76, meDrawX + 0.25), Math.max(0, (p - 0.48) * 2)) : lerp(form.oppTeam[4].x, 0.02, Math.max(0, (p - 0.5) * 2));
-        ballY = meDrawY;
-      } else if (play.kind === "save") {
-        meDrawY = lerp(0.50, play.success ? 0.41 : 0.60, p);
-        const endX = play.success ? 0.28 : 0.01;
-        const endY = play.success ? 0.22 : 0.45;
-        ballX = p < 0.55 ? lerp(0.32, 0.08, p / 0.55) : lerp(0.08, endX, (p - 0.55) / 0.45);
-        ballY = p < 0.55 ? lerp(0.42, 0.45, p / 0.55) : lerp(0.45, endY, (p - 0.55) / 0.45);
-        trail = [{ x: 0.32, y: 0.42 }, { x: ballX, y: ballY }];
+      if (form.ballOwner === "me") {
+        const fromPt = toPx(meDrawX, meDrawY);
+        form.myTeam.forEach((tm, idx) => {
+          if (idx === form.meIdx || idx === 0) return;
+          const toPt = toPx(tm.x, tm.y);
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(fromPt.x, fromPt.y);
+          ctx.lineTo(toPt.x, toPt.y);
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        });
       }
     }
 
-    // 4. Linhas de passe disponíveis (quando o usuário tem a posse e está decidindo)
-    if (!play && form.ballOwner === "me") {
-      const fromPt = toPx(meDrawX, meDrawY);
-      form.myTeam.forEach((tm, idx) => {
-        if (idx === form.meIdx || idx === 0) return;
-        const toPt = toPx(tm.x, tm.y);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(fromPt.x, fromPt.y);
-        ctx.lineTo(toPt.x, toPt.y);
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-
-    const drawToken = (nx, ny, fill, label, isMe, isGk) => {
+    const drawToken = (nx, ny, fill, label, isMe, isGk, namePill) => {
       const pt = toPx(nx, ny);
-      const r = isMe ? 12.5 : 10;
+      const r = isMe ? 13.5 : 11;
       if (isMe) {
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, r + 5, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+        ctx.arc(pt.x, pt.y, r + 6, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(250, 204, 21, 0.24)";
         ctx.fill();
       }
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
       ctx.fillStyle = isGk ? "#f59e0b" : fill;
       ctx.fill();
-      ctx.lineWidth = isMe ? 2.5 : 1.5;
+      ctx.lineWidth = isMe ? 2.6 : 1.6;
       ctx.strokeStyle = isMe ? "#fef08a" : "#0f172a";
       ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
-      ctx.font = isMe ? "800 10px 'Archivo', sans-serif" : "700 8.5px 'Archivo', sans-serif";
+      ctx.font = isMe ? "800 10.5px 'Archivo', sans-serif" : "700 9px 'Archivo', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(label, pt.x, pt.y + 0.5);
+
+      if (namePill) {
+        const pw = Math.max(44, namePill.length * 6.5 + 10);
+        const ph = 15;
+        roundRectPath(ctx, pt.x - pw / 2, pt.y + r + 4, pw, ph, 5);
+        ctx.fillStyle = "rgba(7, 13, 28, 0.88)";
+        ctx.fill();
+        ctx.fillStyle = "#fef08a";
+        ctx.font = "700 9px 'Archivo', sans-serif";
+        ctx.fillText(namePill, pt.x, pt.y + r + 4 + ph / 2 + 0.5);
+      }
     };
 
-    // 5. Desenha adversários (5) e companheiros (5)
     form.oppTeam.forEach((op, idx) => {
-      drawToken(op.x, op.y, oppColor, idx === 0 ? "GK" : op.label, false, idx === 0);
+      const ox = idx === 1 ? oppDefX : op.x;
+      const oy = idx === 0 ? gkOppY : idx === 1 ? oppDefY : op.y;
+      drawToken(ox, oy, oppColor, idx === 0 ? "GK" : op.label, false, idx === 0, null);
     });
     form.myTeam.forEach((tm, idx) => {
       const isMe = idx === form.meIdx;
-      const dx = isMe ? meDrawX : tm.x;
-      const dy = isMe ? meDrawY : tm.y;
-      drawToken(dx, dy, myColor, isMe ? num : tm.label, isMe, idx === 0);
+      let dx = isMe ? meDrawX : tm.x;
+      let dy = isMe ? meDrawY : tm.y;
+      if (celebrate && !isMe && idx > 0) {
+        dx = lerp(dx, meDrawX, 0.45);
+        dy = lerp(dy, meDrawY, 0.45);
+      }
+      drawToken(dx, dy, myColor, isMe ? num : tm.label, isMe, idx === 0, isMe ? nick : null);
     });
 
-    // 6. Rastro + Bola
+    if (ripple) {
+      const rp = toPx(ripple.x, ripple.y);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, Math.max(4, ripple.r), 0, Math.PI * 2);
+      ctx.strokeStyle = ripple.color;
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.7;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (trail.length === 2) {
       const t0 = toPx(trail[0].x, trail[0].y);
       const t1 = toPx(trail[1].x, trail[1].y);
       ctx.beginPath();
       ctx.moveTo(t0.x, t0.y);
       ctx.lineTo(t1.x, t1.y);
-      ctx.strokeStyle = play && play.kind === "goal" ? "rgba(249,115,22,0.8)" : "rgba(250,204,21,0.8)";
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = play && play.kind === "goal" ? "rgba(249,115,22,0.85)" : "rgba(250,204,21,0.85)";
+      ctx.lineWidth = 4;
       ctx.stroke();
     }
 
     const bp = toPx(ballX, ballY);
     ctx.beginPath();
-    ctx.arc(bp.x, bp.y, 5.5, 0, Math.PI * 2);
+    ctx.arc(bp.x, bp.y, 6, 0, Math.PI * 2);
     ctx.fillStyle = "#fef08a";
     ctx.fill();
     ctx.strokeStyle = "#0f172a";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Legenda discreta no canto superior
-    ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
-    ctx.font = "700 9px 'Archivo', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("SEU ATAQUE ->", pad + 6, pad + 11);
+    if (celebrate) {
+      const cols = ["#19C37D", "#EABF53", "#F1F5F9", "#38bdf8"];
+      for (let i = 0; i < 18; i++) {
+        const ang = (i / 18) * Math.PI * 2;
+        const dist = (p - 0.72) * 180;
+        ctx.fillStyle = cols[i % cols.length];
+        ctx.fillRect(W - padX - 18 + Math.cos(ang) * dist, H / 2 + Math.sin(ang) * dist, 4.5, 4.5);
+      }
+    }
 
-    // Banner no replay
-    if (play && p >= 0.72) {
-      const bw = 270;
-      const bh = 38;
-      ctx.fillStyle = play.success ? "rgba(16, 27, 45, 0.94)" : "rgba(42, 10, 14, 0.94)";
-      ctx.fillRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
+    // Restaura câmera antes de desenhar Scorebug e Banner
+    ctx.restore();
+
+    // Scorebug integrado de transmissão
+    const sbW = 286;
+    const sbH = 24;
+    const sbX = W / 2 - sbW / 2;
+    const sbY = 5;
+    ctx.save();
+    roundRectPath(ctx, sbX, sbY, sbW, sbH, 7);
+    ctx.fillStyle = "rgba(7, 13, 28, 0.88)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.34)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = myColor;
+    ctx.fillRect(sbX + 4, sbY + 4, 4, sbH - 8);
+    ctx.fillStyle = oppColor;
+    ctx.fillRect(sbX + sbW - 8, sbY + 4, 4, sbH - 8);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 10.5px 'Archivo', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(m.myTeamName || "SEU").slice(0, 9).toUpperCase(), sbX + 13, sbY + sbH / 2 + 0.5);
+    ctx.textAlign = "right";
+    ctx.fillText(String(m.oppName || "RIV").slice(0, 9).toUpperCase(), sbX + sbW - 13, sbY + sbH / 2 + 0.5);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#facc15";
+    ctx.font = "800 12px 'Archivo', sans-serif";
+    ctx.fillText(`${m.myScore} - ${m.oppScore}`, sbX + sbW * 0.44, sbY + sbH / 2 + 0.5);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "700 10px 'Archivo', sans-serif";
+    ctx.fillText(`${m.half || 1}ºT ${m.minute || 0}'`, sbX + sbW * 0.65, sbY + sbH / 2 + 0.5);
+    ctx.restore();
+
+    // Banner esportivo profissional no replay
+    if (play && p >= 0.70) {
+      const bw = 290;
+      const bh = 44;
+      ctx.save();
+      roundRectPath(ctx, W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, 11);
+      ctx.fillStyle = play.success ? "rgba(5, 24, 15, 0.93)" : "rgba(42, 10, 14, 0.93)";
+      ctx.fill();
       ctx.strokeStyle = play.success ? "#19C37D" : "#ef4444";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(W / 2 - bw / 2, H / 2 - bh / 2, bw, bh);
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
       ctx.fillStyle = play.success ? "#19C37D" : "#fca5a5";
-      ctx.font = "800 14px 'Archivo', sans-serif";
+      ctx.font = "800 15px 'Archivo', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(play.banner || "", W / 2, H / 2 + 1);
+      ctx.restore();
     }
   }
 

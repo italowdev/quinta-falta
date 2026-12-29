@@ -480,6 +480,14 @@ window.FM = window.FM || {};
           is.tackles += 1;
           MT.computePlayerRating(interceptor);
         }
+        match.lastAction = {
+          type: "steal",
+          side: isHomeAtk ? "away" : "home",
+          actorId: interceptor.id,
+          actorName: interceptor.name,
+          tick: match.tick,
+          banner: `DESARME! ${interceptor.name.split(" ")[0]}`
+        };
         break;
       }
     }
@@ -507,7 +515,15 @@ window.FM = window.FM || {};
           if (window.FM.Sound) window.FM.Sound.playGoal();
           match.ballOwner = isHomeAtk ? "away" : "home";
           match.ballZone = isHomeAtk ? 0.04 : 0.96;
-          match.lastAction = { type: "goal", side: isHomeAtk ? "away" : "home", shooterName: counterShooter.name, tick: match.tick };
+          match.lastAction = {
+            type: "goal",
+            side: isHomeAtk ? "away" : "home",
+            shooterId: counterShooter.id,
+            shooterName: counterShooter.name,
+            isCounter: true,
+            tick: match.tick,
+            banner: `GOOOOOOL! ${counterShooter.name.split(" ")[0]}`
+          };
           match.logs.unshift({
             type: "goal",
             text: `${clock} — CONTRA-ATAQUE MORTAL! ${defTeam.short} rouba a bola na saída e ${counterShooter.name} manda pra rede!`
@@ -520,6 +536,16 @@ window.FM = window.FM || {};
             MT.ensurePlayerMatchStats(atkStr.gk).saves += 1;
             MT.computePlayerRating(atkStr.gk);
           }
+          match.lastAction = {
+            type: "save",
+            side: isHomeAtk ? "away" : "home",
+            shooterId: counterShooter.id,
+            shooterName: counterShooter.name,
+            gkName: atkStr.gk ? atkStr.gk.name : "Goleiro",
+            isCounter: true,
+            tick: match.tick,
+            banner: `QUE DEFESA! ${(atkStr.gk ? atkStr.gk.name : "Goleiro").split(" ")[0]}`
+          };
           match.logs.unshift({
             type: "info",
             text: `${clock} — ${defTeam.short} recupera e puxa contra-ataque com ${counterShooter.name}, mas ${atkStr.gk.name} salva!`
@@ -583,13 +609,34 @@ window.FM = window.FM || {};
             fouler.redCard = true;
             defTeam.redPenaltyTicks = 4; // 2 minutos com 1 a menos
             cardText = ` 2º AMARELO -> VERMELHO para ${fouler.name}! ${defTeam.short} joga com 1 a menos por 2 min.`;
+            match.lastAction = {
+              type: "red",
+              side: isHomeAtk ? "away" : "home",
+              actorName: fouler.name,
+              tick: match.tick,
+              banner: `EXPULSO! ${fouler.name.split(" ")[0]}`
+            };
           } else {
             cardText = ` Cartão Amarelo para ${fouler.name}.`;
+            match.lastAction = {
+              type: "yellow",
+              side: isHomeAtk ? "away" : "home",
+              actorName: fouler.name,
+              tick: match.tick,
+              banner: `CARTÃO AMARELO · ${fouler.name.split(" ")[0]}`
+            };
           }
         } else if (cardRoll > 0.96 && !fouler.redCard) {
           fouler.redCard = true;
           defTeam.redPenaltyTicks = 4;
           cardText = ` CARTÃO VERMELHO direto para ${fouler.name}! ${defTeam.short} fica com 1 a menos por 2 min.`;
+          match.lastAction = {
+            type: "red",
+            side: isHomeAtk ? "away" : "home",
+            actorName: fouler.name,
+            tick: match.tick,
+            banner: `CARTÃO VERMELHO! ${fouler.name.split(" ")[0]}`
+          };
         }
         match.logs.unshift({
           type: "foul",
@@ -628,7 +675,15 @@ window.FM = window.FM || {};
         }
         if (window.FM.Sound) window.FM.Sound.playGoal();
         match.ballZone = isHomeAtk ? 0.97 : 0.03;
-        match.lastAction = { type: "goal", side: isHomeAtk ? "home" : "away", shooterName: shooter.name, tick: match.tick };
+        match.lastAction = {
+          type: "goal",
+          side: isHomeAtk ? "home" : "away",
+          shooterId: shooter.id,
+          shooterName: shooter.name,
+          assisterName: assister ? assister.name : "",
+          tick: match.tick,
+          banner: `GOOOOOOL! ${shooter.name.split(" ")[0]}`
+        };
         const assistTxt = assister ? ` (assist. de ${assister.name})` : "";
         match.logs.unshift({
           type: "goal",
@@ -644,14 +699,29 @@ window.FM = window.FM || {};
           MT.computePlayerRating(defStr.gk);
         }
         if (MT) MT.computePlayerRating(shooter);
-        match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
+        match.lastAction = {
+          type: "save",
+          side: isHomeAtk ? "home" : "away",
+          shooterId: shooter.id,
+          shooterName: shooter.name,
+          gkName: defStr.gk ? defStr.gk.name : "Goleiro",
+          tick: match.tick,
+          banner: `QUE DEFESA! ${(defStr.gk ? defStr.gk.name : "Goleiro").split(" ")[0]}`
+        };
         match.logs.unshift({
           type: "info",
           text: `${clock} — ${shooter.name} (${atkTeam.short}) solta a bomba, mas ${defStr.gk.name} espalma!`
         });
       } else {
         if (MT) MT.computePlayerRating(shooter);
-        match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
+        match.lastAction = {
+          type: "post",
+          side: isHomeAtk ? "home" : "away",
+          shooterId: shooter.id,
+          shooterName: shooter.name,
+          tick: match.tick,
+          banner: `NA TRAVE! ${shooter.name.split(" ")[0]}`
+        };
         match.logs.unshift({
           type: "info",
           text: `${clock} — Quase! ${shooter.name} (${atkTeam.short}) chapa tirando tinta da trave.`

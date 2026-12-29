@@ -306,6 +306,13 @@ window.FM = window.FM || {};
     lastActionTick: -1,
     goalBannerTimer: 0,
     goalBannerText: "",
+    bannerSubText: "",
+    bannerColor: "#22c55e",
+    bannerBg: "rgba(5, 22, 12, 0.92)",
+    celebrateSide: null,
+    celebrateTimer: 0,
+    camX: 0.5,
+    camZoom: 1.0,
     carrierSide: "home",
     carrierIdx: 1,
     passFrom: { x: 0.5, y: 0.5 },
@@ -354,17 +361,32 @@ window.FM = window.FM || {};
     const shift = owner === "home" ? 0.14 : -0.14;
     const ballY = anim.ballPos.y;
 
+    const styleShift = (team, isHome) => {
+      const dir = isHome ? 1 : -1;
+      if (team.playStyle === "high_press") return 0.08 * dir;
+      if (team.playStyle === "low_block") return -0.09 * dir;
+      if (team.playStyle === "counter") return -0.04 * dir;
+      return 0;
+    };
+    const hStyle = styleShift(match.home, true);
+    const aStyle = styleShift(match.away, false);
+    const hPull = match.home.marking === "man" ? 0.28 : 0.16;
+    const aPull = match.away.marking === "man" ? 0.28 : 0.16;
+
     const homeTargets = homeForm.map((base, idx) => {
       if (idx === 0) {
         const gx = match.home.flyGK ? 0.52 : base.x;
-        const gy = lerp(0.5, ballY, 0.35);
-        return { x: gx, y: Math.max(0.32, Math.min(0.68, gy)) };
+        const gy = lerp(0.5, ballY, 0.42);
+        return { x: gx, y: Math.max(0.30, Math.min(0.70, gy)) };
+      }
+      if (anim.celebrateTimer > 0 && anim.celebrateSide === "home") {
+        return { x: lerp(base.x, 0.84, 0.65), y: lerp(base.y, 0.50, 0.55) };
       }
       const waveX = Math.sin(t * 1.4 + idx * 1.7) * 0.045;
       const waveY = Math.cos(t * 1.2 + idx * 2.1) * 0.055;
-      const pullToBall = owner === "away" ? (anim.ballPos.x - (base.x + shift)) * 0.18 : 0;
+      const pullToBall = owner === "away" ? (anim.ballPos.x - (base.x + shift)) * hPull : 0;
       return {
-        x: Math.max(0.12, Math.min(0.90, base.x + shift + waveX + pullToBall)),
+        x: Math.max(0.12, Math.min(0.90, base.x + shift + hStyle + waveX + pullToBall)),
         y: Math.max(0.10, Math.min(0.90, base.y + waveY))
       };
     });
@@ -372,14 +394,17 @@ window.FM = window.FM || {};
     const awayTargets = awayForm.map((base, idx) => {
       if (idx === 0) {
         const gx = match.away.flyGK ? 0.48 : 1 - base.x;
-        const gy = lerp(0.5, ballY, 0.35);
-        return { x: gx, y: Math.max(0.32, Math.min(0.68, gy)) };
+        const gy = lerp(0.5, ballY, 0.42);
+        return { x: gx, y: Math.max(0.30, Math.min(0.70, gy)) };
+      }
+      if (anim.celebrateTimer > 0 && anim.celebrateSide === "away") {
+        return { x: lerp(1 - base.x, 0.16, 0.65), y: lerp(base.y, 0.50, 0.55) };
       }
       const waveX = Math.cos(t * 1.35 + idx * 1.9) * 0.045;
       const waveY = Math.sin(t * 1.25 + idx * 2.3) * 0.055;
-      const pullToBall = owner === "home" ? (anim.ballPos.x - (1 - base.x + shift)) * 0.18 : 0;
+      const pullToBall = owner === "home" ? (anim.ballPos.x - (1 - base.x + shift)) * aPull : 0;
       return {
-        x: Math.max(0.10, Math.min(0.88, 1 - base.x + shift + waveX + pullToBall)),
+        x: Math.max(0.10, Math.min(0.88, 1 - base.x + shift + aStyle + waveX + pullToBall)),
         y: Math.max(0.10, Math.min(0.90, base.y + waveY))
       };
     });
@@ -401,6 +426,14 @@ window.FM = window.FM || {};
     if (anim.goalBannerTimer > 0) {
       anim.goalBannerTimer = Math.max(0, anim.goalBannerTimer - dt);
     }
+    if (anim.celebrateTimer > 0) {
+      anim.celebrateTimer = Math.max(0, anim.celebrateTimer - dt);
+    }
+
+    // Câmera suave acompanhando a região da bola
+    const targetCamZoom = anim.goalBannerTimer > 0.3 ? 1.07 : active ? 1.03 : 1.0;
+    anim.camX = lerp(anim.camX, anim.ballPos.x, Math.min(1, dt * 2.8));
+    anim.camZoom = lerp(anim.camZoom, targetCamZoom, Math.min(1, dt * 3.0));
 
     // Atualiza ondas de passe e confetes de gol
     for (let i = anim.ripples.length - 1; i >= 0; i--) {
@@ -432,28 +465,66 @@ window.FM = window.FM || {};
       anim.awayCoords[i].y = lerp(anim.awayCoords[i].y, awayTargets[i].y, follow);
     }
 
-    // Reage a eventos de chute / gol do motor
+    // Reage a todos os eventos reais do motor de partida
     if (match.lastAction && match.lastAction.tick !== anim.lastActionTick) {
       anim.lastActionTick = match.lastAction.tick;
-      if (match.lastAction.type === "goal" || match.lastAction.type === "shot") {
-        const attackHome = match.lastAction.side === "home";
+      const act = match.lastAction;
+      const attackHome = act.side === "home";
+      if (act.type === "goal" || act.type === "shot" || act.type === "save" || act.type === "post") {
         anim.passFrom = { ...anim.ballPos };
         anim.passTo = {
-          x: attackHome ? 0.99 : 0.01,
-          y: 0.44 + Math.random() * 0.12
+          x: attackHome ? (act.type === "save" ? 0.91 : act.type === "post" ? 0.96 : 0.99) : (act.type === "save" ? 0.09 : act.type === "post" ? 0.04 : 0.01),
+          y: act.type === "post" ? 0.36 : 0.44 + Math.random() * 0.12
         };
         anim.passProgress = 0;
-        anim.passCooldown = 0.55;
+        anim.passCooldown = 0.65;
         anim.isShotTrail = true;
         spawnRipple(anim.ballPos.x, anim.ballPos.y, "#f97316");
-        if (match.lastAction.type === "goal") {
-          anim.goalBannerTimer = 1.8;
-          anim.goalBannerText = `GOOOL! ${match.lastAction.shooterName || ""}`.trim();
+
+        if (act.type === "goal") {
+          anim.goalBannerTimer = 2.0;
+          anim.goalBannerText = act.banner || `GOOOOOOL! ${act.shooterName || ""}`.trim();
+          anim.bannerSubText = act.isCounter
+            ? "CONTRA-ATAQUE LETAL!"
+            : act.assisterName
+            ? `Assistência: ${act.assisterName}`
+            : "";
+          anim.bannerColor = "#19C37D";
+          anim.bannerBg = "rgba(5, 24, 15, 0.93)";
+          anim.celebrateSide = act.side;
+          anim.celebrateTimer = 1.6;
           spawnGoalConfetti(attackHome ? 0.97 : 0.03, attackHome ? match.home.color : match.away.color);
+        } else if (act.type === "save") {
+          anim.goalBannerTimer = 1.35;
+          anim.goalBannerText = act.banner || "QUE DEFESA!";
+          anim.bannerSubText = act.shooterName ? `Chute de ${act.shooterName.split(" ")[0]}` : "";
+          anim.bannerColor = "#38bdf8";
+          anim.bannerBg = "rgba(8, 22, 42, 0.92)";
+          spawnRipple(attackHome ? 0.91 : 0.09, 0.5, "#38bdf8");
+        } else if (act.type === "post") {
+          anim.goalBannerTimer = 1.3;
+          anim.goalBannerText = act.banner || "NA TRAVE!";
+          anim.bannerSubText = "Quase entrou!";
+          anim.bannerColor = "#f59e0b";
+          anim.bannerBg = "rgba(38, 20, 6, 0.92)";
+          spawnRipple(attackHome ? 0.96 : 0.04, 0.36, "#f59e0b");
         } else {
-          // Pulso de defesa no goleiro adversário
           spawnRipple(attackHome ? 0.91 : 0.09, 0.5, "#38bdf8");
         }
+      } else if (act.type === "steal") {
+        anim.goalBannerTimer = 1.1;
+        anim.goalBannerText = act.banner || "DESARME!";
+        anim.bannerSubText = "Posse recuperada";
+        anim.bannerColor = "#19C37D";
+        anim.bannerBg = "rgba(8, 28, 22, 0.90)";
+        spawnRipple(anim.ballPos.x, anim.ballPos.y, "#19C37D");
+      } else if (act.type === "yellow" || act.type === "red") {
+        anim.goalBannerTimer = 1.5;
+        anim.goalBannerText = act.banner || (act.type === "red" ? "CARTÃO VERMELHO!" : "CARTÃO AMARELO!");
+        anim.bannerSubText = act.type === "red" ? "2 min com 1 jogador a menos" : "Advertência oficial";
+        anim.bannerColor = act.type === "red" ? "#ef4444" : "#facc15";
+        anim.bannerBg = act.type === "red" ? "rgba(42, 8, 12, 0.93)" : "rgba(36, 28, 6, 0.93)";
+        spawnRipple(anim.ballPos.x, anim.ballPos.y, anim.bannerColor);
       }
     }
 
@@ -516,35 +587,63 @@ window.FM = window.FM || {};
     const W = 680;
     const H = 340;
     const ctx = setupHiDPI(canvas, W, H);
-    const { padX, padY, cw, ch } = drawArenaBase(ctx, W, H);
 
     if (anim.homeCoords.length !== 5 || anim.awayCoords.length !== 5) {
       stepAnimation(0.016);
     }
 
+    // Transformação suave de câmera acompanhando a região da bola
+    const zoom = anim.camZoom || 1.0;
+    const panX = (0.5 - (anim.camX || 0.5)) * (W * (zoom - 1) * 0.85);
+    ctx.save();
+    ctx.translate(W / 2 + panX, H / 2);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W / 2, -H / 2);
+
+    const { padX, padY, cw, ch } = drawArenaBase(ctx, W, H);
+
     const homePlayers = window.FM.Engine.getOnCourtPlayers(match.home);
     const awayPlayers = window.FM.Engine.getOnCourtPlayers(match.away);
+
+    // Linhas de passe disponíveis a partir do portador da bola
+    const carrierCoords = anim.carrierSide === "home" ? anim.homeCoords : anim.awayCoords;
+    const carrierPt = carrierCoords[anim.carrierIdx];
+    if (carrierPt) {
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.32)";
+      ctx.lineWidth = 1.4;
+      for (let i = 1; i < 5; i++) {
+        if (i === anim.carrierIdx || !carrierCoords[i]) continue;
+        ctx.beginPath();
+        ctx.moveTo(padX + carrierPt.x * cw, padY + carrierPt.y * ch);
+        ctx.lineTo(padX + carrierCoords[i].x * cw, padY + carrierCoords[i].y * ch);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Desenha jogadores da casa
     homePlayers.forEach((p, idx) => {
       const c = anim.homeCoords[idx] || { x: 0.2, y: 0.5 };
       const px = padX + c.x * cw;
       const py = padY + c.y * ch;
-      const hasBall = anim.carrierSide === "home" && anim.carrierIdx === idx && anim.passProgress >= 0.92;
+      const hasBall = anim.carrierSide === "home" && anim.carrierIdx === idx && anim.passProgress >= 0.85;
       if (hasBall) {
         ctx.beginPath();
         ctx.arc(px, py, 19, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.82)";
+        ctx.lineWidth = 2.2;
         ctx.stroke();
       }
       drawPlayerToken(ctx, px, py, {
         color: match.home.color,
         label: p.name.slice(0, 2).toUpperCase(),
+        name: hasBall ? p.name.split(" ")[0].slice(0, 10) : undefined,
         isFlyGK: idx === 0 && match.home.flyGK,
         radius: 14
       });
-      drawMiniStaminaBar(ctx, px, py, p.energy);
+      if (!hasBall) drawMiniStaminaBar(ctx, px, py, p.energy);
     });
 
     // Desenha jogadores visitantes
@@ -552,21 +651,22 @@ window.FM = window.FM || {};
       const c = anim.awayCoords[idx] || { x: 0.8, y: 0.5 };
       const px = padX + c.x * cw;
       const py = padY + c.y * ch;
-      const hasBall = anim.carrierSide === "away" && anim.carrierIdx === idx && anim.passProgress >= 0.92;
+      const hasBall = anim.carrierSide === "away" && anim.carrierIdx === idx && anim.passProgress >= 0.85;
       if (hasBall) {
         ctx.beginPath();
         ctx.arc(px, py, 19, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(250, 204, 21, 0.75)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.82)";
+        ctx.lineWidth = 2.2;
         ctx.stroke();
       }
       drawPlayerToken(ctx, px, py, {
         color: match.away.color,
         label: p.name.slice(0, 2).toUpperCase(),
+        name: hasBall ? p.name.split(" ")[0].slice(0, 10) : undefined,
         isFlyGK: idx === 0 && match.away.flyGK,
         radius: 14
       });
-      drawMiniStaminaBar(ctx, px, py, p.energy);
+      if (!hasBall) drawMiniStaminaBar(ctx, px, py, p.energy);
     });
 
     // Ondas de impacto de passe / defesa
@@ -626,25 +726,80 @@ window.FM = window.FM || {};
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Banner animado de GOOOL!
+    // Restaura câmera antes de desenhar HUD de transmissão (scorebug + banners)
+    ctx.restore();
+
+    // HUD Scorebug integrado estilo transmissão esportiva no topo da quadra
+    const sbW = 290;
+    const sbH = 26;
+    const sbX = W / 2 - sbW / 2;
+    const sbY = 6;
+    ctx.save();
+    roundRectPath(ctx, sbX, sbY, sbW, sbH, 7);
+    ctx.fillStyle = "rgba(7, 13, 28, 0.88)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Cores dos uniformes nas laterais do scorebug
+    ctx.fillStyle = match.home.color || "#19C37D";
+    ctx.fillRect(sbX + 4, sbY + 5, 4, sbH - 10);
+    ctx.fillStyle = match.away.color || "#ef4444";
+    ctx.fillRect(sbX + sbW - 8, sbY + 5, 4, sbH - 10);
+
+    const clockTxt = window.FM.Engine && window.FM.Engine.formatClock
+      ? window.FM.Engine.formatClock(match.half, match.tick)
+      : `${match.half}ºT`;
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 11px 'Archivo', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(match.home.short || "CAS", sbX + 14, sbY + sbH / 2 + 0.5);
+    ctx.textAlign = "right";
+    ctx.fillText(match.away.short || "VIS", sbX + sbW - 14, sbY + sbH / 2 + 0.5);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#facc15";
+    ctx.font = "800 12px 'Archivo', sans-serif";
+    ctx.fillText(`${match.homeScore} - ${match.awayScore}`, sbX + sbW * 0.41, sbY + sbH / 2 + 0.5);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "700 10px 'Archivo', sans-serif";
+    ctx.fillText(clockTxt, sbX + sbW * 0.65, sbY + sbH / 2 + 0.5);
+
+    // Indicador de posse (bolinha luminosa ao lado do time com a bola)
+    ctx.beginPath();
+    ctx.arc(match.ballOwner === "home" ? sbX + 54 : sbX + sbW - 54, sbY + sbH / 2, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "#19C37D";
+    ctx.fill();
+    ctx.restore();
+
+    // Banner animado de narração visual dos acontecimentos
     if (anim.goalBannerTimer > 0) {
-      const alpha = Math.min(1, anim.goalBannerTimer * 1.4);
+      const alpha = Math.min(1, anim.goalBannerTimer * 1.5);
       ctx.save();
       ctx.globalAlpha = alpha;
-      const bw = 280;
-      const bh = 46;
+      const bw = 310;
+      const bh = anim.bannerSubText ? 54 : 44;
       roundRectPath(ctx, W / 2 - bw / 2, H / 2 - bh / 2, bw, bh, 12);
-      ctx.fillStyle = "rgba(5, 22, 12, 0.9)";
+      ctx.fillStyle = anim.bannerBg || "rgba(5, 22, 12, 0.92)";
       ctx.fill();
-      ctx.strokeStyle = "#22c55e";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = anim.bannerColor || "#22c55e";
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      ctx.fillStyle = "#4ade80";
-      ctx.font = "700 20px 'Chakra Petch', sans-serif";
+      ctx.fillStyle = anim.bannerColor || "#4ade80";
+      ctx.font = "800 18px 'Archivo', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(anim.goalBannerText, W / 2, H / 2 + 1);
+      ctx.fillText(anim.goalBannerText, W / 2, H / 2 - (anim.bannerSubText ? 7 : 0));
+
+      if (anim.bannerSubText) {
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 11px 'Archivo', sans-serif";
+        ctx.fillText(anim.bannerSubText, W / 2, H / 2 + 13);
+      }
       ctx.restore();
     }
   }
