@@ -1,0 +1,5 @@
+{
+  "installCommand": "echo Static web deploy - skipping desktop dependencies",
+  "buildCommand": "",
+  "outputDirectory": "."
+}

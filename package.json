@@ -1,0 +1,16 @@
+{
+  "name": "quinta-falta",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quinta Falta — Manager de Futsal Brasileiro (Web & Desktop Tauri 2)",
+  "scripts": {
+    "web:dev": "python -m http.server 4173",
+    "desktop:prepare": "node scripts/prepare-desktop-dist.mjs",
+    "tauri": "tauri",
+    "tauri:dev": "npm run desktop:prepare && tauri dev",
+    "tauri:build": "npm run desktop:prepare && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

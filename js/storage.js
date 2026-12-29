@@ -126,6 +126,45 @@ window.FM = window.FM || {};
     URL.revokeObjectURL(url);
   }
 
+  function exportAllSavesJson() {
+    const payload = {
+      app: "Quinta Falta",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      managerSlots: {},
+      journey: null
+    };
+    for (let s = 1; s <= MAX_SLOTS; s++) {
+      const data = loadSlot(s);
+      if (data) payload.managerSlots[s] = data;
+    }
+    try {
+      const jRaw = localStorage.getItem("quinta_falta_minha_jornada_v1");
+      if (jRaw) payload.journey = JSON.parse(jRaw);
+    } catch (_) {}
+    return JSON.stringify(payload, null, 2);
+  }
+
+  function importAllSavesJson(jsonText) {
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!parsed || parsed.app !== "Quinta Falta") {
+        return { ok: false, msg: "Arquivo de backup inválido." };
+      }
+      if (parsed.managerSlots) {
+        for (let s = 1; s <= MAX_SLOTS; s++) {
+          if (parsed.managerSlots[s]) saveSlot(s, parsed.managerSlots[s]);
+        }
+      }
+      if (parsed.journey) {
+        localStorage.setItem("quinta_falta_minha_jornada_v1", JSON.stringify(parsed.journey));
+      }
+      return { ok: true, msg: "Backup restaurado com sucesso!" };
+    } catch (err) {
+      return { ok: false, msg: "Falha ao ler backup: " + err.message };
+    }
+  }
+
   window.FM.Storage = {
     MAX_SLOTS,
     saveSlot,
@@ -135,6 +174,8 @@ window.FM = window.FM || {};
     saveState,
     loadState,
     clearState,
-    downloadLeagueJson
+    downloadLeagueJson,
+    exportAllSavesJson,
+    importAllSavesJson
   };
 })();
