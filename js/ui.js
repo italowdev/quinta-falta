@@ -2094,7 +2094,7 @@ window.FM = window.FM || {};
             <div class="hero-cta-row">
               <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
               <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">
-                ${savedJourney ? `${ic("sparkle", "qf-gold")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle", "qf-gold")} Jogar Minha Jornada`}
+                ${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}
               </button>
             </div>
           </div>

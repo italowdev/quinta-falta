@@ -3693,3 +3693,10 @@ h2 {
 .qf-star-filled { color: #eabf53; fill: #eabf53; }
 .qf-star-empty { color: #475569; }
 
+/* Ensure icons inside solid colored buttons always inherit button text contrast */
+.btn-amber .qf-icon,
+.btn-primary .qf-icon,
+.btn-blue .qf-icon {
+  color: currentColor;
+}
+
