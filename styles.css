@@ -2867,6 +2867,82 @@ tr.highlight-row {
   }
 }
 
+/* ==========================================================================
+   TIPOGRAFIA 100% ARCHIVO VARIABLE (IGUAL AO 100PRACADA EM TEXTOS E BOTÕES)
+   ========================================================================== */
+html,
+body,
+button,
+input,
+select,
+textarea,
+h1,
+h2,
+h3,
+h4,
+.btn,
+.nav-btn,
+.card-title,
+.ovr-badge,
+.pos-badge,
+.score-digits,
+.score-team-name,
+.match-clock,
+.stat-box .val,
+.event-title,
+.event-kicker,
+.event-highlight-pill,
+.event-stat-val,
+.signing-fut-ovr,
+.home-wordmark,
+.home-update-pill,
+.home-link-btn,
+.fen-top-bar,
+.fen-pill {
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif !important;
+}
+
+.home-wordmark,
+.brand h1 {
+  font-weight: 800 !important;
+  font-stretch: 88% !important;
+  letter-spacing: -0.03em !important;
+}
+
+.welcome-hero.hero-split h1 {
+  font-weight: 800 !important;
+  line-height: 0.98 !important;
+  letter-spacing: -0.04em !important;
+}
+
+.card-title,
+h2 {
+  font-weight: 800 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.comp-card h3 {
+  font-weight: 800 !important;
+  font-stretch: 86% !important;
+  letter-spacing: -0.02em !important;
+}
+
+.btn {
+  font-weight: 700 !important;
+  font-size: 13.5px;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+}
+
+.btn-sm {
+  font-size: 12.5px;
+}
+
+.hero-cta-btn {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
 .signing-fut-card {
   margin: 0 auto 14px;
   max-width: 260px;
