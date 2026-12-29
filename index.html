@@ -9,45 +9,78 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..112.5,400..900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=202627" />
+  <link rel="stylesheet" href="styles.css?v=202628" />
 </head>
 <body>
   <div class="fen-top-bar">
     <span>⚽ <strong>QUINTA FALTA</strong> · Futsal Brasileiro 2026 (LNF, Silver, Copa LNF &amp; Minha Jornada)</span>
     <a class="fen-pill" href="https://livepix.gg/italowdev" target="_blank" rel="noopener noreferrer">Apoie o criador</a>
   </div>
-  <div class="app-shell">
-    <header id="app-topbar" class="topbar">
-      <div id="btn-home-menu" class="brand clickable" title="Voltar à Tela Inicial">
+  <div class="app-shell" id="app-shell">
+    <aside id="mgr-sidebar" class="mgr-sidebar hidden" aria-label="Menu do Manager">
+      <div id="btn-home-menu" class="mgr-sidebar-brand clickable" title="Voltar à Tela Inicial">
         <img class="brand-logo-img" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
         <div>
-          <h1>Quinta Falta</h1>
-          <span id="league-subtitle" class="subtitle">LNF 2026</span>
+          <div class="mgr-brand-title">QUINTA</div>
+          <div class="mgr-brand-sub">FALTA</div>
         </div>
       </div>
 
-      <nav class="nav-tabs" aria-label="Navegação principal">
-        <button class="nav-btn active" data-tab="squad">Elenco &amp; Tática</button>
-        <button class="nav-btn" data-tab="calendar">Calendário</button>
-        <button class="nav-btn" data-tab="news">Notícias <span id="news-badge" style="display:none;background:var(--red);color:#fff;padding:1px 6px;border-radius:999px;font-size:0.7rem;margin-left:4px">0</span></button>
-        <button class="nav-btn" data-tab="match">Partida ao Vivo</button>
-        <button class="nav-btn" data-tab="standings">Tabela &amp; Jogos</button>
-        <button class="nav-btn" data-tab="market">Mercado</button>
-        <button class="nav-btn" data-tab="editor">Editor</button>
+      <nav class="nav-tabs mgr-nav" aria-label="Navegação principal">
+        <button class="nav-btn active" data-tab="home"><span class="nav-ic">🏠</span><span>Início</span></button>
+        <button class="nav-btn" data-tab="squad"><span class="nav-ic">👥</span><span>Elenco &amp; Tática</span></button>
+        <button class="nav-btn" data-tab="match"><span class="nav-ic">⚽</span><span>Partida</span></button>
+        <button class="nav-btn" data-tab="calendar"><span class="nav-ic">📅</span><span>Calendário</span></button>
+        <button class="nav-btn" data-tab="standings"><span class="nav-ic">🏆</span><span>Competições</span></button>
+        <button class="nav-btn" data-tab="market"><span class="nav-ic">🔁</span><span>Transferências</span></button>
+        <button class="nav-btn" data-tab="news"><span class="nav-ic">📰</span><span>Notícias</span> <span id="news-badge" class="mgr-badge" style="display:none">0</span></button>
+        <button class="nav-btn" data-tab="editor"><span class="nav-ic">⚙️</span><span>Editor</span></button>
+        <button class="nav-btn mgr-exit-btn" id="btn-topbar-menu" type="button"><span class="nav-ic">🚪</span><span>Sair p/ Menu</span></button>
       </nav>
 
-      <div class="topbar-club">
-        <button class="btn btn-sm" id="btn-topbar-menu" title="Voltar ao Menu Inicial">Menu</button>
-        <button class="btn btn-sm" id="btn-toggle-sound" title="Ligar/Desligar sons">Som: ON</button>
-        <span id="date-pill" class="club-pill" style="color:var(--blue)">01/03/2026</span>
-        <span id="user-team-pill" class="club-pill">Meu Clube</span>
-        <span id="round-pill" class="round-pill">Rodada 1/7</span>
+      <div class="sidebar-promo-card">
+        <div class="sidebar-promo-icon">🏆</div>
+        <strong>Monte um time campeão!</strong>
+        <p>Conquiste títulos e faça história no futsal brasileiro!</p>
       </div>
-    </header>
+    </aside>
 
-    <main id="main-content" class="main-content">
-      <!-- Conteúdo renderizado dinamicamente -->
-    </main>
+    <div class="mgr-workspace">
+      <header id="app-topbar" class="topbar mgr-topbar hidden">
+        <div class="mgr-top-club">
+          <span id="user-team-pill" class="mgr-club-display">Meu Clube</span>
+          <span id="league-subtitle" class="subtitle">LNF 2026</span>
+        </div>
+
+        <div class="mgr-top-metrics">
+          <div class="mgr-metric-item" id="topbar-budget-wrap">
+            <span class="mgr-metric-ic">💰</span>
+            <div>
+              <div id="topbar-budget" class="mgr-metric-val">R$ 0</div>
+              <div class="mgr-metric-lbl">Saldo no Caixa</div>
+            </div>
+          </div>
+
+          <div class="mgr-metric-item">
+            <span class="mgr-metric-ic">📅</span>
+            <div>
+              <div id="date-pill" class="mgr-metric-val">01/03/2026</div>
+              <div id="round-pill" class="mgr-metric-lbl">Rodada 1/15</div>
+            </div>
+          </div>
+
+          <button class="mgr-icon-btn" id="btn-topbar-bell" title="Notícias e Propostas">
+            🔔<span id="bell-badge" class="mgr-bell-dot" style="display:none">0</span>
+          </button>
+
+          <button class="btn btn-sm" id="btn-toggle-sound" title="Ligar/Desligar sons">Som: ON</button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- Conteúdo renderizado dinamicamente -->
+      </main>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -60,10 +93,10 @@
   <script defer src="js/news.js?v=202604"></script>
   <script defer src="js/engine.js?v=202613"></script>
   <script defer src="js/court.js?v=202604"></script>
-  <script defer src="js/ui.js?v=202622"></script>
+  <script defer src="js/ui.js?v=202628"></script>
   <script defer src="js/journey-data.js?v=202615"></script>
   <script defer src="js/journey-engine.js?v=202616"></script>
   <script defer src="js/journey-ui.js?v=202621"></script>
-  <script defer src="js/main.js?v=202623"></script>
+  <script defer src="js/main.js?v=202628"></script>
 </body>
 </html>

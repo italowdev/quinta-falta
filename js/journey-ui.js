@@ -51,7 +51,11 @@ window.FM = window.FM || {};
       const saved = forceNew ? null : JD().loadJourney();
       this.state = saved || null;
       this.tab = "carreira";
+      const shell = document.getElementById("app-shell");
+      const sidebar = document.getElementById("mgr-sidebar");
       const topbar = document.getElementById("app-topbar");
+      if (shell) shell.classList.remove("mgr-mode");
+      if (sidebar) sidebar.classList.add("hidden");
       if (topbar) topbar.classList.add("hidden");
       this.render();
     },

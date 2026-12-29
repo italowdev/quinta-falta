@@ -200,6 +200,318 @@ window.FM = window.FM || {};
     return `<span class="fatigue-badge fatigue-${fat.severity}" title="Queda de rendimento por cansaço">${fat.label} (-${fat.ovrDrop})</span>`;
   }
 
+  function renderHomeDashboardTab(app) {
+    const userTeam = app.getUserTeam();
+    const { calcOverall, formatMoney } = window.FM.Data;
+    const avgOvr = Math.round(
+      userTeam.players.reduce((s, p) => s + calcOverall(p), 0) / Math.max(1, userTeam.players.length)
+    );
+    const stars = Math.max(2, Math.min(5, Math.round((avgOvr - 62) / 6)));
+    const starsHtml = Array.from({ length: 5 })
+      .map((_, i) => `<span style="color:${i < stars ? "#EABF53" : "#475569"}">★</span>`)
+      .join("");
+
+    // Próximo jogo
+    const currentRound = app.state.schedule[app.state.currentRoundIdx];
+    const playoffs = app.state.playoffs;
+    const seasonDone = !currentRound && (!playoffs || Boolean(playoffs.championId));
+    const nextInfo = app.getNextMatchInfo ? app.getNextMatchInfo() : null;
+    const nextMatchDate = nextInfo ? nextInfo.date : app.getNextMatchDate();
+    const isMatchDay = Boolean(nextMatchDate && (app.state.currentDate || "") >= nextMatchDate);
+    let nextFx = nextInfo ? nextInfo.fixture : null;
+    if (!nextFx && currentRound) {
+      nextFx = currentRound.matches.find((m) => m.homeId === userTeam.id || m.awayId === userTeam.id);
+    }
+    const nextH = nextFx ? app.getTeamById(nextFx.homeId) : null;
+    const nextA = nextFx ? app.getTeamById(nextFx.awayId) : null;
+
+    // Classificação & números do clube
+    const standingsRows = window.FM.Engine.getSortedStandings(app.state.standings || {});
+    const userRankIdx = standingsRows.findIndex((r) => r.teamId === userTeam.id);
+    const userRow = userRankIdx >= 0 ? standingsRows[userRankIdx] : { pts: 0, played: 0, wins: 0, draws: 0, losses: 0, gf: 0, ga: 0 };
+    const posNum = userRankIdx >= 0 ? userRankIdx + 1 : 1;
+    const aproveitamento = userRow.played > 0 ? Math.round((userRow.pts / (userRow.played * 3)) * 100) : 0;
+
+    // Mini tabela: Top 5 + time do usuário se fora do top 5
+    const miniRows = standingsRows.slice(0, 5);
+    if (userRankIdx >= 5) miniRows.push(standingsRows[userRankIdx]);
+
+    // Destaque do elenco (maior OVR)
+    const starPlayer = userTeam.players
+      .slice()
+      .sort((a, b) => calcOverall(b) - calcOverall(a) || (b.goals || 0) - (a.goals || 0))[0];
+    const starOvr = starPlayer ? calcOverall(starPlayer) : 75;
+    const starPot = starPlayer ? window.FM.Data.ensurePlayerPotential(starPlayer) : 80;
+
+    // Alvo em destaque no mercado
+    let marketPick = null;
+    if (!app.state.isNationalMode) {
+      const others = app.state.league.teams.filter((t) => t.id !== userTeam.id);
+      const candidates = [];
+      others.forEach((t) => {
+        t.players.forEach((p) => {
+          const price = window.FM.Data.calcBuyPrice(p);
+          const ovr = calcOverall(p);
+          if (price <= (userTeam.budget || 0) * 1.4) candidates.push({ team: t, player: p, ovr, price });
+        });
+      });
+      candidates.sort((a, b) => b.ovr - a.ovr);
+      marketPick = candidates[0] || null;
+    }
+
+    // Últimos 3 resultados do clube
+    const pastResults = [];
+    (app.state.schedule || []).forEach((r) => {
+      if (!r.played) return;
+      const fx = r.matches.find((m) => m.homeId === userTeam.id || m.awayId === userTeam.id);
+      if (fx && typeof fx.homeScore === "number") {
+        const isH = fx.homeId === userTeam.id;
+        const myG = isH ? fx.homeScore : fx.awayScore;
+        const opG = isH ? fx.awayScore : fx.homeScore;
+        pastResults.unshift({
+          h: app.getTeamById(fx.homeId),
+          a: app.getTeamById(fx.awayId),
+          hs: fx.homeScore,
+          as: fx.awayScore,
+          res: myG > opG ? "V" : myG === opG ? "E" : "D"
+        });
+      }
+    });
+
+    const latestNews = (app.state.news || []).slice(0, 2);
+
+    let nextMatchCta = `<button class="btn btn-primary" id="btn-new-season" style="width:100%">Iniciar Nova Temporada</button>`;
+    if (!seasonDone) {
+      if (!isMatchDay && nextMatchDate) {
+        nextMatchCta = `<button class="btn btn-primary" id="btn-squad-advance" style="width:100%">▶ Avançar até o Jogo (${window.FM.Engine.formatDateBR(nextMatchDate).slice(0, 5)})</button>`;
+      } else if (nextInfo && nextInfo.kind === "preseason") {
+        nextMatchCta = `<button class="btn btn-primary" id="btn-go-preseason" style="width:100%">▶ Jogar Pré-Temporada</button>`;
+      } else if (nextInfo && nextInfo.kind === "copaLnf") {
+        nextMatchCta = `<button class="btn btn-primary" id="btn-go-copa-lnf" style="width:100%">▶ Jogar Copa LNF</button>`;
+      } else if (currentRound) {
+        nextMatchCta = `<button class="btn btn-primary" id="btn-go-match" style="width:100%">▶ Preparar / Jogar Partida</button>`;
+      } else if (playoffs) {
+        nextMatchCta = `<button class="btn btn-primary" id="btn-go-playoffs" style="width:100%">▶ Jogar ${esc(playoffs.stage)}</button>`;
+      }
+    }
+
+    return `
+      <div class="mgr-dashboard">
+        <!-- Linha 1: Banner do Clube + Próximo Jogo -->
+        <div class="dash-row-top">
+          <div class="dash-club-banner" style="--club-accent:${esc(userTeam.color || "#19C37D")}">
+            <div class="dash-banner-left">
+              <div class="dash-crest-hero">${renderClubLogo(userTeam, 76)}</div>
+              <div>
+                <h2 class="dash-club-name">${esc(userTeam.name)}</h2>
+                <p class="dash-club-sub">${esc(userTeam.city || app.state.league.leagueName)}${userTeam.coach ? ` · Téc. ${esc(userTeam.coach)}` : ""}</p>
+                <div class="dash-stars">${starsHtml} <span class="muted" style="font-size:0.76rem;margin-left:6px">Força ${avgOvr} OVR</span></div>
+              </div>
+            </div>
+            <div class="dash-slogan">JUNTOS<br />POR MAIS<br />CONQUISTAS!</div>
+          </div>
+
+          <div class="card dash-next-match">
+            <div class="dash-card-head">
+              <span class="dash-card-title">🏆 Próximo Jogo</span>
+              ${nextInfo ? `<span class="muted" style="font-size:0.75rem">${esc(nextInfo.label)}</span>` : ""}
+            </div>
+            ${
+              nextH && nextA && !seasonDone
+                ? `
+                  <div class="dash-versus">
+                    <div class="dash-vs-team">
+                      ${renderClubLogo(nextH, 46)}
+                      <span>${esc(nextH.short)}</span>
+                    </div>
+                    <span class="dash-vs-x">X</span>
+                    <div class="dash-vs-team">
+                      ${renderClubLogo(nextA, 46)}
+                      <span>${esc(nextA.short)}</span>
+                    </div>
+                  </div>
+                  <div class="dash-match-meta">
+                    📅 ${nextMatchDate ? window.FM.Engine.formatDateBR(nextMatchDate) : "Em breve"} · 🏟️ ${esc(nextH.city || "Quadra Oficial")}
+                  </div>
+                `
+                : `<p class="muted" style="margin:18px 0;text-align:center">Temporada finalizada!</p>`
+            }
+            ${nextMatchCta}
+          </div>
+        </div>
+
+        <!-- Linha 2: Mini Classificação + Clube em Números + Destaque do Elenco -->
+        <div class="dash-row-mid">
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">📊 ${esc(app.state.league.leagueName.split(" (")[0])}</span>
+              <button class="dash-link" data-dash-go="standings">Ver Classificação →</button>
+            </div>
+            ${
+              (app.state.schedule || []).length === 0
+                ? `<p class="muted" style="margin-top:8px">Competição em formato <strong>Mata-Mata direto</strong>. Clique em "Ver Classificação" para abrir o chaveamento completo!</p>`
+                : `
+                  <div class="table-wrap">
+                    <table class="dash-mini-table">
+                      <thead><tr><th>#</th><th>Clube</th><th>Pts</th><th>J</th><th>V</th><th>SG</th></tr></thead>
+                      <tbody>
+                        ${miniRows
+                          .map((r) => {
+                            const idx = standingsRows.indexOf(r) + 1;
+                            const isU = r.teamId === userTeam.id;
+                            return `
+                              <tr class="${isU ? "dash-row-user" : ""}">
+                                <td><strong>${idx}</strong></td>
+                                <td><span class="club-inline">${renderClubLogo(r, 18)}<span>${esc(r.short)}</span></span></td>
+                                <td><strong>${r.pts}</strong></td>
+                                <td>${r.played}</td>
+                                <td>${r.wins}</td>
+                                <td>${r.gf - r.ga >= 0 ? "+" : ""}${r.gf - r.ga}</td>
+                              </tr>`;
+                          })
+                          .join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                `
+            }
+          </div>
+
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">📈 Seu Clube em Números</span>
+            </div>
+            <div class="dash-nums-top">
+              ${renderClubLogo(userTeam, 46)}
+              <div>
+                <div class="dash-big-num">${posNum}º</div>
+                <div class="muted" style="font-size:0.74rem">Posição</div>
+              </div>
+              <div>
+                <div class="dash-big-num" style="color:#19C37D">${userRow.pts}</div>
+                <div class="muted" style="font-size:0.74rem">Pontos</div>
+              </div>
+            </div>
+            <div class="dash-ved-grid">
+              <div class="dash-ved-box"><strong>${userRow.wins}</strong><span>Vitórias</span></div>
+              <div class="dash-ved-box"><strong>${userRow.draws}</strong><span>Empates</span></div>
+              <div class="dash-ved-box"><strong>${userRow.losses}</strong><span>Derrotas</span></div>
+            </div>
+            <div class="dash-progress-wrap">
+              <div style="display:flex;justify-content:space-between;font-size:0.76rem;margin-bottom:4px">
+                <span class="muted">Aproveitamento</span><strong>${aproveitamento}%</strong>
+              </div>
+              <div class="j-bar"><span style="width:${aproveitamento}%;background:#19C37D"></span></div>
+            </div>
+          </div>
+
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">⭐ Destaque do Elenco</span>
+              <button class="dash-link" data-dash-go="squad">Ver Elenco →</button>
+            </div>
+            ${
+              starPlayer
+                ? `
+                  <div class="dash-star-box">
+                    <div class="dash-star-shield">
+                      <span class="dash-star-ovr">${starOvr}</span>
+                      <span class="dash-star-lbl">OVR</span>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                      <strong style="font-size:1.05rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(starPlayer.name)}</strong>
+                      <div style="margin:4px 0 8px"><span class="pos-badge pos-${starPlayer.pos}">${starPlayer.pos}</span> <span class="muted" style="font-size:0.78rem">${starPlayer.age} anos</span></div>
+                      <div class="dash-star-stats">
+                        <div><span class="muted">Gols</span><strong>${starPlayer.goals || 0}</strong></div>
+                        <div><span class="muted">Físico</span><strong>${Math.round(typeof starPlayer.energy === "number" ? starPlayer.energy : 100)}%</strong></div>
+                        <div><span class="muted">Potencial</span><strong style="color:#EABF53">${starPot}</strong></div>
+                      </div>
+                    </div>
+                  </div>
+                `
+                : ""
+            }
+          </div>
+        </div>
+
+        <!-- Linha 3: Mercado + Últimos Resultados + Notícias -->
+        <div class="dash-row-bot">
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">🔁 Mercado</span>
+              ${!app.state.isNationalMode ? `<button class="dash-link" data-dash-go="market">Ver Mercado →</button>` : ""}
+            </div>
+            ${
+              app.state.isNationalMode
+                ? `<p class="muted">Modo Seleções Estaduais: mercado desativado. Dispute o título com seus 10 convocados!</p>`
+                : marketPick
+                ? `
+                  <div class="dash-market-row">
+                    <div>
+                      <strong>${esc(marketPick.player.name)}</strong>
+                      <div class="club-inline muted" style="font-size:0.78rem;margin-top:3px">
+                        ${renderClubLogo(marketPick.team, 16)} ${esc(marketPick.team.short)} · ${marketPick.player.pos} · OVR ${marketPick.ovr}
+                      </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                      <span class="pos-badge pos-ALA">${formatMoney(marketPick.price)}</span>
+                      <button class="btn btn-sm btn-primary" data-dash-go="market">Negociar</button>
+                    </div>
+                  </div>
+                `
+                : `<p class="muted">Acesse o Mercado para contratar reforços e jogadores dos Extras.</p>`
+            }
+          </div>
+
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">⚽ Últimos Resultados</span>
+              <button class="dash-link" data-dash-go="calendar">Ver Todos →</button>
+            </div>
+            ${
+              pastResults.length === 0
+                ? `<p class="muted">Nenhuma partida disputada ainda nesta temporada.</p>`
+                : `<div class="dash-results-list">
+                    ${pastResults
+                      .slice(0, 3)
+                      .map(
+                        (r) => `
+                      <div class="dash-res-row">
+                        <span class="club-inline">${renderClubLogo(r.h, 20)} <strong>${r.hs} - ${r.as}</strong> ${renderClubLogo(r.a, 20)}</span>
+                        <span class="dash-res-pill res-${r.res}">${r.res}</span>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>`
+            }
+          </div>
+
+          <div class="card dash-card">
+            <div class="dash-card-head">
+              <span class="dash-card-title">📰 Notícias</span>
+              <button class="dash-link" data-dash-go="news">Ver Mais →</button>
+            </div>
+            ${
+              latestNews.length === 0
+                ? `<p class="muted">Sem notícias no momento.</p>`
+                : `<div class="dash-news-list">
+                    ${latestNews
+                      .map(
+                        (n) => `
+                      <div class="dash-news-item" data-dash-go="news">
+                        <strong>${esc(n.title)}</strong>
+                        <p class="muted">${esc(n.body)}</p>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderSquadTab(app) {
     const userTeam = app.getUserTeam();
     const starters = window.FM.Engine.getOnCourtPlayers(userTeam);
@@ -2322,6 +2634,7 @@ window.FM = window.FM || {};
     showToast,
     showEventScreen,
     renderStartScreen,
+    renderHomeDashboardTab,
     renderCalendarTab,
     renderNewsTab,
     renderSquadTab,

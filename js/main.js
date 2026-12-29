@@ -316,7 +316,7 @@ window.FM = window.FM || {};
     showStartScreen: true,
     selectedCompetition: "lnf2026",
     selectedStartClubId: null,
-    activeTab: "squad",
+    activeTab: "home",
     standingsView: "league",
     selectedSwapStarter: null,
     liveMatch: null,
@@ -388,7 +388,7 @@ window.FM = window.FM || {};
       }
       this.editorTeamId = this.state.userTeamId;
       this.showStartScreen = false;
-      this.activeTab = "squad";
+      this.activeTab = "home";
       this.save();
       UI.showToast(`Carreira salva no Slot ${this.activeSlot} (${this.state.league.leagueName})!`);
       this.render();
@@ -1212,6 +1212,14 @@ window.FM = window.FM || {};
 
       document.documentElement.setAttribute("data-theme", "dark");
 
+      const btnTopbarBell = document.getElementById("btn-topbar-bell");
+      if (btnTopbarBell) {
+        btnTopbarBell.addEventListener("click", () => {
+          this.activeTab = "news";
+          this.render();
+        });
+      }
+
       const btnSound = document.getElementById("btn-toggle-sound");
       if (btnSound && window.FM.Sound) {
         btnSound.addEventListener("click", () => {
@@ -1543,8 +1551,17 @@ window.FM = window.FM || {};
       if (datePill) datePill.textContent = Engine.formatDateBR(this.state.currentDate || "2026-03-01");
       const pill = document.getElementById("user-team-pill");
       pill.innerHTML = userTeam.logo
-        ? `<span class="club-inline"><img class="club-logo" src="${userTeam.logo}" width="18" height="18" alt="" /> ${userTeam.name}</span>`
-        : userTeam.name;
+        ? `<span class="club-inline"><img class="club-logo" src="${userTeam.logo}" width="26" height="26" alt="" /> <strong>${userTeam.name}</strong></span>`
+        : `<strong>${userTeam.name}</strong>`;
+
+      const budgetEl = document.getElementById("topbar-budget");
+      const budgetWrap = document.getElementById("topbar-budget-wrap");
+      if (budgetEl) {
+        budgetEl.textContent = this.state.isNationalMode ? "Seleção" : Data.formatMoney(userTeam.budget || 0);
+      }
+      if (budgetWrap) {
+        budgetWrap.style.display = this.state.isNationalMode ? "none" : "flex";
+      }
 
       const total = this.state.schedule.length;
       const current = Math.min(this.state.currentRoundIdx + 1, total);
@@ -1563,40 +1580,55 @@ window.FM = window.FM || {};
           btn.style.display = isNat ? "none" : "";
         }
         if (btn.dataset.tab === "standings") {
-          btn.textContent = isCupOnly ? "Chaveamento" : "Tabela & Jogos";
+          const sp = btn.querySelector("span:last-child");
+          if (sp) sp.textContent = isCupOnly ? "Chaveamento" : "Competições";
+          else btn.textContent = isCupOnly ? "Chaveamento" : "Competições";
         }
         btn.classList.toggle("active", btn.dataset.tab === this.activeTab);
       });
 
+      const pending = (this.state.offers ? this.state.offers.length : 0) + (this.state.jobOffers ? this.state.jobOffers.length : 0);
       const badge = document.getElementById("news-badge");
       if (badge) {
-        const pending = (this.state.offers ? this.state.offers.length : 0) + (this.state.jobOffers ? this.state.jobOffers.length : 0);
         badge.textContent = String(pending);
         badge.style.display = pending > 0 ? "inline-block" : "none";
+      }
+      const bellBadge = document.getElementById("bell-badge");
+      if (bellBadge) {
+        bellBadge.textContent = String(pending);
+        bellBadge.style.display = pending > 0 ? "inline-flex" : "none";
       }
     },
 
     render() {
+      const shell = document.getElementById("app-shell");
+      const sidebar = document.getElementById("mgr-sidebar");
       const topbar = document.getElementById("app-topbar");
       const main = document.getElementById("main-content");
 
       if (this.showStartScreen) {
+        if (shell) shell.classList.remove("mgr-mode");
+        if (sidebar) sidebar.classList.add("hidden");
         if (topbar) topbar.classList.add("hidden");
         main.innerHTML = UI.renderStartScreen(this);
         this.bindStartScreenEvents();
         return;
       }
 
+      if (shell) shell.classList.add("mgr-mode");
+      if (sidebar) sidebar.classList.remove("hidden");
       if (topbar) topbar.classList.remove("hidden");
       this.updateHeader();
 
-      if (this.activeTab === "squad") main.innerHTML = UI.renderSquadTab(this);
+      if (this.activeTab === "home") main.innerHTML = UI.renderHomeDashboardTab(this);
+      else if (this.activeTab === "squad") main.innerHTML = UI.renderSquadTab(this);
       else if (this.activeTab === "calendar") main.innerHTML = UI.renderCalendarTab(this);
       else if (this.activeTab === "news") main.innerHTML = UI.renderNewsTab(this);
       else if (this.activeTab === "match") main.innerHTML = UI.renderMatchTab(this);
       else if (this.activeTab === "standings") main.innerHTML = UI.renderStandingsTab(this);
       else if (this.activeTab === "market") main.innerHTML = UI.renderMarketTab(this);
       else if (this.activeTab === "editor") main.innerHTML = UI.renderEditorTab(this);
+      else main.innerHTML = UI.renderHomeDashboardTab(this);
 
       this.bindViewEvents();
 
@@ -1676,7 +1708,7 @@ window.FM = window.FM || {};
           this.activeSlot = slot;
           this.hydrateLoadedState(loaded);
           this.showStartScreen = false;
-          this.activeTab = "squad";
+          this.activeTab = "home";
           this.render();
         });
       });
@@ -1768,6 +1800,13 @@ window.FM = window.FM || {};
 
     bindViewEvents() {
       const userTeam = this.getUserTeam();
+
+      document.querySelectorAll("[data-dash-go]").forEach((el) => {
+        el.addEventListener("click", () => {
+          this.activeTab = el.dataset.dashGo;
+          this.render();
+        });
+      });
 
       // Squad events
       document.querySelectorAll("[data-swap-starter]").forEach((btn) => {
