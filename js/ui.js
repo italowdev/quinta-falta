@@ -2382,7 +2382,7 @@ window.FM = window.FM || {};
               <span class="home-wordmark">Quinta Falta</span>
             </div>
             <button class="home-update-pill" id="btn-header-play">
-              <span class="home-pulse-dot"></span> JOGAR AQUI!
+              <span class="home-pulse-dot"></span> JOGAR NO NAVEGADOR
             </button>
             <div class="home-nav-links">
               <button class="home-link-btn" id="btn-header-manager">Modo Manager</button>
@@ -2418,7 +2418,7 @@ window.FM = window.FM || {};
                 <h2 class="card-title" style="font-size:1.35rem">${ic("trophy", "qf-gold")} O Simulador Definitivo de Futsal Brasileiro</h2>
                 <p class="muted" style="margin-top:4px">Jogue direto no navegador, baixe no Windows PC ou leve no bolso com o aplicativo Android.</p>
               </div>
-              <button class="btn btn-amber" id="btn-footer-play">${ic("futsal-ball")} JOGAR AQUI!</button>
+              <button class="btn btn-amber" id="btn-footer-play">${ic("futsal-ball")} JOGAR NO NAVEGADOR</button>
             </div>
 
             <div class="web-features-grid">
