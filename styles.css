@@ -2156,31 +2156,31 @@ body {
 }
 
 /* ==========================================================================
-   PALETA ARENA ESCURA COESA (OBSIDIAN SLATE + EMERALD + CRISP WHITE)
+   PALETA OFICIAL QUINTA FALTA (#101B2D / #19283B / #24364A / #19C37D / #EABF53 / #F1F5F9)
    ========================================================================== */
 :root,
 [data-theme="dark"] {
-  --paper: #131822;
-  --paper-ink: #f8fafc;
-  --bg: #0b0e14;
-  --surface: #131822;
-  --surface-2: #1a2130;
-  --pale: #1a2130;
-  --tint: #222c3f;
-  --line: #263044;
-  --border: #263044;
-  --text: #f1f5f9;
-  --ink: #f1f5f9;
-  --deep: #ffffff;
-  --text-muted: #94a3b8;
-  --muted: #94a3b8;
-  --pri: #22c55e;
-  --pri-ink: #052010;
-  --accent: #22c55e;
-  --accent-dark: #15803d;
-  --blue: #cbd5e1;
-  --amber: #f8fafc;
-  --gold: #f8fafc;
+  --paper: #19283B;
+  --paper-ink: #F1F5F9;
+  --bg: #101B2D;
+  --surface: #19283B;
+  --surface-2: #24364A;
+  --pale: #24364A;
+  --tint: #2C4159;
+  --line: #2F455E;
+  --border: #2F455E;
+  --text: #F1F5F9;
+  --ink: #F1F5F9;
+  --deep: #F1F5F9;
+  --text-muted: #9FB2C8;
+  --muted: #9FB2C8;
+  --pri: #19C37D;
+  --pri-ink: #072015;
+  --accent: #19C37D;
+  --accent-dark: #12945E;
+  --blue: #EABF53;
+  --amber: #EABF53;
+  --gold: #EABF53;
   --red: #ef4444;
   --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -2200,9 +2200,9 @@ body {
   width: 100%;
   min-height: 36px;
   padding: 6px 14px;
-  background: #06080c;
-  border-bottom: 1px solid #1e2636;
-  color: #cbd5e1;
+  background: #0B1320;
+  border-bottom: 1px solid #24364A;
+  color: #F1F5F9;
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -2214,13 +2214,13 @@ body {
 }
 
 .fen-top-bar strong {
-  color: #22c55e;
+  color: #EABF53;
   font-weight: 800;
 }
 
 .fen-pill {
-  background: #f8fafc;
-  color: #0b0e14;
+  background: #EABF53;
+  color: #101B2D;
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -2304,20 +2304,20 @@ body {
   border-radius: 999px !important;
 }
 
-/* Hero Arena Obsidian com textura ondulada sutil */
+/* Hero Azul-Marinho & Grafite com textura ondulada sutil */
 .welcome-hero {
-  background-color: #111622 !important;
+  background-color: #19283B !important;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1.4'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #151c2c 0%, #101520 55%, #0d1d17 100%) !important;
-  border: 1.5px solid #263044 !important;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%23EABF53' stroke-opacity='0.09' stroke-width='1.4'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #19283B 0%, #24364A 100%) !important;
+  border: 1.5px solid #2F455E !important;
   border-radius: 22px !important;
-  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.72) !important;
-  color: #f8fafc !important;
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.65) !important;
+  color: #F1F5F9 !important;
 }
 
 .welcome-hero h1 {
-  color: #ffffff !important;
+  color: #F1F5F9 !important;
   font-family: var(--font-display) !important;
   font-weight: 900 !important;
   letter-spacing: -0.04em !important;
@@ -2326,24 +2326,28 @@ body {
 }
 
 .welcome-hero p {
-  color: #cbd5e1 !important;
-  opacity: 0.94;
+  color: #C7D6E8 !important;
+  opacity: 0.95;
   font-weight: 500;
 }
 
 .hero-logo-img {
   transform: rotate(-3.5deg);
-  border: 2px solid #22c55e !important;
-  box-shadow: 0 3px 0 rgba(34, 197, 94, 0.35), 0 18px 34px -12px rgba(0, 0, 0, 0.65) !important;
+  border: 2px solid #EABF53 !important;
+  box-shadow: 0 3px 0 rgba(234, 191, 83, 0.35), 0 18px 34px -12px rgba(0, 0, 0, 0.65) !important;
 }
 
-/* Banner Minha Jornada elegante */
+/* Banner Minha Jornada na paleta oficial */
 .journey-banner {
-  background: linear-gradient(105deg, #0f291e 0%, #131822 65%) !important;
-  border: 1.5px solid rgba(34, 197, 94, 0.38) !important;
+  background: linear-gradient(105deg, #19283B 0%, #24364A 100%) !important;
+  border: 1.5px solid rgba(234, 191, 83, 0.5) !important;
   border-radius: 18px !important;
-  color: #ffffff !important;
-  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.6) !important;
+  color: #F1F5F9 !important;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.55) !important;
+}
+
+.journey-banner .card-title {
+  color: #EABF53 !important;
 }
 
 .journey-banner .card-title {
@@ -2393,20 +2397,20 @@ h3 {
 }
 
 .comp-card.selected {
-  background: #0f8a4c !important;
-  border-color: #0d3a22 !important;
-  color: #ffffff !important;
-  box-shadow: 0 14px 28px -14px rgba(15, 138, 76, 0.55) !important;
+  background: #19C37D !important;
+  border-color: #12945E !important;
+  color: #072015 !important;
+  box-shadow: 0 14px 28px -14px rgba(25, 195, 125, 0.45) !important;
 }
 
 .comp-card.selected h3,
 .comp-card.selected strong {
-  color: #ffffff !important;
+  color: #072015 !important;
 }
 
 .comp-card.selected .muted,
 .comp-card.selected p {
-  color: #dcf7e3 !important;
+  color: #0c3523 !important;
 }
 
 .club-card,
@@ -2430,7 +2434,7 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Botões 100% flat estilo 100pracada (sem degradê, sem brilho interno, sem glow) */
+/* Botões 100% flat estilo 100pracada na paleta oficial */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -2440,8 +2444,8 @@ h3 {
   padding: 0 16px;
   position: relative;
   background: transparent !important;
-  color: #f1f5f9 !important;
-  border: 1.5px solid #334155 !important;
+  color: #F1F5F9 !important;
+  border: 1.5px solid #354E6B !important;
   border-radius: 9px !important;
   font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif !important;
   font-weight: 700 !important;
@@ -2459,8 +2463,8 @@ h3 {
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border-color: #64748b !important;
+  background: rgba(241, 245, 249, 0.07) !important;
+  border-color: #EABF53 !important;
   transform: none;
   box-shadow: none !important;
 }
@@ -2470,7 +2474,7 @@ h3 {
 }
 
 .btn:focus-visible {
-  outline: 2px solid #22c55e;
+  outline: 2px solid #19C37D;
   outline-offset: 2px;
 }
 
@@ -2486,17 +2490,17 @@ h3 {
   font-size: 12.5px !important;
 }
 
-/* Estilo "Criar sala": sólido plano e nítido */
+/* Botão principal (#19C37D Verde vibrante) */
 .btn-primary {
-  background: #22c55e !important;
-  color: #052010 !important;
-  border: 1.5px solid #22c55e !important;
+  background: #19C37D !important;
+  color: #072015 !important;
+  border: 1.5px solid #19C37D !important;
   box-shadow: none !important;
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: #2ed46b !important;
-  border-color: #2ed46b !important;
+  background: #22d68b !important;
+  border-color: #22d68b !important;
   filter: none;
   box-shadow: none !important;
 }
@@ -2505,36 +2509,36 @@ h3 {
   transform: translateY(1px);
 }
 
-/* Estilo "Entrar numa sala aberta": sólido + borda 1.5px + sombra seca de 2.5px */
+/* Botão destaque dourado (#EABF53 + borda + sombra seca 2.5px) */
 .btn-amber {
-  background: #f8fafc !important;
-  color: #0b0e14 !important;
-  border: 1.5px solid #0b0e14 !important;
-  box-shadow: 0 2.5px 0 #475569 !important;
+  background: #EABF53 !important;
+  color: #101B2D !important;
+  border: 1.5px solid #101B2D !important;
+  box-shadow: 0 2.5px 0 #8F6F1E !important;
 }
 
 .btn-amber:hover:not(:disabled) {
-  background: #ffffff !important;
-  border-color: #0b0e14 !important;
-  box-shadow: 0 2.5px 0 #64748b !important;
+  background: #f2cb68 !important;
+  border-color: #101B2D !important;
+  box-shadow: 0 2.5px 0 #a38025 !important;
 }
 
 .btn-amber:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 0 0 #475569 !important;
+  box-shadow: 0 0 0 #8F6F1E !important;
 }
 
-/* Estilo "Entrar com código": outline limpo com borda nítida */
+/* Botão secundário outline (#24364A / #F1F5F9) */
 .btn-blue {
-  background: transparent !important;
-  color: #f8fafc !important;
-  border: 1.5px solid #475569 !important;
+  background: #24364A !important;
+  color: #F1F5F9 !important;
+  border: 1.5px solid #3B5675 !important;
   box-shadow: none !important;
 }
 
 .btn-blue:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: #94a3b8 !important;
+  background: #2D435C !important;
+  border-color: #EABF53 !important;
   box-shadow: none !important;
 }
 
@@ -2602,21 +2606,21 @@ tr.highlight-row {
 .pos-PIVO { background: #3f1818 !important; color: #fca5a5 !important; border: 1px solid #6b2929 !important; }
 .pos-GK { background: #16332f !important; color: #5eead4 !important; border: 1px solid #245750 !important; }
 
-/* Placar da Partida (Obsidian limpo com relógio esmeralda) */
+/* Placar da Partida na paleta oficial */
 .scoreboard {
-  background: linear-gradient(105deg, #0f141e 0%, #172030 100%) !important;
-  border: 1.5px solid #263044 !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.7) !important;
+  background: linear-gradient(105deg, #19283B 0%, #24364A 100%) !important;
+  border: 1.5px solid #2F455E !important;
+  color: #F1F5F9 !important;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.65) !important;
 }
 
 .scoreboard .score-team-name,
 .scoreboard .score-digits {
-  color: #ffffff !important;
+  color: #F1F5F9 !important;
 }
 
 .scoreboard .match-clock {
-  color: #22c55e !important;
+  color: #EABF53 !important;
 }
 
 .commentary-log {
@@ -2649,8 +2653,8 @@ tr.highlight-row {
 }
 
 .cal-day.selected-day {
-  border-color: #22c55e !important;
-  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35) !important;
+  border-color: #EABF53 !important;
+  box-shadow: 0 0 0 2px rgba(234, 191, 83, 0.35) !important;
 }
 
 .bracket-match {
@@ -2672,9 +2676,9 @@ tr.highlight-row {
 
 /* Toast limpo */
 .toast {
-  background: #131822 !important;
-  color: #f8fafc !important;
-  border: 1.5px solid #22c55e !important;
+  background: #19283B !important;
+  color: #F1F5F9 !important;
+  border: 1.5px solid #EABF53 !important;
 }
 
 /* Mobile bottom bar no tema 100pracada */
@@ -2713,7 +2717,7 @@ tr.highlight-row {
   border-radius: 9px;
   object-fit: cover;
   transform: rotate(-5deg);
-  border: 1.5px solid #22c55e;
+  border: 1.5px solid #EABF53;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2727,7 +2731,7 @@ tr.highlight-row {
   font-size: 1.2rem;
   font-weight: 900;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: #F1F5F9;
 }
 
 .home-update-pill {
@@ -2737,10 +2741,10 @@ tr.highlight-row {
   height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #f8fafc;
-  color: #0b0e14;
-  border: 1.5px solid #cbd5e1;
-  box-shadow: 0 2px 0 #64748b;
+  background: #EABF53;
+  color: #101B2D;
+  border: 1.5px solid #101B2D;
+  box-shadow: 0 2px 0 #8F6F1E;
   font-family: var(--font-display);
   font-size: 0.74rem;
   font-weight: 800;
@@ -2751,14 +2755,14 @@ tr.highlight-row {
 
 .home-update-pill:hover {
   transform: translateY(-1px);
-  filter: brightness(1.04);
+  filter: brightness(1.06);
 }
 
 .home-pulse-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #22c55e;
+  background: #101B2D;
   animation: pulseGlow 1.3s ease-in-out infinite;
 }
 
@@ -2815,8 +2819,8 @@ tr.highlight-row {
   margin-left: 6px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #35c079;
-  color: #04200f;
+  background: #19C37D;
+  color: #072015;
   font-size: 0.78rem;
   font-weight: 800;
   vertical-align: middle;
@@ -2854,11 +2858,11 @@ tr.highlight-row {
   width: 100%;
   max-width: 430px;
   border-radius: 16px;
-  border: 2px solid rgba(34, 197, 94, 0.45);
+  border: 2px solid rgba(234, 191, 83, 0.55);
   box-shadow:
-    0 4px 0 rgba(11, 74, 35, 0.75),
-    0 26px 50px -14px rgba(0, 0, 0, 0.8),
-    0 0 32px rgba(34, 197, 94, 0.16);
+    0 4px 0 rgba(143, 111, 30, 0.75),
+    0 26px 50px -14px rgba(0, 0, 0, 0.75),
+    0 0 28px rgba(234, 191, 83, 0.14);
   animation: float3DCard 4.2s ease-in-out infinite;
   display: block;
 }
