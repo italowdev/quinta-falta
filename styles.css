@@ -2156,31 +2156,31 @@ body {
 }
 
 /* ==========================================================================
-   TEMA NEO-EDITORIAL ESCURO (EMERALD + CYAN ELÉTRICO)
+   PALETA ARENA ESCURA COESA (OBSIDIAN SLATE + EMERALD + CRISP WHITE)
    ========================================================================== */
 :root,
 [data-theme="dark"] {
-  --paper: #0f293a;
-  --paper-ink: #e6f6ff;
-  --bg: #0a120e;
-  --surface: #121d17;
-  --surface-2: #17251d;
-  --pale: #17251d;
-  --tint: #1c3025;
-  --line: #24362c;
-  --border: #24362c;
-  --text: #e6f1ea;
-  --ink: #e6f1ea;
-  --deep: #e2f5ea;
-  --text-muted: #8ea196;
-  --muted: #8ea196;
-  --pri: #35c079;
-  --pri-ink: #04200f;
-  --accent: #35c079;
-  --accent-dark: #1d8a52;
-  --blue: #38bdf8;
-  --amber: #38bdf8;
-  --gold: #38bdf8;
+  --paper: #131822;
+  --paper-ink: #f8fafc;
+  --bg: #0b0e14;
+  --surface: #131822;
+  --surface-2: #1a2130;
+  --pale: #1a2130;
+  --tint: #222c3f;
+  --line: #263044;
+  --border: #263044;
+  --text: #f1f5f9;
+  --ink: #f1f5f9;
+  --deep: #ffffff;
+  --text-muted: #94a3b8;
+  --muted: #94a3b8;
+  --pri: #22c55e;
+  --pri-ink: #052010;
+  --accent: #22c55e;
+  --accent-dark: #15803d;
+  --blue: #cbd5e1;
+  --amber: #f8fafc;
+  --gold: #f8fafc;
   --red: #ef4444;
   --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -2198,11 +2198,11 @@ body {
 /* Barra de anúncio preta no topo (estilo .fen-todos) */
 .fen-top-bar {
   width: 100%;
-  min-height: 34px;
+  min-height: 36px;
   padding: 6px 14px;
-  background: #060b08;
-  border-bottom: 1px solid #1e2f26;
-  color: #d9eee1;
+  background: #06080c;
+  border-bottom: 1px solid #1e2636;
+  color: #cbd5e1;
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -2214,13 +2214,13 @@ body {
 }
 
 .fen-top-bar strong {
-  color: #35c079;
+  color: #22c55e;
   font-weight: 800;
 }
 
 .fen-pill {
-  background: #38bdf8;
-  color: #041726;
+  background: #f8fafc;
+  color: #0b0e14;
   padding: 3px 12px;
   border-radius: 999px;
   font-size: 11.5px;
@@ -2304,16 +2304,16 @@ body {
   border-radius: 999px !important;
 }
 
-/* Hero Escuro Esmeralda-Ciano com textura ondulada SVG */
+/* Hero Arena Obsidian com textura ondulada sutil */
 .welcome-hero {
-  background-color: #0f293a !important;
+  background-color: #111622 !important;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%2338bdf8' stroke-opacity='0.14' stroke-width='1.4'/%3E%3C/svg%3E"),
-    linear-gradient(135deg, #0d3a22 0%, #0f293a 58%, #0a1824 100%) !important;
-  border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%23ffffff' stroke-opacity='0.055' stroke-width='1.4'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #151c2c 0%, #101520 55%, #0d1d17 100%) !important;
+  border: 1.5px solid #263044 !important;
   border-radius: 22px !important;
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65) !important;
-  color: #e6f6ff !important;
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.72) !important;
+  color: #f8fafc !important;
 }
 
 .welcome-hero h1 {
@@ -2326,24 +2326,24 @@ body {
 }
 
 .welcome-hero p {
-  color: #bae6fd !important;
-  opacity: 0.92;
+  color: #cbd5e1 !important;
+  opacity: 0.94;
   font-weight: 500;
 }
 
 .hero-logo-img {
   transform: rotate(-3.5deg);
-  border: 2px solid #38bdf8 !important;
-  box-shadow: 0 3px 0 rgba(56, 189, 248, 0.35), 0 18px 34px -12px rgba(0, 0, 0, 0.65) !important;
+  border: 2px solid #22c55e !important;
+  box-shadow: 0 3px 0 rgba(34, 197, 94, 0.35), 0 18px 34px -12px rgba(0, 0, 0, 0.65) !important;
 }
 
-/* Banner Minha Jornada estilo Ranqueada do 100pracada */
+/* Banner Minha Jornada elegante */
 .journey-banner {
-  background: linear-gradient(105deg, #0d3a22 55%, #17633a) !important;
-  border: 1.5px solid #0d3a22 !important;
+  background: linear-gradient(105deg, #0f291e 0%, #131822 65%) !important;
+  border: 1.5px solid rgba(34, 197, 94, 0.38) !important;
   border-radius: 18px !important;
   color: #ffffff !important;
-  box-shadow: 0 14px 30px -18px rgba(13, 58, 34, 0.55) !important;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.6) !important;
 }
 
 .journey-banner .card-title {
@@ -2430,90 +2430,90 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Botões táteis refinados (acabamento 3D + brilho interno + glow suave) */
+/* Botões táteis coesos (Slate neutro + Emerald primário + Crisp White destaque) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   position: relative;
-  background: linear-gradient(180deg, #1b2c23 0%, #132019 100%) !important;
-  color: #e6f1ea !important;
-  border: 1.5px solid #2b4235 !important;
+  background: linear-gradient(180deg, #1f2738 0%, #161d2b 100%) !important;
+  color: #f1f5f9 !important;
+  border: 1.5px solid #2d384f !important;
   border-radius: 10px !important;
   font-family: var(--font-body) !important;
   font-weight: 700 !important;
   letter-spacing: -0.01em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 #09110d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 #090c12 !important;
   transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease, filter 0.15s ease, border-color 0.15s ease !important;
 }
 
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: #35c079 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 0 #09110d, 0 6px 16px rgba(53, 192, 121, 0.16) !important;
+  border-color: #475569 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 0 #090c12, 0 6px 16px rgba(0, 0, 0, 0.35) !important;
 }
 
 .btn:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 #09110d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #090c12 !important;
 }
 
 .btn:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #22c55e;
   outline-offset: 2px;
 }
 
 .btn:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none !important;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #42d488 0%, #27ae68 100%) !important;
-  color: #031c0d !important;
-  border: 1.5px solid #157544 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #0a3b22 !important;
+  background: linear-gradient(180deg, #2ed46b 0%, #1aa64e 100%) !important;
+  color: #041a0b !important;
+  border: 1.5px solid #15803d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #0b4a23 !important;
 }
 
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  border-color: #6ee7a8 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 0 #0a3b22, 0 8px 22px rgba(53, 192, 121, 0.32) !important;
+  border-color: #4ade80 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 0 #0b4a23, 0 8px 22px rgba(34, 197, 94, 0.28) !important;
 }
 
 .btn-primary:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #0a3b22 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #0b4a23 !important;
 }
 
 .btn-amber {
-  background: linear-gradient(180deg, #56ccf8 0%, #22acee 100%) !important;
-  color: #031624 !important;
-  border: 1.5px solid #0e6b99 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 3px 0 #083c59 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  color: #0b0e14 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 3px 0 #64748b !important;
 }
 
 .btn-amber:hover:not(:disabled) {
-  filter: brightness(1.06);
-  border-color: #93e0ff !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 0 #083c59, 0 8px 22px rgba(56, 189, 248, 0.32) !important;
+  filter: brightness(1.03);
+  border-color: #ffffff !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 4px 0 #64748b, 0 8px 20px rgba(255, 255, 255, 0.14) !important;
 }
 
 .btn-amber:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 0 #083c59 !important;
+  box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 #64748b !important;
 }
 
 .btn-blue {
-  background: linear-gradient(180deg, #1c3d59 0%, #132a3e 100%) !important;
-  color: #d6f1ff !important;
-  border: 1.5px solid #2b6f99 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 0 #081826 !important;
+  background: linear-gradient(180deg, #242f45 0%, #1a2233 100%) !important;
+  color: #f8fafc !important;
+  border: 1.5px solid #3b4b6b !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 0 #0b0f17 !important;
 }
 
 .btn-blue:hover:not(:disabled) {
-  border-color: #38bdf8 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 4px 0 #081826, 0 6px 18px rgba(56, 189, 248, 0.22) !important;
+  border-color: #94a3b8 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 0 #0b0f17, 0 6px 16px rgba(0, 0, 0, 0.35) !important;
 }
 
 .btn-red {
@@ -2579,12 +2579,12 @@ tr.highlight-row {
 .pos-PIVO { background: #3f1818 !important; color: #fca5a5 !important; border: 1px solid #6b2929 !important; }
 .pos-GK { background: #16332f !important; color: #5eead4 !important; border: 1px solid #245750 !important; }
 
-/* Placar da Partida (Verde Floresta Broadcast contrastando com a quadra 2D) */
+/* Placar da Partida (Obsidian limpo com relógio esmeralda) */
 .scoreboard {
-  background: linear-gradient(105deg, #0d3a22 55%, #17633a) !important;
-  border: 1.5px solid #0d3a22 !important;
+  background: linear-gradient(105deg, #0f141e 0%, #172030 100%) !important;
+  border: 1.5px solid #263044 !important;
   color: #ffffff !important;
-  box-shadow: 0 10px 26px -14px rgba(13, 58, 34, 0.55) !important;
+  box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.7) !important;
 }
 
 .scoreboard .score-team-name,
@@ -2593,7 +2593,7 @@ tr.highlight-row {
 }
 
 .scoreboard .match-clock {
-  color: #38bdf8 !important;
+  color: #22c55e !important;
 }
 
 .commentary-log {
@@ -2626,8 +2626,8 @@ tr.highlight-row {
 }
 
 .cal-day.selected-day {
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45) !important;
+  border-color: #22c55e !important;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.35) !important;
 }
 
 .bracket-match {
@@ -2649,9 +2649,9 @@ tr.highlight-row {
 
 /* Toast limpo */
 .toast {
-  background: #0d3a22 !important;
-  color: #ffffff !important;
-  border: 1.5px solid #38bdf8 !important;
+  background: #131822 !important;
+  color: #f8fafc !important;
+  border: 1.5px solid #22c55e !important;
 }
 
 /* Mobile bottom bar no tema 100pracada */
@@ -2690,7 +2690,7 @@ tr.highlight-row {
   border-radius: 9px;
   object-fit: cover;
   transform: rotate(-5deg);
-  border: 1.5px solid #38bdf8;
+  border: 1.5px solid #22c55e;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
   transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -2714,28 +2714,28 @@ tr.highlight-row {
   height: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  background: #38bdf8;
-  color: #041726;
-  border: 1.5px solid #0c4a6e;
-  box-shadow: 0 2px 0 #0c4a6e;
+  background: #f8fafc;
+  color: #0b0e14;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 2px 0 #64748b;
   font-family: var(--font-display);
   font-size: 0.74rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   cursor: pointer;
   transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 .home-update-pill:hover {
   transform: translateY(-1px);
-  filter: brightness(1.08);
+  filter: brightness(1.04);
 }
 
 .home-pulse-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #0d3a22;
+  background: #22c55e;
   animation: pulseGlow 1.3s ease-in-out infinite;
 }
 
@@ -2831,11 +2831,11 @@ tr.highlight-row {
   width: 100%;
   max-width: 430px;
   border-radius: 16px;
-  border: 2px solid rgba(56, 189, 248, 0.55);
+  border: 2px solid rgba(34, 197, 94, 0.45);
   box-shadow:
-    0 4px 0 rgba(12, 74, 110, 0.85),
-    0 26px 50px -14px rgba(0, 0, 0, 0.78),
-    0 0 32px rgba(56, 189, 248, 0.22);
+    0 4px 0 rgba(11, 74, 35, 0.75),
+    0 26px 50px -14px rgba(0, 0, 0, 0.8),
+    0 0 32px rgba(34, 197, 94, 0.16);
   animation: float3DCard 4.2s ease-in-out infinite;
   display: block;
 }
