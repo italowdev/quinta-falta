@@ -3938,9 +3938,19 @@ body.is-mobile-app .hero-cta-btn {
 }
 
 /* Full-screen Web Landing + About Section + Play Mode Modal */
+.app-shell:not(.mgr-mode) {
+  max-width: 100%;
+  width: 100%;
+  padding: 0;
+}
+
 .app-shell:not(.mgr-mode) .main-content {
   max-width: 100%;
   padding: 0;
+}
+
+.app-shell:not(.mgr-mode) .welcome-screen {
+  padding: 16px 20px 44px;
 }
 
 .web-landing-screen {
@@ -3950,54 +3960,116 @@ body.is-mobile-app .hero-cta-btn {
 }
 
 .web-hero-stage {
-  min-height: calc(100vh - 38px);
+  min-height: calc(100vh - 36px);
+  max-width: 1480px;
   width: 100%;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 18px clamp(16px, 3vw, 40px) 22px;
+  padding: 16px clamp(18px, 3.2vw, 48px) 18px;
   box-sizing: border-box;
-  gap: 18px;
+  gap: 16px;
 }
 
 .web-hero-stage .home-header {
-  max-width: 1360px;
+  max-width: 100%;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
+  padding: 12px 22px;
 }
 
-.web-hero-stage .welcome-hero {
+.web-hero-stage .welcome-hero.hero-split {
   flex: 1;
-  max-width: 1360px;
+  max-width: 100%;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
   align-items: center;
-  padding: clamp(28px, 4vw, 56px) clamp(24px, 4vw, 56px);
+  padding: clamp(32px, 4.5vw, 64px) clamp(28px, 4.5vw, 64px) !important;
+  gap: clamp(28px, 4vw, 56px);
+  border-radius: 22px;
 }
 
-.web-hero-stage .welcome-hero h1 {
-  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
-  line-height: 1.03;
+.web-hero-stage .hero-copy h1 {
+  font-size: clamp(2.6rem, 4.8vw, 4.4rem) !important;
+  line-height: 1.0 !important;
+  margin-bottom: 18px !important;
+}
+
+.web-hero-stage .hero-copy p {
+  font-size: clamp(1rem, 1.25vw, 1.15rem) !important;
+  line-height: 1.55 !important;
+  max-width: 48ch;
+  margin-bottom: 26px !important;
+}
+
+.web-hero-stage .hero-cta-row {
+  gap: 12px;
+}
+
+.web-hero-stage .hero-cta-btn {
+  padding: 14px 24px;
+  font-size: 0.98rem;
+  min-height: 50px;
+}
+
+.web-hero-stage .hero-visual-3d {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.web-hero-stage .hero-card-3d {
+  max-width: min(560px, 100%);
+  width: 100%;
+  border-radius: 20px;
 }
 
 .web-scroll-cue {
   text-align: center;
-  font-size: 0.8rem;
-  color: rgba(148, 163, 184, 0.82);
+  font-size: 0.82rem;
+  color: rgba(148, 163, 184, 0.85);
   letter-spacing: 0.04em;
-  padding-top: 4px;
+  padding: 4px 0 2px;
 }
 
 .web-about-section {
-  max-width: 1360px;
+  max-width: 1480px;
   width: 100%;
-  margin: 12px auto 48px;
-  padding: 0 clamp(16px, 3vw, 40px);
+  margin: 8px auto 52px;
+  padding: 0 clamp(18px, 3.2vw, 48px);
   display: flex;
   flex-direction: column;
   gap: 18px;
   box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .web-hero-stage {
+    min-height: auto;
+    padding: 12px 14px 18px;
+  }
+
+  .web-hero-stage .welcome-hero.hero-split {
+    grid-template-columns: 1fr;
+    padding: 26px 20px !important;
+    gap: 22px;
+    text-align: center;
+  }
+
+  .web-hero-stage .hero-copy h1 {
+    font-size: clamp(2.1rem, 8vw, 3rem) !important;
+  }
+
+  .web-hero-stage .hero-visual-3d {
+    justify-content: center;
+  }
+
+  .web-hero-stage .hero-card-3d {
+    max-width: 380px;
+  }
 }
 
 .web-features-grid {
