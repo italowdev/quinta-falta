@@ -45,6 +45,7 @@
     "video": '<rect x="2" y="6" width="14" height="12" rx="2" /> <polygon points="16 10 22 7 22 17 16 14 16 10" />',
     "target": '<circle cx="12" cy="12" r="9" /> <circle cx="12" cy="12" r="5" /> <circle cx="12" cy="12" r="1.5" />',
     "flag-br": '<rect x="2.5" y="5" width="19" height="14" rx="2" /> <polygon points="12 7.5 18.5 12 12 16.5 5.5 12 12 7.5" /> <circle cx="12" cy="12" r="2.2" />',
+    "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="7 10 12 15 17 10" /> <line x1="12" y1="15" x2="12" y2="3" />',
   };
 
   function icon(name, cls = "") {

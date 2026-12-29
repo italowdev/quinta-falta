@@ -2315,9 +2315,11 @@ window.FM = window.FM || {};
             </p>
             <div class="hero-cta-row">
               <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
-              <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">
-                ${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}
-              </button>
+              ${
+                window.FM.Desktop && window.FM.Desktop.isTauri && window.FM.Desktop.isTauri()
+                  ? `<button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>`
+                  : `<a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>`
+              }
             </div>
           </div>
           <div class="hero-visual-3d">

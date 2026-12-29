@@ -15,7 +15,10 @@ for (const entry of INCLUDE) {
   if (!fs.existsSync(src)) {
     throw new Error(`Arquivo/pasta obrigatória ausente: ${entry}`);
   }
-  fs.cpSync(src, dest, { recursive: true });
+  fs.cpSync(src, dest, {
+    recursive: true,
+    filter: (source) => !source.endsWith(`${path.sep}downloads`) && !source.includes(`${path.sep}downloads${path.sep}`)
+  });
 }
 
 console.log(`[desktop:prepare] Web assets sincronizados em ${outDir}`);
