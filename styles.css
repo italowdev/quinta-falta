@@ -3977,6 +3977,28 @@ body.is-mobile-app .hero-cta-btn {
   width: 100%;
   margin: 0;
   padding: 12px 22px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.web-hero-stage .home-header .home-brand {
+  justify-self: start;
+}
+
+.web-hero-stage .home-header .home-update-pill {
+  justify-self: center;
+}
+
+.web-hero-stage .home-header .home-nav-links {
+  justify-self: end;
+}
+
+@media (max-width: 900px) {
+  .web-hero-stage .home-header {
+    display: flex;
+    justify-content: center;
+  }
 }
 
 .web-hero-stage .welcome-hero.hero-split {
