@@ -2956,6 +2956,29 @@ window.FM = window.FM || {};
         });
       }
 
+      const bindLiveTacticSelect = (elId, field, mapObj) => {
+        const el = document.getElementById(elId);
+        if (!el || !this.liveMatch) return;
+        el.addEventListener("change", (e) => {
+          const team = this.liveMatch.home.id === this.state.userTeamId ? this.liveMatch.home : this.liveMatch.away;
+          team[field] = e.target.value;
+          if (field === "playStyle") {
+            team.mentality = e.target.value === "high_press" ? "high" : e.target.value === "low_block" ? "low" : "balanced";
+          }
+          const lbl = mapObj && mapObj[e.target.value] ? mapObj[e.target.value].label : e.target.value;
+          this.liveMatch.logs.unshift({
+            type: "info",
+            text: `${Engine.formatClock(this.liveMatch.half, this.liveMatch.tick)} — Instrução do técnico (${team.short}): ${lbl}.`
+          });
+          this.render();
+        });
+      };
+      const MT = window.FM.ManagerTactics;
+      bindLiveTacticSelect("live-play-style", "playStyle", MT && MT.PLAY_STYLES);
+      bindLiveTacticSelect("live-marking", "marking", MT && MT.MARKING_TYPES);
+      bindLiveTacticSelect("live-intensity", "intensity", MT && MT.INTENSITIES);
+      bindLiveTacticSelect("live-instruction", "instruction", MT && MT.INSTRUCTIONS);
+
       const btnAutoSub = document.getElementById("btn-auto-sub");
       if (btnAutoSub && this.liveMatch) {
         btnAutoSub.addEventListener("click", () => {

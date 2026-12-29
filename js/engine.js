@@ -120,7 +120,7 @@ window.FM = window.FM || {};
     return (player.attrs[key] || 50) * energyFactor * posMult;
   }
 
-  function getTeamStrength(team, flyGK) {
+  function getTeamStrength(team, flyGK, oppTeam) {
     const onCourt = getOnCourtPlayers(team);
     const slots =
       window.FM.Data && window.FM.Data.getFormationSlots
@@ -147,12 +147,19 @@ window.FM = window.FM || {};
       def += 2;
     }
 
-    if (team.mentality === "high") {
-      atk += 5;
-      def -= 3;
-    } else if (team.mentality === "low") {
-      atk -= 4;
-      def += 5;
+    const MT = window.FM.ManagerTactics;
+    const tact = MT ? MT.getTacticalProfile(team, oppTeam, onCourt) : null;
+    if (tact) {
+      atk += tact.atkMod;
+      def += tact.defMod;
+    } else {
+      if (team.mentality === "high") {
+        atk += 5;
+        def -= 3;
+      } else if (team.mentality === "low") {
+        atk -= 4;
+        def += 5;
+      }
     }
 
     if (flyGK) {
@@ -169,7 +176,7 @@ window.FM = window.FM || {};
     else if (team.trainingFocus === "pas") atk += 2;
     else if (team.trainingFocus === "mar") def += 4;
 
-    return { atk, def, gk, line, onCourt };
+    return { atk, def, gk, line, onCourt, tact };
   }
 
   function createMatchState(homeTeam, awayTeam) {
@@ -182,13 +189,24 @@ window.FM = window.FM || {};
       logo: t.logo || "",
       formation: t.formation || "3-1",
       mentality: t.mentality || "balanced",
+      playStyle: t.playStyle || (t.mentality === "high" ? "high_press" : t.mentality === "low" ? "low_block" : "possession"),
+      marking: t.marking || "zone",
+      intensity: t.intensity || (t.mentality === "high" ? "aggressive" : t.mentality === "low" ? "conservative" : "balanced"),
+      instruction: t.instruction || "none",
       starters: (t.starters || []).slice(),
       flyGK: false,
       redPenaltyTicks: 0,
       timeoutsLeft: 1,
       fouls: 0,
       shots: 0,
+      shotsOnTarget: 0,
       saves: 0,
+      passesCompleted: 0,
+      passesAttempted: 0,
+      tackles: 0,
+      recoveries: 0,
+      turnovers: 0,
+      corners: 0,
       possessionTicks: 0,
       trainingFocus: t.trainingFocus || "balanced",
       players: t.players.map((p) => {
@@ -201,7 +219,21 @@ window.FM = window.FM || {};
           matchMaxEnergy: startEnergy,
           ticksPlayed: 0,
           yellows: 0,
-          redCard: false
+          redCard: false,
+          matchRating: 6.3,
+          mStats: {
+            goals: 0,
+            assists: 0,
+            shots: 0,
+            shotsOnTarget: 0,
+            passesOk: 0,
+            passesErr: 0,
+            tackles: 0,
+            recoveries: 0,
+            saves: 0,
+            turnovers: 0,
+            fouls: 0
+          }
         };
       })
     });
@@ -235,7 +267,14 @@ window.FM = window.FM || {};
 
   function drainAndRecover(team) {
     const onIds = new Set(getOnCourtPlayers(team).map((p) => p.id));
-    let drainMult = team.mentality === "high" ? 1.55 : team.mentality === "low" ? 0.72 : 1.0;
+    const MT = window.FM.ManagerTactics;
+    let drainMult = MT
+      ? MT.getTacticalProfile(team).drainMult
+      : team.mentality === "high"
+      ? 1.55
+      : team.mentality === "low"
+      ? 0.72
+      : 1.0;
     if (team.flyGK) drainMult *= 1.15;
 
     team.players.forEach((p) => {
@@ -349,11 +388,21 @@ window.FM = window.FM || {};
     return swaps;
   }
 
-  function aiManageTeam(team, myScore, oppScore, half, tick) {
+  function aiManageTeam(team, oppTeam, myScore, oppScore, half, tick, logs, clock) {
     // Substitui jogadores abaixo de 62% de energia respeitando posição por posição
     autoSubstituteTeam(team, null, "", true);
 
-    // IA usa goleiro-linha nos últimos 4 minutos se estiver perdendo
+    const MT = window.FM.ManagerTactics;
+    if (MT) {
+      if (half === 1 && tick === 1 && !team._aiTacticsInit) {
+        MT.pickInitialAiTactics(team);
+        team._aiTacticsInit = true;
+      }
+      MT.adaptAiTactics(team, oppTeam, myScore, oppScore, half, tick, logs, clock);
+      return;
+    }
+
+    // Fallback legado
     if (half === 2 && tick >= 32 && myScore < oppScore) {
       team.flyGK = true;
       team.mentality = "high";
@@ -368,6 +417,7 @@ window.FM = window.FM || {};
     match.tick += 1;
     const clock = formatClock(match.half, match.tick);
     match.lastAction = { type: "pass", side: match.ballOwner, tick: match.tick };
+    const MT = window.FM.ManagerTactics;
 
     if (match.home.redPenaltyTicks > 0) match.home.redPenaltyTicks -= 1;
     if (match.away.redPenaltyTicks > 0) match.away.redPenaltyTicks -= 1;
@@ -376,21 +426,23 @@ window.FM = window.FM || {};
     drainAndRecover(match.away);
 
     if (match.home.id !== userTeamId) {
-      aiManageTeam(match.home, match.homeScore, match.awayScore, match.half, match.tick);
+      aiManageTeam(match.home, match.away, match.homeScore, match.awayScore, match.half, match.tick, match.logs, clock);
     } else if (match.home.autoSub) {
       autoSubstituteTeam(match.home, match.logs, clock, true);
     }
     if (match.away.id !== userTeamId) {
-      aiManageTeam(match.away, match.awayScore, match.homeScore, match.half, match.tick);
+      aiManageTeam(match.away, match.home, match.awayScore, match.homeScore, match.half, match.tick, match.logs, clock);
     } else if (match.away.autoSub) {
       autoSubstituteTeam(match.away, match.logs, clock, true);
     }
 
-    const hStr = getTeamStrength(match.home, match.home.flyGK);
-    const aStr = getTeamStrength(match.away, match.away.flyGK);
+    const hStr = getTeamStrength(match.home, match.home.flyGK, match.away);
+    const aStr = getTeamStrength(match.away, match.away.flyGK, match.home);
 
-    // Define quem tem a posse neste lance
-    const homePossChance = hStr.atk / (hStr.atk + aStr.atk);
+    // Define quem tem a posse neste lance (considerando estilo de jogo / posse)
+    const hPossWeight = Math.max(20, hStr.atk + (hStr.tact ? hStr.tact.possMod : 0));
+    const aPossWeight = Math.max(20, aStr.atk + (aStr.tact ? aStr.tact.possMod : 0));
+    const homePossChance = hPossWeight / (hPossWeight + aPossWeight);
     const isHomeAtk = rand() < homePossChance;
     const atkTeam = isHomeAtk ? match.home : match.away;
     const defTeam = isHomeAtk ? match.away : match.home;
@@ -401,17 +453,104 @@ window.FM = window.FM || {};
     match.ballOwner = isHomeAtk ? "home" : "away";
     match.ballZone = isHomeAtk ? 0.65 + rand() * 0.25 : 0.35 - rand() * 0.25;
 
-    const eventRoll = rand();
+    // Simula circulação de passes da posse atual
+    const passer = pick(atkStr.line);
+    const pStatsPasser = MT ? MT.ensurePlayerMatchStats(passer) : null;
+    const passCount = rand() < 0.5 ? 2 : 3;
+    const passSuccessProb = Math.min(0.92, Math.max(0.58, 0.74 + ((passer.attrs.pas || 70) - 70) * 0.006 - (defStr.tact ? defStr.tact.pressMod * 0.007 : 0)));
+    let tickTurnover = false;
+    for (let pi = 0; pi < passCount; pi++) {
+      atkTeam.passesAttempted = (atkTeam.passesAttempted || 0) + 1;
+      if (rand() < passSuccessProb) {
+        atkTeam.passesCompleted = (atkTeam.passesCompleted || 0) + 1;
+        if (pStatsPasser) pStatsPasser.passesOk += 1;
+      } else {
+        tickTurnover = true;
+        atkTeam.turnovers = (atkTeam.turnovers || 0) + 1;
+        if (pStatsPasser) {
+          pStatsPasser.passesErr += 1;
+          pStatsPasser.turnovers += 1;
+        }
+        const interceptor = pick(defStr.line);
+        defTeam.recoveries = (defTeam.recoveries || 0) + 1;
+        defTeam.tackles = (defTeam.tackles || 0) + 1;
+        if (MT) {
+          const is = MT.ensurePlayerMatchStats(interceptor);
+          is.recoveries += 1;
+          is.tackles += 1;
+          MT.computePlayerRating(interceptor);
+        }
+        break;
+      }
+    }
+    if (MT) MT.computePlayerRating(passer);
 
-    // 1. Falta (chance maior se defesa está em pressão alta ou cansada)
+    // Se a pressão defensiva roubou a bola, chance de contra-ataque rápido!
+    if (tickTurnover) {
+      const counterChance = 0.22 + (defStr.tact ? Math.max(0, defStr.tact.counterMod) * 0.015 : 0) + (atkTeam.playStyle === "high_press" ? 0.10 : 0);
+      if (rand() < counterChance) {
+        const counterShooter = pick(defStr.line);
+        defTeam.shots += 1;
+        const cs = MT ? MT.ensurePlayerMatchStats(counterShooter) : null;
+        if (cs) cs.shots += 1;
+        const cGoalProb = Math.min(0.45, Math.max(0.10, 0.18 + (defStr.atk - atkStr.def) / 170 + (atkTeam.flyGK ? 0.18 : 0)));
+        if (rand() < cGoalProb) {
+          if (isHomeAtk) match.awayScore += 1;
+          else match.homeScore += 1;
+          counterShooter.goals = (counterShooter.goals || 0) + 1;
+          if (cs) {
+            cs.goals += 1;
+            cs.shotsOnTarget += 1;
+          }
+          defTeam.shotsOnTarget = (defTeam.shotsOnTarget || 0) + 1;
+          if (MT) MT.computePlayerRating(counterShooter);
+          if (window.FM.Sound) window.FM.Sound.playGoal();
+          match.ballOwner = isHomeAtk ? "away" : "home";
+          match.ballZone = isHomeAtk ? 0.04 : 0.96;
+          match.lastAction = { type: "goal", side: isHomeAtk ? "away" : "home", shooterName: counterShooter.name, tick: match.tick };
+          match.logs.unshift({
+            type: "goal",
+            text: `${clock} — CONTRA-ATAQUE MORTAL! ${defTeam.short} rouba a bola na saída e ${counterShooter.name} manda pra rede!`
+          });
+        } else {
+          atkTeam.saves += 1;
+          defTeam.shotsOnTarget = (defTeam.shotsOnTarget || 0) + 1;
+          if (cs) cs.shotsOnTarget += 1;
+          if (MT && atkStr.gk) {
+            MT.ensurePlayerMatchStats(atkStr.gk).saves += 1;
+            MT.computePlayerRating(atkStr.gk);
+          }
+          match.logs.unshift({
+            type: "info",
+            text: `${clock} — ${defTeam.short} recupera e puxa contra-ataque com ${counterShooter.name}, mas ${atkStr.gk.name} salva!`
+          });
+        }
+        // Verifica fim de tempo/jogo abaixo
+      } else {
+        if (rand() < 0.25) {
+          match.logs.unshift({
+            type: "info",
+            text: `${clock} — Pressão eficiente! ${defTeam.short} força o erro de passe do ${atkTeam.short} e retoma a posse.`
+          });
+        }
+      }
+    }
+
+    const eventRoll = tickTurnover ? 0.99 : rand();
+
+    // 1. Falta (chance maior se defesa está em pressão alta, agressiva ou cansada)
     const defAvgEnergy =
       defStr.line.reduce((s, p) => s + (p.energy || 100), 0) / Math.max(1, defStr.line.length);
     const fatigueFoulBonus = defAvgEnergy < 55 ? ((55 - defAvgEnergy) / 55) * 0.075 : 0;
-    const foulChance =
-      (defTeam.mentality === "high" ? 0.17 : defTeam.mentality === "low" ? 0.08 : 0.12) + fatigueFoulBonus;
+    const tactFoulMod = defStr.tact ? defStr.tact.foulMod : 0;
+    const foulChance = Math.max(0.05, 0.115 + tactFoulMod + fatigueFoulBonus);
     if (eventRoll < foulChance) {
       defTeam.fouls += 1;
       const fouler = pick(defStr.line);
+      if (MT) {
+        MT.ensurePlayerMatchStats(fouler).fouls += 1;
+        MT.computePlayerRating(fouler);
+      }
 
       if (defTeam.fouls >= 6) {
         // Se for o time do treinador (usuário) quem vai bater, pausa para escolher o cobrador (inclusive do banco!)
@@ -457,10 +596,13 @@ window.FM = window.FM || {};
           text: `${clock} — Falta de ${fouler.name} (${defTeam.short}). Total no tempo: ${defTeam.fouls}${warn}.${cardText}`
         });
       }
-    } else if (eventRoll < foulChance + 0.42) {
+    } else if (eventRoll < foulChance + 0.42 + (atkStr.tact ? atkStr.tact.shotMod : 0)) {
       // 2. Finalização
       const shooter = pick(atkStr.line);
+      const assister = atkStr.line.find((p) => p.id !== shooter.id) || null;
       atkTeam.shots += 1;
+      const shStats = MT ? MT.ensurePlayerMatchStats(shooter) : null;
+      if (shStats) shStats.shots += 1;
 
       // Se defesa usa goleiro-linha, chute de longe tem chance extra
       const emptyNetBonus = defTeam.flyGK ? 0.18 : 0;
@@ -471,24 +613,44 @@ window.FM = window.FM || {};
         if (isHomeAtk) match.homeScore += 1;
         else match.awayScore += 1;
         shooter.goals += 1;
+        atkTeam.shotsOnTarget = (atkTeam.shotsOnTarget || 0) + 1;
+        if (shStats) {
+          shStats.goals += 1;
+          shStats.shotsOnTarget += 1;
+        }
+        if (assister && MT) {
+          MT.ensurePlayerMatchStats(assister).assists += 1;
+          MT.computePlayerRating(assister);
+        }
+        if (MT) MT.computePlayerRating(shooter);
         if (defTeam.redPenaltyTicks > 0) {
           defTeam.redPenaltyTicks = 0; // Regra do futsal: gol sofrido encerra inferioridade numérica
         }
         if (window.FM.Sound) window.FM.Sound.playGoal();
         match.ballZone = isHomeAtk ? 0.97 : 0.03;
         match.lastAction = { type: "goal", side: isHomeAtk ? "home" : "away", shooterName: shooter.name, tick: match.tick };
+        const assistTxt = assister ? ` (assist. de ${assister.name})` : "";
         match.logs.unshift({
           type: "goal",
-          text: `${clock} — GOOOL DO ${atkTeam.name.toUpperCase()}! ${shooter.name} finaliza com categoria no canto!`
+          text: `${clock} — GOOOL DO ${atkTeam.name.toUpperCase()}! ${shooter.name} finaliza com categoria no canto${assistTxt}!`
         });
       } else if (rand() < 0.65) {
         defTeam.saves += 1;
+        atkTeam.shotsOnTarget = (atkTeam.shotsOnTarget || 0) + 1;
+        if (shStats) shStats.shotsOnTarget += 1;
+        if (rand() < 0.45) atkTeam.corners = (atkTeam.corners || 0) + 1;
+        if (MT && defStr.gk) {
+          MT.ensurePlayerMatchStats(defStr.gk).saves += 1;
+          MT.computePlayerRating(defStr.gk);
+        }
+        if (MT) MT.computePlayerRating(shooter);
         match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
         match.logs.unshift({
           type: "info",
           text: `${clock} — ${shooter.name} (${atkTeam.short}) solta a bomba, mas ${defStr.gk.name} espalma!`
         });
       } else {
+        if (MT) MT.computePlayerRating(shooter);
         match.lastAction = { type: "shot", side: isHomeAtk ? "home" : "away", tick: match.tick };
         match.logs.unshift({
           type: "info",

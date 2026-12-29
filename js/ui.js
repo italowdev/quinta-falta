@@ -935,20 +935,42 @@ window.FM = window.FM || {};
             }
           </div>
 
-          <div class="stats-grid">
-            <div class="stat-box">
-              <div class="val">${homePoss}% / ${awayPoss}%</div>
-              <div class="lbl">Posse de Bola</div>
-            </div>
-            <div class="stat-box">
-              <div class="val">${m.home.shots} / ${m.away.shots}</div>
-              <div class="lbl">Finalizações</div>
-            </div>
-            <div class="stat-box">
-              <div class="val">${m.home.saves} / ${m.away.saves}</div>
-              <div class="lbl">Defesas de Goleiro</div>
-            </div>
-          </div>
+          ${(() => {
+            const oppMatchTeam = isHomeUser ? m.away : m.home;
+            const MT = window.FM.ManagerTactics;
+            const oppStyleLbl = MT && MT.PLAY_STYLES[oppMatchTeam.playStyle] ? MT.PLAY_STYLES[oppMatchTeam.playStyle].label : "Equilibrado";
+            const oppMarkLbl = MT && MT.MARKING_TYPES[oppMatchTeam.marking] ? MT.MARKING_TYPES[oppMatchTeam.marking].label : "Zona";
+            const hPassPct = m.home.passesAttempted ? Math.round((m.home.passesCompleted / m.home.passesAttempted) * 100) : 0;
+            const aPassPct = m.away.passesAttempted ? Math.round((m.away.passesCompleted / m.away.passesAttempted) * 100) : 0;
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:0.78rem">
+                <span class="pos-badge pos-FIXO">Rival (${esc(oppMatchTeam.short)}): ${esc(oppStyleLbl)} · ${esc(oppMatchTeam.formation)} · ${esc(oppMarkLbl)}${oppMatchTeam.flyGK ? " · Goleiro-Linha" : ""}</span>
+                <span class="muted">Escanteios: ${m.home.corners || 0} / ${m.away.corners || 0} · Perdas: ${m.home.turnovers || 0} / ${m.away.turnovers || 0}</span>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-box">
+                  <div class="val">${homePoss}% / ${awayPoss}%</div>
+                  <div class="lbl">Posse de Bola</div>
+                </div>
+                <div class="stat-box">
+                  <div class="val">${m.home.shots} (${m.home.shotsOnTarget || 0}) / ${m.away.shots} (${m.away.shotsOnTarget || 0})</div>
+                  <div class="lbl">Finalizações (No Gol)</div>
+                </div>
+                <div class="stat-box">
+                  <div class="val">${hPassPct}% / ${aPassPct}%</div>
+                  <div class="lbl">Passes Certos</div>
+                </div>
+                <div class="stat-box">
+                  <div class="val">${m.home.recoveries || 0} / ${m.away.recoveries || 0}</div>
+                  <div class="lbl">Desarmes / Recup.</div>
+                </div>
+                <div class="stat-box">
+                  <div class="val">${m.home.saves} / ${m.away.saves}</div>
+                  <div class="lbl">Defesas de Goleiro</div>
+                </div>
+              </div>
+            `;
+          })()}
 
           <div class="commentary-log">
             ${m.logs
@@ -976,18 +998,45 @@ window.FM = window.FM || {};
           <div class="tactic-box" style="margin-bottom:12px">
             <div class="field">
               <label for="live-formation">Formação</label>
-              <select id="live-formation">
-                <option value="3-1" ${userMatchTeam.formation === "3-1" ? "selected" : ""}>3-1</option>
-                <option value="2-2" ${userMatchTeam.formation === "2-2" ? "selected" : ""}>2-2</option>
-                <option value="4-0" ${userMatchTeam.formation === "4-0" ? "selected" : ""}>4-0</option>
+              <select id="live-formation" ${m.finished ? "disabled" : ""}>
+                <option value="3-1" ${userMatchTeam.formation === "3-1" ? "selected" : ""}>3-1 (Pivô ref.)</option>
+                <option value="2-2" ${userMatchTeam.formation === "2-2" ? "selected" : ""}>2-2 (Compacto)</option>
+                <option value="4-0" ${userMatchTeam.formation === "4-0" ? "selected" : ""}>4-0 (Movimentação)</option>
               </select>
             </div>
             <div class="field">
-              <label for="live-mentality">Postura</label>
-              <select id="live-mentality">
-                <option value="low" ${userMatchTeam.mentality === "low" ? "selected" : ""}>Retranca</option>
-                <option value="balanced" ${userMatchTeam.mentality === "balanced" ? "selected" : ""}>Equilibrada</option>
-                <option value="high" ${userMatchTeam.mentality === "high" ? "selected" : ""}>Pressão Alta</option>
+              <label for="live-play-style">Estilo de Jogo</label>
+              <select id="live-play-style" ${m.finished ? "disabled" : ""}>
+                <option value="possession" ${userMatchTeam.playStyle === "possession" ? "selected" : ""}>Posse de Bola</option>
+                <option value="direct" ${userMatchTeam.playStyle === "direct" ? "selected" : ""}>Jogo Direto</option>
+                <option value="counter" ${userMatchTeam.playStyle === "counter" ? "selected" : ""}>Contra-Ataque</option>
+                <option value="high_press" ${userMatchTeam.playStyle === "high_press" ? "selected" : ""}>Pressão Alta</option>
+                <option value="low_block" ${userMatchTeam.playStyle === "low_block" ? "selected" : ""}>Marcação Baixa</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="live-marking">Marcação</label>
+              <select id="live-marking" ${m.finished ? "disabled" : ""}>
+                <option value="zone" ${userMatchTeam.marking === "zone" ? "selected" : ""}>Por Zona</option>
+                <option value="man" ${userMatchTeam.marking === "man" ? "selected" : ""}>Individual</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="live-intensity">Intensidade</label>
+              <select id="live-intensity" ${m.finished ? "disabled" : ""}>
+                <option value="conservative" ${userMatchTeam.intensity === "conservative" ? "selected" : ""}>Conservadora</option>
+                <option value="balanced" ${userMatchTeam.intensity === "balanced" ? "selected" : ""}>Equilibrada</option>
+                <option value="aggressive" ${userMatchTeam.intensity === "aggressive" ? "selected" : ""}>Agressiva</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column:1 / -1">
+              <label for="live-instruction">Orientação Tática</label>
+              <select id="live-instruction" ${m.finished ? "disabled" : ""}>
+                <option value="none" ${userMatchTeam.instruction === "none" ? "selected" : ""}>Padrão da Equipe</option>
+                <option value="pivot_play" ${userMatchTeam.instruction === "pivot_play" ? "selected" : ""}>Acionar o Pivô</option>
+                <option value="wing_overload" ${userMatchTeam.instruction === "wing_overload" ? "selected" : ""}>Forçar as Alas</option>
+                <option value="shoot_on_sight" ${userMatchTeam.instruction === "shoot_on_sight" ? "selected" : ""}>Chutar de Média Distância</option>
+                <option value="slow_tempo" ${userMatchTeam.instruction === "slow_tempo" ? "selected" : ""}>Cadenciar o Ritmo</option>
               </select>
             </div>
           </div>
@@ -1006,6 +1055,7 @@ window.FM = window.FM || {};
                 <div>
                   <span class="pos-badge pos-${p.pos}">${p.pos}</span>
                   <strong>${esc(p.name)}</strong> ${renderFatigueBadge(p.energy)}
+                  <span class="pos-badge pos-FIXO" style="font-size:0.65rem;margin-left:4px" title="Nota na partida">${(typeof p.matchRating === "number" ? p.matchRating : 6.3).toFixed(1)}</span>
                   <div style="margin-top:3px;font-size:0.78rem">${renderEnergyBar(p.energy, p.matchMaxEnergy)}</div>
                 </div>
                 <button class="btn btn-sm ${app.liveSubOutId === p.id ? "btn-primary" : app.liveSubOutId ? "btn-amber" : ""}" data-live-out="${p.id}" ${m.finished ? "disabled" : ""}>
