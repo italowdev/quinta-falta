@@ -1,4 +1,5 @@
 window.FM = window.FM || {};
+  const ic = (name, cls) => (window.FM.Icons ? window.FM.Icons.get(name, cls) : "");
 
 (function () {
   function esc(str) {
@@ -155,7 +156,7 @@ window.FM = window.FM || {};
                     <div>
                       <div style="font-family:var(--font-display);font-size:1.25rem;font-weight:700">${esc(f.nickname || f.firstName)} #${f.shirtNumber}</div>
                       <div class="muted">${esc(f.firstName)} ${esc(f.lastName)} · ${f.age} anos</div>
-                      <div class="muted">🇧🇷 ${esc(f.city)} - ${esc(f.state)} · ${f.pos} (${f.foot})</div>
+                      <div class="muted">${ic("flag-br", "qf-green")} ${esc(f.city)} - ${esc(f.state)} · ${f.pos} (${f.foot})</div>
                     </div>
                   </div>
                   <div class="tactic-box">
@@ -189,7 +190,7 @@ window.FM = window.FM || {};
                   </div>
                 </div>
                 <button class="btn btn-primary" id="jc-start-btn" style="width:100%;margin-top:16px;padding:13px;font-size:1rem">
-                  🚀 Começar Minha Jornada no Futsal Brasileiro
+                  ${ic("rocket")} Começar Minha Jornada no Futsal Brasileiro
                 </button>
               </div>
             </div>
@@ -209,7 +210,7 @@ window.FM = window.FM || {};
       const topExtra = (s.extrasInvites || [])[0] || null;
       const stars = Math.max(1, Math.min(5, Math.round((a.ovr - 52) / 8)));
       const starsHtml = Array.from({ length: 5 })
-        .map((_, i) => `<span style="color:${i < stars ? "#EABF53" : "#475569"}">★</span>`)
+        .map((_, i) => `${ic("star", i < stars ? "qf-star-filled" : "qf-star-empty")}`)
         .join("");
 
       return `
@@ -219,10 +220,10 @@ window.FM = window.FM || {};
               ? `<div class="card" style="border-color:#EABF53;background:linear-gradient(105deg,rgba(234,191,83,0.18),#19283B)">
                   <div class="card-header" style="margin-bottom:0">
                     <div>
-                      <h3 style="color:#EABF53">🇧🇷 CONVOCADO PARA A SELEÇÃO BRASILEIRA!</h3>
+                      <h3 style="color:#EABF53">${ic("flag-br", "qf-green")} CONVOCADO PARA A SELEÇÃO BRASILEIRA!</h3>
                       <p class="muted">Amistoso contra <strong>${esc(s.selecaoCallup.opponent)}</strong> liberado para jogar!</p>
                     </div>
-                    <button class="btn btn-amber" id="j-play-selecao">Jogar pela Seleção 🇧🇷</button>
+                    <button class="btn btn-amber" id="j-play-selecao">Jogar pela Seleção ${ic("flag-br", "qf-green")}</button>
                   </div>
                 </div>`
               : ""
@@ -232,7 +233,7 @@ window.FM = window.FM || {};
               ? `<div class="card" style="border-color:#EABF53;background:linear-gradient(105deg,rgba(234,191,83,0.16),#19283B)">
                   <div class="card-header" style="margin-bottom:8px">
                     <div>
-                      <h3 style="color:#EABF53">🔁 JANELA DE FIM DE TEMPORADA ${s.season} ABERTA!</h3>
+                      <h3 style="color:#EABF53">${ic("transfer")} JANELA DE FIM DE TEMPORADA ${s.season} ABERTA!</h3>
                       <p class="muted">3 clubes brasileiros demonstraram interesse (fixos nesta janela). Escolha um destino ou fique no ${esc(s.club.name)}!</p>
                     </div>
                     <div class="btn-group">
@@ -246,7 +247,7 @@ window.FM = window.FM || {};
           ${
             s.pendingEvent
               ? `<div class="card" style="border-color:#19C37D;background:rgba(25,195,125,0.1)">
-                  <h3 style="color:#19C37D;margin-bottom:4px">💬 ${esc(s.pendingEvent.title)}</h3>
+                  <h3 style="color:#19C37D;margin-bottom:4px">${ic("chat", "qf-green")} ${esc(s.pendingEvent.title)}</h3>
                   <p class="muted" style="margin-bottom:10px">${esc(s.pendingEvent.desc)}</p>
                   <div class="btn-group">
                     ${s.pendingEvent.choices
@@ -266,9 +267,9 @@ window.FM = window.FM || {};
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                     <h2 class="dash-club-name" style="margin:0">${esc(a.nickname)} #${a.shirtNumber}</h2>
                     <span class="pos-badge pos-${a.pos}">${a.pos}</span>
-                    ${s.streak >= 2 ? `<span class="pos-badge pos-GK">🔥 Embalado x${s.streak}</span>` : ""}
+                    ${s.streak >= 2 ? `<span class="pos-badge pos-GK">${ic("flame", "qf-amber")} Embalado x${s.streak}</span>` : ""}
                   </div>
-                  <p class="dash-club-sub">${esc(s.club.name)} (${esc(a.roleStatus)}) · ${a.age} anos · 🇧🇷 ${esc(a.city)} (${a.state})</p>
+                  <p class="dash-club-sub">${esc(s.club.name)} (${esc(a.roleStatus)}) · ${a.age} anos · ${ic("flag-br", "qf-green")} ${esc(a.city)} (${a.state})</p>
                   <div class="dash-stars">${starsHtml} <span class="muted" style="font-size:0.78rem;margin-left:6px">OVR <strong style="color:#EABF53">${a.ovr}</strong> / POT ${a.pot}</span></div>
                 </div>
               </div>
@@ -277,14 +278,14 @@ window.FM = window.FM || {};
 
             <div class="card dash-next-match">
               <div class="dash-card-head">
-                <span class="dash-card-title">${s.transferWindowOpen ? "🔁 Fim de Temporada" : trained ? "🏆 Passo 2: Dia de Jogo!" : "🏋️ Passo 1: Treino Obrigatório"}</span>
+                <span class="dash-card-title">${s.transferWindowOpen ? `${ic("transfer")} Fim de Temporada` : trained ? `${ic("trophy", "qf-gold")} Passo 2: Dia de Jogo!` : `${ic("dumbbell")} Passo 1: Treino Obrigatório`}</span>
                 <span class="muted" style="font-size:0.75rem">${playedCount}/${s.fixtures.length} jogos</span>
               </div>
 
               ${
                 a.injuredDays > 0
-                  ? `<div class="fatigue-alert-banner">🏥 Lesionado (${a.injuredDays} dia(s)). Avance para recuperar!</div>
-                     <button class="btn btn-amber" id="j-adv-day" style="width:100%">🏥 Descansar +1 Dia</button>`
+                  ? `<div class="fatigue-alert-banner">${ic("medical", "qf-red")} Lesionado (${a.injuredDays} dia(s)). Avance para recuperar!</div>
+                     <button class="btn btn-amber" id="j-adv-day" style="width:100%">${ic("medical", "qf-red")} Descansar +1 Dia</button>`
                   : s.transferWindowOpen || !nextFx
                   ? `<p class="muted" style="margin:10px 0">Todas as rodadas foram concluídas! Escolha entre os 3 clubes interessados ou renove no clube atual.</p>
                      <div class="btn-group">
@@ -311,10 +312,10 @@ window.FM = window.FM || {};
                               )
                               .join("")}
                             <button class="btn btn-sm btn-amber j-drill-btn" data-j-train="recuperacao">
-                              <span>💆 Recup.</span><span style="font-size:0.68rem">+Físico</span>
+                              <span>${ic("spa")} Recup.</span><span style="font-size:0.68rem">+Físico</span>
                             </button>
                           </div>
-                          <button class="btn" disabled style="width:100%">🔒 Treine acima para liberar o jogo</button>
+                          <button class="btn" disabled style="width:100%">${ic("lock", "qf-amber")} Treine acima para liberar o jogo</button>
                         `
                         : `<button class="btn btn-primary" id="j-start-match" style="width:100%">▶ Jogar Partida (Rodada ${nextFx.round})</button>`
                     }
@@ -327,7 +328,7 @@ window.FM = window.FM || {};
           <div class="dash-row-mid">
             <div class="card dash-card">
               <div class="dash-card-head">
-                <span class="dash-card-title">📈 Temporada ${s.season} em Números</span>
+                <span class="dash-card-title">${ic("chart-up", "qf-green")} Temporada ${s.season} em Números</span>
                 <button class="dash-link" data-j-tab="atleta">Ver Atleta →</button>
               </div>
               <div class="dash-ved-grid">
@@ -357,16 +358,16 @@ window.FM = window.FM || {};
 
             <div class="card dash-card">
               <div class="dash-card-head">
-                <span class="dash-card-title">🎯 Objetivos da Temporada</span>
+                <span class="dash-card-title">${ic("target")} Objetivos da Temporada</span>
               </div>
               <div class="sub-list">
-                ${s.goals.map((g) => `<div class="sub-row" style="font-size:0.8rem"><span>${g.done ? "✅" : "⬜"} ${esc(g.text)}</span></div>`).join("")}
+                ${s.goals.map((g) => `<div class="sub-row" style="font-size:0.8rem"><span>${g.done ? `${ic("check-circle", "qf-green")}` : "⬜"} ${esc(g.text)}</span></div>`).join("")}
               </div>
             </div>
 
             <div class="card dash-card">
               <div class="dash-card-head">
-                <span class="dash-card-title">🔥 Convite de Extra (Várzea)</span>
+                <span class="dash-card-title">${ic("flame", "qf-amber")} Convite de Extra (Várzea)</span>
                 <button class="dash-link" data-j-tab="mercado">Ver Extras →</button>
               </div>
               ${
@@ -392,7 +393,7 @@ window.FM = window.FM || {};
           <div class="grid-2">
             <div class="card dash-card">
               <div class="dash-card-head">
-                <span class="dash-card-title">📄 Contrato &amp; Empresário</span>
+                <span class="dash-card-title">${ic("file")} Contrato &amp; Empresário</span>
                 <button class="dash-link" data-j-tab="mercado">Gerenciar →</button>
               </div>
               <div class="dash-ved-grid" style="margin-bottom:0">
@@ -404,7 +405,7 @@ window.FM = window.FM || {};
 
             <div class="card dash-card">
               <div class="dash-card-head">
-                <span class="dash-card-title">📰 Últimas Notícias</span>
+                <span class="dash-card-title">${ic("news")} Últimas Notícias</span>
                 <button class="dash-link" data-j-tab="vida">Ver Mais →</button>
               </div>
               <div class="dash-news-list">
@@ -467,7 +468,7 @@ window.FM = window.FM || {};
                 return `
                   <div class="sub-row">
                     <div>
-                      <strong>${has ? "⭐ " : ""}${esc(sk.name)}</strong>
+                      <strong>${has ? `${ic("star", "qf-gold")} ` : ""}${esc(sk.name)}</strong>
                       <div class="muted" style="font-size:0.74rem">${esc(sk.desc)} · Req: ${sk.reqAttr.toUpperCase()} ${sk.reqVal} · ${sk.xpCost} pts</div>
                     </div>
                     ${
@@ -486,7 +487,7 @@ window.FM = window.FM || {};
               <div class="stat-box"><div class="val">${avgRating}</div><div class="lbl">Nota Média</div></div>
               <div class="stat-box"><div class="val">${s.stats.extrasPlayed}</div><div class="lbl">Jogos Extras</div></div>
               <div class="stat-box"><div class="val">${JE().formatMoney(s.stats.extrasEarned)}</div><div class="lbl">Cachês Várzea</div></div>
-              <div class="stat-box"><div class="val">🇧🇷 ${s.stats.selecaoCaps} (${s.stats.selecaoGoals}G)</div><div class="lbl">Seleção BR</div></div>
+              <div class="stat-box"><div class="val">${ic("flag-br", "qf-green")} ${s.stats.selecaoCaps} (${s.stats.selecaoGoals}G)</div><div class="lbl">Seleção BR</div></div>
             </div>
           </div>
         </div>
@@ -756,8 +757,8 @@ window.FM = window.FM || {};
                         .map((o) => {
                           const hasSkill = o.skill && s.athlete.skills.includes(o.skill);
                           return `<button class="btn btn-primary" data-j-moment-opt="${o.id}" style="width:100%;justify-content:space-between;display:flex">
-                            <span>⚡ ${esc(o.label)}</span>
-                            <span style="opacity:0.85;font-size:0.76rem">${o.attr.toUpperCase()} ${s.athlete.attrs[o.attr] || 58}${hasSkill ? " · ⭐" : ""}</span>
+                            <span>${ic("bolt", "qf-amber")} ${esc(o.label)}</span>
+                            <span style="opacity:0.85;font-size:0.76rem">${o.attr.toUpperCase()} ${s.athlete.attrs[o.attr] || 58}${hasSkill ? ` · ${ic("star", "qf-gold")}` : ""}</span>
                           </button>`;
                         })
                         .join("")}
@@ -788,8 +789,8 @@ window.FM = window.FM || {};
                   </div>
                   ${
                     s.preMatchTrained
-                      ? `<button class="btn btn-primary" id="j-start-match" style="width:100%">⚽ Entrar em Quadra (Momentos Decisivos)</button>`
-                      : `<button class="btn btn-amber" data-j-tab="carreira" style="width:100%">🏋️ Ir fazer o Treino Obrigatório primeiro</button>`
+                      ? `<button class="btn btn-primary" id="j-start-match" style="width:100%">${ic("futsal-ball")} Entrar em Quadra (Momentos Decisivos)</button>`
+                      : `<button class="btn btn-amber" data-j-tab="carreira" style="width:100%">${ic("dumbbell")} Ir fazer o Treino Obrigatório primeiro</button>`
                   }`
                 : `<p class="muted">Sem partidas agendadas no momento.</p>`
             }
@@ -889,10 +890,10 @@ window.FM = window.FM || {};
       const s = this.state;
       const subNav = `
         <div class="btn-group" style="margin-bottom:14px">
-          <button class="btn btn-sm ${this.proSub === "extras" ? "btn-amber" : ""}" data-j-prosub="extras">🔥 Jogos Extras (Várzea)</button>
-          <button class="btn btn-sm ${this.proSub === "contratos" ? "btn-primary" : ""}" data-j-prosub="contratos">📄 Contratos</button>
-          <button class="btn btn-sm ${this.proSub === "empresario" ? "btn-blue" : ""}" data-j-prosub="empresario">💼 Empresário</button>
-          <button class="btn btn-sm ${this.proSub === "transferencias" ? "btn-primary" : ""}" data-j-prosub="transferencias">🔁 Transferências (${s.transferOffers.length})</button>
+          <button class="btn btn-sm ${this.proSub === "extras" ? "btn-amber" : ""}" data-j-prosub="extras">${ic("flame", "qf-amber")} Jogos Extras (Várzea)</button>
+          <button class="btn btn-sm ${this.proSub === "contratos" ? "btn-primary" : ""}" data-j-prosub="contratos">${ic("file")} Contratos</button>
+          <button class="btn btn-sm ${this.proSub === "empresario" ? "btn-blue" : ""}" data-j-prosub="empresario">${ic("briefcase")} Empresário</button>
+          <button class="btn btn-sm ${this.proSub === "transferencias" ? "btn-primary" : ""}" data-j-prosub="transferencias">${ic("transfer")} Transferências (${s.transferOffers.length})</button>
         </div>`;
 
       if (this.proSub === "extras") {
@@ -900,14 +901,14 @@ window.FM = window.FM || {};
           s.contract.type === "amador"
             ? "Contrato AMADOR: você pode disputar jogos extras livremente (0% risco)."
             : s.contract.extraPermission
-            ? "✅ LIBERAÇÃO ATIVA: seu empresário conseguiu autorização do clube para o próximo extra!"
+            ? `${ic("check-circle", "qf-green")} LIBERAÇÃO ATIVA: seu empresário conseguiu autorização do clube para o próximo extra!`
             : `Contrato ${s.contract.type.toUpperCase()}: jogar sem autorização é ESCONDIDO e traz risco real de descoberta e punição!`;
         return (
           subNav +
           `<div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">🔥 Jogos Extras — Várzea Brasileira</h2>
+                <h2 class="card-title">${ic("flame", "qf-amber")} Jogos Extras — Várzea Brasileira</h2>
                 <p class="muted">${ruleNote}</p>
               </div>
               <div class="btn-group">
@@ -925,7 +926,7 @@ window.FM = window.FM || {};
                     <span class="j-risk-badge j-risk-${inv.risk.cls}">Risco: ${esc(inv.risk.label)}${inv.risk.pct > 0 ? ` (${inv.risk.pct}%)` : ""}</span>
                   </div>
                   <h3 style="font-size:0.98rem">${esc(inv.title)}</h3>
-                  <p class="muted" style="margin:4px 0 8px;font-size:0.78rem">${esc(inv.desc)} ${inv.hasStream ? "📹 Com transmissão/fotos." : ""}</p>
+                  <p class="muted" style="margin:4px 0 8px;font-size:0.78rem">${esc(inv.desc)} ${inv.hasStream ? `${ic("video")} Com transmissão/fotos.` : ""}</p>
                   <div style="display:flex;justify-content:space-between;align-items:center">
                     <span class="muted" style="font-size:0.74rem">-${inv.energyCost}% Físico · +${inv.varzeaGain} Várzea</span>
                     <button class="btn btn-sm ${inv.risk.pct >= 48 ? "btn-red" : "btn-amber"}" data-j-play-extra="${inv.id}">
@@ -953,7 +954,7 @@ window.FM = window.FM || {};
               </div>
               <p class="muted" style="margin-bottom:12px">Cláusula de Extras: <strong>${s.contract.extrasRule.toUpperCase()}</strong> · Multa rescisória: <strong>${JE().formatMoney(s.contract.buyout)}</strong></p>
               <button class="btn btn-primary" id="j-renew-contract" ${s.contract.renewalNegotiatedSeason === s.season ? "disabled" : ""}>
-                ${s.contract.renewalNegotiatedSeason === s.season ? "🔒 Já negociado nesta temporada" : "Pedir Aumento / Renovação (1x por temporada)"}
+                ${s.contract.renewalNegotiatedSeason === s.season ? `${ic("lock", "qf-amber")} Já negociado nesta temporada` : "Pedir Aumento / Renovação (1x por temporada)"}
               </button>
             </div>
             <div class="card">
@@ -976,10 +977,10 @@ window.FM = window.FM || {};
               <h2 class="card-title" style="margin-bottom:6px">Seu Empresário: ${esc(s.agent.name)}</h2>
               <p class="muted" style="margin-bottom:12px">${esc(s.agent.desc)} · Qualidade: <strong>${s.agent.quality}/100</strong> · Custo: ${JE().formatMoney(s.agent.monthlyCost)}/mês</p>
               <div class="btn-group" style="flex-direction:column">
-                <button class="btn btn-primary" data-j-agent-act="clubs" style="width:100%">🔍 Buscar Propostas de Clubes Brasileiros</button>
-                <button class="btn btn-blue" data-j-agent-act="sponsor" style="width:100%">🤝 Procurar Novo Patrocinador</button>
-                <button class="btn btn-amber" data-j-agent-act="permission" style="width:100%">📋 Negociar Liberação de Extra com o Clube</button>
-                <button class="btn" data-j-agent-act="extras" style="width:100%">🔥 Encontrar Novos Jogos Extras na Várzea</button>
+                <button class="btn btn-primary" data-j-agent-act="clubs" style="width:100%">${ic("search")} Buscar Propostas de Clubes Brasileiros</button>
+                <button class="btn btn-blue" data-j-agent-act="sponsor" style="width:100%">${ic("handshake", "qf-green")} Procurar Novo Patrocinador</button>
+                <button class="btn btn-amber" data-j-agent-act="permission" style="width:100%">${ic("clipboard")} Negociar Liberação de Extra com o Clube</button>
+                <button class="btn" data-j-agent-act="extras" style="width:100%">${ic("flame", "qf-amber")} Encontrar Novos Jogos Extras na Várzea</button>
               </div>
             </div>
             <div class="card">
@@ -1016,8 +1017,8 @@ window.FM = window.FM || {};
               <p class="muted">
                 ${
                   s.transferWindowOpen
-                    ? "🟢 Janela de Fim de Temporada ABERTA! Apenas estes 3 clubes interessados estão disponíveis nesta janela (novos clubes só na próxima janela)."
-                    : `🔒 Janela FECHADA durante a temporada. Faltam ${remainingGames} partida(s) para abrir a janela de transferências.`
+                    ? `${ic("unlock", "qf-green")} Janela de Fim de Temporada ABERTA! Apenas estes 3 clubes interessados estão disponíveis nesta janela (novos clubes só na próxima janela).`
+                    : `${ic("lock", "qf-amber")} Janela FECHADA durante a temporada. Faltam ${remainingGames} partida(s) para abrir a janela de transferências.`
                 }
               </p>
             </div>
@@ -1055,11 +1056,11 @@ window.FM = window.FM || {};
       const s = this.state;
       const subNav = `
         <div class="btn-group" style="margin-bottom:14px">
-          <button class="btn btn-sm ${this.perSub === "financas" ? "btn-primary" : ""}" data-j-persub="financas">💰 Finanças</button>
-          <button class="btn btn-sm ${this.perSub === "bens" ? "btn-blue" : ""}" data-j-persub="bens">🏠 Bens &amp; Família</button>
-          <button class="btn btn-sm ${this.perSub === "patrocinios" ? "btn-amber" : ""}" data-j-persub="patrocinios">🤝 Patrocínios (${s.finances.sponsors.length})</button>
-          <button class="btn btn-sm ${this.perSub === "noticias" ? "btn-primary" : ""}" data-j-persub="noticias">📰 Notícias</button>
-          <button class="btn btn-sm ${this.perSub === "calendario" ? "btn-blue" : ""}" data-j-persub="calendario">📅 Calendário</button>
+          <button class="btn btn-sm ${this.perSub === "financas" ? "btn-primary" : ""}" data-j-persub="financas">${ic("money", "qf-green")} Finanças</button>
+          <button class="btn btn-sm ${this.perSub === "bens" ? "btn-blue" : ""}" data-j-persub="bens">${ic("home")} Bens &amp; Família</button>
+          <button class="btn btn-sm ${this.perSub === "patrocinios" ? "btn-amber" : ""}" data-j-persub="patrocinios">${ic("handshake", "qf-green")} Patrocínios (${s.finances.sponsors.length})</button>
+          <button class="btn btn-sm ${this.perSub === "noticias" ? "btn-primary" : ""}" data-j-persub="noticias">${ic("news")} Notícias</button>
+          <button class="btn btn-sm ${this.perSub === "calendario" ? "btn-blue" : ""}" data-j-persub="calendario">${ic("calendar")} Calendário</button>
         </div>`;
 
       if (this.perSub === "noticias") return subNav + this.renderNewsTab();
@@ -1074,7 +1075,7 @@ window.FM = window.FM || {};
                 <h2 class="card-title">Bens, Família &amp; Preparação Particular</h2>
                 <p class="muted">Saldo disponível: <strong>${JE().formatMoney(s.finances.balance)}</strong></p>
               </div>
-              <button class="btn btn-sm btn-amber" id="j-help-family">❤️ Ajudar Família (+Moral)</button>
+              <button class="btn btn-sm btn-amber" id="j-help-family">${ic("heart", "qf-red")} Ajudar Família (+Moral)</button>
             </div>
             <div class="comp-grid">
               ${D.LIFESTYLE_ITEMS.map((it) => {
@@ -1195,15 +1196,15 @@ window.FM = window.FM || {};
               </div>
             </div>
             <nav class="nav-tabs mgr-nav">
-              <button class="nav-btn ${this.tab === "carreira" ? "active" : ""}" data-j-tab="carreira"><span class="nav-ic">🏠</span><span>Início</span></button>
-              <button class="nav-btn ${this.tab === "partida" ? "active" : ""}" data-j-tab="partida"><span class="nav-ic">⚽</span><span>Partida</span></button>
-              <button class="nav-btn ${this.tab === "atleta" ? "active" : ""}" data-j-tab="atleta"><span class="nav-ic">⭐</span><span>Atleta</span></button>
-              <button class="nav-btn ${this.tab === "mercado" ? "active" : ""}" data-j-tab="mercado"><span class="nav-ic">🔥</span><span>Extras &amp; Pro</span></button>
-              <button class="nav-btn ${this.tab === "vida" ? "active" : ""}" data-j-tab="vida"><span class="nav-ic">💰</span><span>Vida &amp; News</span></button>
-              <button class="nav-btn" id="j-btn-exit" type="button"><span class="nav-ic">🚪</span><span>Sair p/ Menu</span></button>
+              <button class="nav-btn ${this.tab === "carreira" ? "active" : ""}" data-j-tab="carreira"><span class="nav-ic">${ic("home")}</span><span>Início</span></button>
+              <button class="nav-btn ${this.tab === "partida" ? "active" : ""}" data-j-tab="partida"><span class="nav-ic">${ic("futsal-ball")}</span><span>Partida</span></button>
+              <button class="nav-btn ${this.tab === "atleta" ? "active" : ""}" data-j-tab="atleta"><span class="nav-ic">${ic("star", "qf-gold")}</span><span>Atleta</span></button>
+              <button class="nav-btn ${this.tab === "mercado" ? "active" : ""}" data-j-tab="mercado"><span class="nav-ic">${ic("flame", "qf-amber")}</span><span>Extras &amp; Pro</span></button>
+              <button class="nav-btn ${this.tab === "vida" ? "active" : ""}" data-j-tab="vida"><span class="nav-ic">${ic("money", "qf-green")}</span><span>Vida &amp; News</span></button>
+              <button class="nav-btn" id="j-btn-exit" type="button"><span class="nav-ic">${ic("logout")}</span><span>Sair p/ Menu</span></button>
             </nav>
             <div class="sidebar-promo-card">
-              <div class="sidebar-promo-icon">🇧🇷</div>
+              <div class="sidebar-promo-icon">${ic("flag-br", "qf-green")}</div>
               <strong>Da Várzea à Seleção!</strong>
               <p>Evolua nos treinos, decida jogos e conquiste o futsal brasileiro!</p>
             </div>
@@ -1222,21 +1223,21 @@ window.FM = window.FM || {};
               </div>
               <div class="mgr-top-metrics">
                 <div class="mgr-metric-item">
-                  <span class="mgr-metric-ic">💰</span>
+                  <span class="mgr-metric-ic">${ic("money", "qf-green")}</span>
                   <div>
                     <div class="mgr-metric-val" style="color:#19C37D">${JE().formatMoney(s.finances.balance)}</div>
                     <div class="mgr-metric-lbl">Saldo Pessoal</div>
                   </div>
                 </div>
                 <div class="mgr-metric-item">
-                  <span class="mgr-metric-ic">⚡</span>
+                  <span class="mgr-metric-ic">${ic("bolt", "qf-amber")}</span>
                   <div>
                     <div class="mgr-metric-val" style="color:${s.athlete.fitness < 45 ? "#ef4444" : "#EABF53"}">${s.athlete.fitness}%</div>
                     <div class="mgr-metric-lbl">Físico</div>
                   </div>
                 </div>
                 <div class="mgr-metric-item">
-                  <span class="mgr-metric-ic">📅</span>
+                  <span class="mgr-metric-ic">${ic("calendar")}</span>
                   <div>
                     <div class="mgr-metric-val">${JE().formatDateBR(s.currentDate)}</div>
                     <div class="mgr-metric-lbl">${s.transferWindowOpen ? "Janela Aberta" : "Em Temporada"}</div>

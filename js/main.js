@@ -565,12 +565,12 @@ window.FM = window.FM || {};
         if (champ && News) {
           News.addNews(this.state, {
             category: "LIGA",
-            title: `⚡ ${champ.name} conquista o Torneio de Pré-Temporada ${this.state.league.season}!`,
+            title: `${champ.name} conquista o Torneio de Pré-Temporada ${this.state.league.season}!`,
             body: `Título de preparação garantido com R$ 180 mil de premiação! ${runner ? `Vice-campeão: ${runner.name} (R$ 90 mil).` : ""}`
           });
         }
         if (champ && !silent) {
-          UI.showToast(`⚡ ${champ.name} é campeão do Torneio de Pré-Temporada!`);
+          UI.showToast(`${champ.name} é campeão do Torneio de Pré-Temporada!`);
           if (window.FM.Sound) window.FM.Sound.playGoal();
           UI.showEventScreen({
             kind: "champion",
@@ -632,7 +632,7 @@ window.FM = window.FM || {};
       if (News) {
         News.addNews(this.state, {
           category: "LIGA",
-          title: "🏆 Copa LNF definida! G-8 da LNF x G-8 da LNF Silver",
+          title: "Copa LNF definida! G-8 da LNF x G-8 da LNF Silver",
           body: userIn
             ? `Seu clube garantiu vaga na Copa LNF! As Oitavas de Final começam em ${Engine.formatDateBR(this.state.copaLnf.date)}.`
             : `Os 16 classificados da Copa LNF (8 da LNF + 8 da Silver) foram definidos. Seu clube ficou fora do G-8 nesta edição.`
@@ -641,8 +641,8 @@ window.FM = window.FM || {};
       if (!silent) {
         UI.showToast(
           userIn
-            ? "🏆 Você se classificou para a Copa LNF! Confira o chaveamento em Tabela & Jogos."
-            : "🏆 Copa LNF sorteada (G-8 LNF x G-8 Silver). Você ficou fora do G-8."
+            ? "Você se classificou para a Copa LNF! Confira o chaveamento em Tabela & Jogos."
+            : "Copa LNF sorteada (G-8 LNF x G-8 Silver). Você ficou fora do G-8."
         );
       }
     },
@@ -708,25 +708,25 @@ window.FM = window.FM || {};
           if (runner) runner.budget = (runner.budget || 450000) + 140000;
           this.state.history.unshift({
             season: this.state.league.season,
-            championName: `${champ.name} (🏆 Copa LNF)`,
+            championName: `${champ.name} ( Copa LNF)`,
             topScorer: "Copa LNF"
           });
           if (News) {
             News.addNews(this.state, {
               category: "LIGA",
-              title: `🏆 CAMPEÃO DA COPA LNF! ${champ.name} conquista o título!`,
+              title: `CAMPEÃO DA COPA LNF! ${champ.name} conquista o título!`,
               body: `${champ.name} venceu a grande final da Copa LNF e faturou R$ 350 mil! ${runner ? `Vice: ${runner.name} (+R$ 140 mil).` : ""}`
             });
           }
           if (!silent) {
-            UI.showToast(`🏆 ${champ.name} é CAMPEÃO da Copa LNF!`);
+            UI.showToast(`${champ.name} é CAMPEÃO da Copa LNF!`);
             if (window.FM.Sound) window.FM.Sound.playGoal();
             UI.showEventScreen({
               kind: "champion",
               kicker: champ.id === this.state.userTeamId ? "VOCÊ É CAMPEÃO!" : "FIM DA COPA LNF",
               club: champ,
               title: `${champ.name}`,
-              subtitle: `Campeão da 🏆 Copa LNF ${this.state.league.season} (G-8 LNF x G-8 Silver)!`,
+              subtitle: `Campeão da Copa LNF ${this.state.league.season} (G-8 LNF x G-8 Silver)!`,
               highlight: "+ R$ 350 mil em Caixa",
               stats: [
                 { label: "Torneio", value: "Copa LNF" },
@@ -887,7 +887,7 @@ window.FM = window.FM || {};
           .join(" | ");
         News.addNews(this.state, {
           category: "PRÊMIO",
-          title: `🏅 MELHOR JOGADOR DO ANO ${season}: ${best.player.name} (${best.team.name})!`,
+          title: `MELHOR JOGADOR DO ANO ${season}: ${best.player.name} (${best.team.name})!`,
           body: `Premiação oficial de fim de temporada de ${this.state.league.leagueName}! Pódio: ${podiumTxt}.`
         });
       }

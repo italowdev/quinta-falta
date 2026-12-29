@@ -268,7 +268,7 @@ window.FM = window.FM || {};
       a.morale = D.clamp(a.morale - 10, 10, 100);
       addNews(state, "LESÃO", `${a.nickname} sofre desgaste muscular no treino!`, `Excesso de carga física afastou o atleta por ${days} dias.`);
       D.saveJourney(state);
-      return { ok: false, msg: `⚠️ Sobrecarga! Você se lesionou no treino e ficará ${days} dias em recuperação.` };
+      return { ok: false, msg: `Sobrecarga! Você se lesionou no treino e ficará ${days} dias em recuperação.`};
     }
 
     const gains = [];
@@ -499,7 +499,7 @@ window.FM = window.FM || {};
     const opt = mom.options.find((o) => o.id === optionId) || mom.options[0];
     const a = state.athlete;
 
-    // Dificuldade equilibrada + bônus de sequência "Embalado 🔥"
+    // Dificuldade equilibrada + bônus de sequência "Embalado "
     const attrVal = a.attrs[opt.attr] || 58;
     const skillBonus = opt.skill && a.skills.includes(opt.skill) ? 0.14 : 0;
     const streakBonus = Math.min(0.10, (state.streak || 0) * 0.035);
@@ -826,7 +826,7 @@ window.FM = window.FM || {};
     if (a.fitness < 32 && Math.random() < 0.28) {
       const days = D.randInt(4, 8);
       a.injuredDays = days;
-      injuryNote = ` ⚠️ Você sentiu o desgaste e se lesionou (${days} dias fora)!`;
+      injuryNote = `Você sentiu o desgaste e se lesionou (${days} dias fora)!`;
     }
 
     // Verifica descoberta probabilística se for escondido
@@ -880,7 +880,7 @@ window.FM = window.FM || {};
         `Atleta profissional ${a.nickname} é flagrado em jogo extra não autorizado!`,
         `Fotos de ${inv.title} chegaram à diretoria do ${state.club.name}. Punição: ${penaltyText}`
       );
-      caughtMsg = ` 🚨 DESCOBERTO! ${penaltyText}`;
+      caughtMsg = `DESCOBERTO! ${penaltyText}`;
     } else {
       addNews(
         state,
@@ -907,10 +907,10 @@ window.FM = window.FM || {};
 
     if (action === "clubs") {
       if (!state.transferWindowOpen) {
-        return "🔒 A janela de transferências só abre no fim da temporada! Termine os jogos do ano para receber propostas.";
+        return "A janela de transferências só abre no fim da temporada! Termine os jogos do ano para receber propostas.";
       }
       if (state.windowOffersSeason === state.season && (state.transferOffers || []).length > 0) {
-        return `🔒 Os 3 clubes interessados desta janela já estão definidos (${state.transferOffers.map((o) => o.club.short).join(", ")}). Novos clubes só na próxima janela!`;
+        return `Os 3 clubes interessados desta janela já estão definidos (${state.transferOffers.map((o) => o.club.short).join(", ")}). Novos clubes só na próxima janela!`;
       }
       openEndOfSeasonWindow(state);
       D.saveJourney(state);
@@ -924,10 +924,10 @@ window.FM = window.FM || {};
         state.contract.extraPermission = true;
         generateExtrasInvites(state);
         D.saveJourney(state);
-        return `✅ ${ag.name} convenceu a diretoria! Seu próximo jogo extra está AUTORIZADO sem risco de punição.`;
+        return `${ag.name} convenceu a diretoria! Seu próximo jogo extra está AUTORIZADO sem risco de punição.`;
       }
       D.saveJourney(state);
-      return `❌ O clube recusou a liberação para jogos externos. Se jogar, será escondido.`;
+      return `O clube recusou a liberação para jogos externos. Se jogar, será escondido.`;
     }
 
     if (action === "sponsor") {
@@ -940,13 +940,13 @@ window.FM = window.FM || {};
       state.finances.sponsors.push({ ...sp });
       addNews(state, "PATROCÍNIO", `${a.nickname} fecha patrocínio com ${sp.name}!`, `Novo acordo rende ${formatMoney(sp.monthlyPay)}/mês.`);
       D.saveJourney(state);
-      return `🤝 Novo patrocínio fechado com ${sp.name} (${formatMoney(sp.monthlyPay)}/mês)!`;
+      return `Novo patrocínio fechado com ${sp.name} (${formatMoney(sp.monthlyPay)}/mês)!`;
     }
 
     if (action === "extras") {
       generateExtrasInvites(state);
       D.saveJourney(state);
-      return `🔥 ${ag.name} conseguiu novos convites de jogos extras na várzea!`;
+      return `${ag.name} conseguiu novos convites de jogos extras na várzea!`;
     }
     return "";
   }
@@ -954,7 +954,7 @@ window.FM = window.FM || {};
   function acceptTransferOffer(state, offerId) {
     const D = JD();
     if (!state.transferWindowOpen) {
-      return { ok: false, msg: "🔒 Transferências só são permitidas na janela de fim de temporada!" };
+      return { ok: false, msg: "Transferências só são permitidas na janela de fim de temporada!"};
     }
     const idx = (state.transferOffers || []).findIndex((o) => o.id === offerId);
     if (idx < 0) return { ok: false, msg: "Proposta não encontrada." };
@@ -1020,10 +1020,10 @@ window.FM = window.FM || {};
   function negotiateRenewal(state) {
     const D = JD();
     if (state.contract.renewalNegotiatedSeason === state.season) {
-      return "🔒 Você já negociou aumento salarial nesta temporada. Aguarde a próxima temporada!";
+      return "Você já negociou aumento salarial nesta temporada. Aguarde a próxima temporada!";
     }
     if ((state.stats.seasonMatches || 0) < 4) {
-      return "⏳ A diretoria exige pelo menos 4 jogos disputados na temporada antes de discutir aumento.";
+      return "A diretoria exige pelo menos 4 jogos disputados na temporada antes de discutir aumento.";
     }
     const avgRating = state.stats.seasonMatches > 0 ? state.stats.seasonRatingSum / state.stats.seasonMatches : 0;
     const tierCap =
@@ -1033,7 +1033,7 @@ window.FM = window.FM || {};
 
     if (state.contract.salary >= tierCap) {
       D.saveJourney(state);
-      return `❌ Diretoria recusou: você já recebe o teto salarial do ${state.club.short} (${formatMoney(tierCap)}/mês).`;
+      return `Diretoria recusou: você já recebe o teto salarial do ${state.club.short} (${formatMoney(tierCap)}/mês).`;
     }
 
     const approvalChance =
@@ -1051,7 +1051,7 @@ window.FM = window.FM || {};
         `A diretoria avaliou os números (nota média ${avgRating.toFixed(1)}) e manteve o salário atual.`
       );
       D.saveJourney(state);
-      return `❌ Pedido recusado pela diretoria! Melhore sua nota média (${avgRating.toFixed(1)}) e confiança para tentar na próxima temporada.`;
+      return `Pedido recusado pela diretoria! Melhore sua nota média (${avgRating.toFixed(1)}) e confiança para tentar na próxima temporada.`;
     }
 
     const rawRaise = Math.round((state.contract.salary * (0.14 + Math.min(0.16, (avgRating - 6.0) * 0.06))) / 50) * 50;
@@ -1067,7 +1067,7 @@ window.FM = window.FM || {};
       `Após boa temporada (nota média ${avgRating.toFixed(1)}), novo salário definido em ${formatMoney(newSalary)}/mês.`
     );
     D.saveJourney(state);
-    return `✍️ Aumento aprovado! Novo salário: ${formatMoney(newSalary)}/mês (próxima negociação só na próxima temporada).`;
+    return `Aumento aprovado! Novo salário: ${formatMoney(newSalary)}/mês (próxima negociação só na próxima temporada).`;
   }
 
   function hireAgent(state, agentId) {
@@ -1094,7 +1094,7 @@ window.FM = window.FM || {};
     if (it.category === "veiculo") state.finances.activeCar = it.id;
     state.athlete.morale = D.clamp(state.athlete.morale + it.moraleBonus, 0, 100);
     D.saveJourney(state);
-    return `🎉 Você adquiriu: ${it.name}! (+${it.moraleBonus} Moral)`;
+    return `Você adquiriu: ${it.name}! (+${it.moraleBonus} Moral)`;
   }
 
   function helpFamily(state) {
@@ -1105,7 +1105,7 @@ window.FM = window.FM || {};
     state.athlete.morale = D.clamp(state.athlete.morale + 10, 0, 100);
     state.reputation.varzea = D.clamp(state.reputation.varzea + 2, 0, 100);
     D.saveJourney(state);
-    return `❤️ Você enviou ${formatMoney(amt)} para sua família! (+10 Moral)`;
+    return `Você enviou ${formatMoney(amt)} para sua família! (+10 Moral)`;
   }
 
   function maybeSpawnLifeEvent(state) {
@@ -1172,13 +1172,13 @@ window.FM = window.FM || {};
       addNews(
         state,
         "SELEÇÃO",
-        `🇧🇷 CONVOCADO! ${a.nickname} é chamado para a Seleção Brasileira de Futsal!`,
+        `CONVOCADO! ${a.nickname} é chamado para a Seleção Brasileira de Futsal!`,
         `Pelo grande momento no ${state.club.name}, o atleta defenderá a Amarelinha em amistoso nacional!`
       );
       if (window.FM.UI && window.FM.UI.showEventScreen) {
         window.FM.UI.showEventScreen({
           kind: "award",
-          kicker: "🇧🇷 SELEÇÃO BRASILEIRA DE FUTSAL",
+          kicker: "SELEÇÃO BRASILEIRA DE FUTSAL",
           club: state.club,
           title: `${a.nickname} CONVOCADO!`,
           subtitle: `Você foi chamado para vestir a camisa da Seleção Brasileira de Futsal!`,

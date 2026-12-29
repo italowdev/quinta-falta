@@ -503,7 +503,7 @@ window.FM = window.FM || {};
       if (exhaustedPlayer && rand() < 0.35) {
         match.logs.unshift({
           type: "foul",
-          text: `${clock} — ⚠️ ${exhaustedPlayer.name} está ESGOTADO (${Math.round(exhaustedPlayer.energy)}%)! Rendimento despencando — faça substituição!`
+          text: `${clock} — ${exhaustedPlayer.name} está ESGOTADO (${Math.round(exhaustedPlayer.energy)}%)! Rendimento despencando — faça substituição!`
         });
       } else {
         match.logs.unshift({

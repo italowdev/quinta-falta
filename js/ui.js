@@ -1,4 +1,5 @@
 window.FM = window.FM || {};
+  const ic = (name, cls) => (window.FM.Icons ? window.FM.Icons.get(name, cls) : "");
 
 (function () {
   function esc(str) {
@@ -82,17 +83,17 @@ window.FM = window.FM || {};
       : "";
     const trophyHtml =
       kind === "champion"
-        ? `<div class="event-trophy">🏆</div>`
+        ? `<div class="event-trophy">${ic("trophy", "qf-gold")}</div>`
         : kind === "award"
-        ? `<div class="event-trophy">🏅</div>`
+        ? `<div class="event-trophy">${ic("medal", "qf-gold")}</div>`
         : "";
     const iconHtml =
       kind === "signing"
-        ? `<div class="event-trophy" style="font-size:2.4rem">✍️</div>`
+        ? `<div class="event-trophy" style="font-size:2.4rem">${ic("pen", "qf-blue")}</div>`
         : kind === "sold"
-        ? `<div class="event-trophy" style="font-size:2.4rem">💰</div>`
+        ? `<div class="event-trophy" style="font-size:2.4rem">${ic("money", "qf-green")}</div>`
         : kind === "new-club"
-        ? `<div class="event-trophy" style="font-size:2.4rem">👔</div>`
+        ? `<div class="event-trophy" style="font-size:2.4rem">${ic("tie", "qf-amber")}</div>`
         : "";
 
     const statsHtml =
@@ -114,7 +115,7 @@ window.FM = window.FM || {};
             .map(
               (row, i) => `
             <div class="award-podium-row ${i === 0 ? "first" : ""}">
-              <span><strong>${i === 0 ? "🥇" : i === 1 ? "🥈" : "🥉"} ${esc(row.name)}</strong> <span class="muted">(${esc(row.clubShort)})</span></span>
+              <span><strong>${i === 0 ? `${ic("medal", "qf-gold")}` : i === 1 ? `${ic("medal", "qf-silver")}` : `${ic("medal", "qf-bronze")}`} ${esc(row.name)}</strong> <span class="muted">(${esc(row.clubShort)})</span></span>
               <span style="color:var(--gold);font-weight:700">${esc(row.meta)}</span>
             </div>`
             )
@@ -208,7 +209,7 @@ window.FM = window.FM || {};
     );
     const stars = Math.max(2, Math.min(5, Math.round((avgOvr - 62) / 6)));
     const starsHtml = Array.from({ length: 5 })
-      .map((_, i) => `<span style="color:${i < stars ? "#EABF53" : "#475569"}">★</span>`)
+      .map((_, i) => `${ic("star", i < stars ? "qf-star-filled" : "qf-star-empty")}`)
       .join("");
 
     // Próximo jogo
@@ -313,7 +314,7 @@ window.FM = window.FM || {};
 
           <div class="card dash-next-match">
             <div class="dash-card-head">
-              <span class="dash-card-title">🏆 Próximo Jogo</span>
+              <span class="dash-card-title">${ic("trophy", "qf-gold")} Próximo Jogo</span>
               ${nextInfo ? `<span class="muted" style="font-size:0.75rem">${esc(nextInfo.label)}</span>` : ""}
             </div>
             ${
@@ -331,7 +332,7 @@ window.FM = window.FM || {};
                     </div>
                   </div>
                   <div class="dash-match-meta">
-                    📅 ${nextMatchDate ? window.FM.Engine.formatDateBR(nextMatchDate) : "Em breve"} · 🏟️ ${esc(nextH.city || "Quadra Oficial")}
+                    ${ic("calendar")} ${nextMatchDate ? window.FM.Engine.formatDateBR(nextMatchDate) : "Em breve"} · ${ic("stadium")} ${esc(nextH.city || "Quadra Oficial")}
                   </div>
                 `
                 : `<p class="muted" style="margin:18px 0;text-align:center">Temporada finalizada!</p>`
@@ -344,7 +345,7 @@ window.FM = window.FM || {};
         <div class="dash-row-mid">
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">📊 ${esc(app.state.league.leagueName.split(" (")[0])}</span>
+              <span class="dash-card-title">${ic("chart-bar")} ${esc(app.state.league.leagueName.split(" (")[0])}</span>
               <button class="dash-link" data-dash-go="standings">Ver Classificação →</button>
             </div>
             ${
@@ -379,7 +380,7 @@ window.FM = window.FM || {};
 
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">📈 Seu Clube em Números</span>
+              <span class="dash-card-title">${ic("chart-up", "qf-green")} Seu Clube em Números</span>
             </div>
             <div class="dash-nums-top">
               ${renderClubLogo(userTeam, 46)}
@@ -407,7 +408,7 @@ window.FM = window.FM || {};
 
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">⭐ Destaque do Elenco</span>
+              <span class="dash-card-title">${ic("star", "qf-gold")} Destaque do Elenco</span>
               <button class="dash-link" data-dash-go="squad">Ver Elenco →</button>
             </div>
             ${
@@ -438,7 +439,7 @@ window.FM = window.FM || {};
         <div class="dash-row-bot">
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">🔁 Mercado</span>
+              <span class="dash-card-title">${ic("transfer")} Mercado</span>
               ${!app.state.isNationalMode ? `<button class="dash-link" data-dash-go="market">Ver Mercado →</button>` : ""}
             </div>
             ${
@@ -465,7 +466,7 @@ window.FM = window.FM || {};
 
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">⚽ Últimos Resultados</span>
+              <span class="dash-card-title">${ic("futsal-ball")} Últimos Resultados</span>
               <button class="dash-link" data-dash-go="calendar">Ver Todos →</button>
             </div>
             ${
@@ -488,7 +489,7 @@ window.FM = window.FM || {};
 
           <div class="card dash-card">
             <div class="dash-card-head">
-              <span class="dash-card-title">📰 Notícias</span>
+              <span class="dash-card-title">${ic("news")} Notícias</span>
               <button class="dash-link" data-dash-go="news">Ver Mais →</button>
             </div>
             ${
@@ -579,9 +580,9 @@ window.FM = window.FM || {};
                   : !isMatchDay && nextMatchDate
                   ? `<button class="btn btn-amber" id="btn-squad-advance">Avançar (${window.FM.Engine.formatDateBR(nextMatchDate).slice(0, 5)})</button>`
                   : nextInfo && nextInfo.kind === "preseason"
-                  ? `<button class="btn btn-blue" id="btn-go-preseason">⚡ Jogar Pré-Temporada</button>`
+                  ? `<button class="btn btn-blue" id="btn-go-preseason">${ic("bolt", "qf-amber")} Jogar Pré-Temporada</button>`
                   : nextInfo && nextInfo.kind === "copaLnf"
-                  ? `<button class="btn btn-amber" id="btn-go-copa-lnf">🏆 Jogar Copa LNF</button>`
+                  ? `<button class="btn btn-amber" id="btn-go-copa-lnf">${ic("trophy", "qf-gold")} Jogar Copa LNF</button>`
                   : currentRound
                   ? `<button class="btn btn-primary" id="btn-go-match">Jogar Rodada ${currentRound.round}</button>`
                   : `<button class="btn btn-primary" id="btn-go-playoffs">Jogar ${esc(playoffs.stage)}</button>`
@@ -993,7 +994,7 @@ window.FM = window.FM || {};
 
           ${
             onCourt.some((p) => p.pos !== "GK" && p.energy < 40)
-              ? `<div class="fatigue-alert-banner">⚠️ Jogador(es) esgotado(s) em quadra! Rendimento caiu e risco de falta subiu — faça rodízio!</div>`
+              ? `<div class="fatigue-alert-banner">${ic("warning", "qf-amber")} Jogador(es) esgotado(s) em quadra! Rendimento caiu e risco de falta subiu — faça rodízio!</div>`
               : ""
           }
           <h3 style="font-size:0.86rem;margin-bottom:6px;color:var(--accent)">Em Quadra (5)</h3>
@@ -1215,7 +1216,7 @@ window.FM = window.FM || {};
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">⚡ Torneio de Pré-Temporada ${app.state.league.season}</h2>
+            <h2 class="card-title">${ic("bolt", "qf-amber")} Torneio de Pré-Temporada ${app.state.league.season}</h2>
             <p class="muted">
               Clubes sorteados de todas as ligas do Brasil (sem seleções estaduais) ·
               <strong>Campeão: R$ 180 mil</strong> · Vice: R$ 90 mil · Vitória: R$ 30 mil
@@ -1224,9 +1225,9 @@ window.FM = window.FM || {};
           <div class="btn-group">
             ${
               champ
-                ? `<span class="pos-badge pos-ALA">🏆 ${esc(champ.name)}</span>`
+                ? `<span class="pos-badge pos-ALA">${ic("trophy", "qf-gold")} ${esc(champ.name)}</span>`
                 : isPreDay
-                ? `<button class="btn btn-blue" id="btn-go-preseason">⚡ Jogar ${esc(pre.stage)}</button>`
+                ? `<button class="btn btn-blue" id="btn-go-preseason">${ic("bolt", "qf-amber")} Jogar ${esc(pre.stage)}</button>`
                 : ""
             }
             ${
@@ -1267,7 +1268,7 @@ window.FM = window.FM || {};
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">🏆 Copa LNF ${app.state.league.season} — Classificação em Andamento</h2>
+              <h2 class="card-title">${ic("trophy", "qf-gold")} Copa LNF ${app.state.league.season} — Classificação em Andamento</h2>
               <p class="muted">Mata-mata entre os <strong>8 melhores da LNF</strong> e os <strong>8 melhores da LNF Silver</strong>. Sorteio automático após a 5ª rodada (faltam ${remaining} rodada(s)).</p>
             </div>
             <span class="pos-badge pos-ALA">G-8 Garante Vaga</span>
@@ -1341,7 +1342,7 @@ window.FM = window.FM || {};
       <div class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🏆 Copa LNF ${app.state.league.season} — Chaveamento</h2>
+            <h2 class="card-title">${ic("trophy", "qf-gold")} Copa LNF ${app.state.league.season} — Chaveamento</h2>
             <p class="muted">
               ${
                 champ
@@ -1353,9 +1354,9 @@ window.FM = window.FM || {};
           <div class="btn-group">
             ${
               champ
-                ? `<span class="pos-badge pos-ALA">🏆 ${esc(champ.name)}</span>`
+                ? `<span class="pos-badge pos-ALA">${ic("trophy", "qf-gold")} ${esc(champ.name)}</span>`
                 : isCopaDay
-                ? `<button class="btn btn-amber" id="btn-go-copa-lnf">🏆 Jogar ${esc(copa.stage)}</button>`
+                ? `<button class="btn btn-amber" id="btn-go-copa-lnf">${ic("trophy", "qf-gold")} Jogar ${esc(copa.stage)}</button>`
                 : userFx
                 ? `<span class="pos-badge pos-FIXO">Você está nas ${esc(copa.stage)}!</span>`
                 : `<span class="muted">Seu clube não está nesta fase</span>`
@@ -1425,14 +1426,14 @@ window.FM = window.FM || {};
         ${
           hasPreseason
             ? `<button class="btn ${app.standingsView === "preseason" ? "btn-blue" : ""}" data-standings-view="preseason">
-                ⚡ Pré-Temporada ${app.state.preseason.championId ? "(Encerrada)" : `(${esc(app.state.preseason.stage)})`}
+                ${ic("bolt", "qf-amber")} Pré-Temporada ${app.state.preseason.championId ? "(Encerrada)" : `(${esc(app.state.preseason.stage)})`}
               </button>`
             : ""
         }
         ${
           hasCopaLnf
             ? `<button class="btn ${app.standingsView === "copaLnf" ? "btn-amber" : ""}" data-standings-view="copaLnf">
-                🏆 Copa LNF ${app.state.copaLnf ? `(${esc(app.state.copaLnf.championId ? "Encerrada" : app.state.copaLnf.stage)})` : "(G-8 x G-8)"}
+                ${ic("trophy", "qf-gold")} Copa LNF ${app.state.copaLnf ? `(${esc(app.state.copaLnf.championId ? "Encerrada" : app.state.copaLnf.stage)})` : "(G-8 x G-8)"}
               </button>`
             : ""
         }
@@ -1450,9 +1451,9 @@ window.FM = window.FM || {};
       prizes.champion > 0
         ? `<div class="muted" style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(7,12,24,0.65);border:1px solid rgba(250,204,21,0.22);font-size:0.8rem">
             <strong style="color:var(--gold)">Premiações da Temporada:</strong>
-            🏆 Campeão: <strong>${window.FM.Data.formatMoney(prizes.champion)}</strong> ·
-            🥈 Vice: <strong>${window.FM.Data.formatMoney(prizes.runnerUp)}</strong> ·
-            🥉 Semifinal: <strong>${window.FM.Data.formatMoney(prizes.semi)}</strong> ·
+            ${ic("trophy", "qf-gold")} Campeão: <strong>${window.FM.Data.formatMoney(prizes.champion)}</strong> ·
+            ${ic("medal", "qf-silver")} Vice: <strong>${window.FM.Data.formatMoney(prizes.runnerUp)}</strong> ·
+            ${ic("medal", "qf-bronze")} Semifinal: <strong>${window.FM.Data.formatMoney(prizes.semi)}</strong> ·
             Vitória/jogo: <strong>${window.FM.Data.formatMoney(prizes.matchWin)}</strong>
           </div>`
         : "";
@@ -1956,7 +1957,7 @@ window.FM = window.FM || {};
               <option value="age_asc" ${sortBy === "age_asc" ? "selected" : ""}>Mais Jovem</option>
             </select>
             <button class="btn btn-sm ${affordableOnly ? "btn-primary" : ""}" id="btn-market-affordable" title="Mostrar apenas jogadores que cabem no seu caixa atual">
-              ${affordableOnly ? "✓ No meu caixa" : "No meu caixa"}
+              ${affordableOnly ? `${ic("check", "qf-green")} No meu caixa` : "No meu caixa"}
             </button>
             ${
               hasActiveClubFilters
@@ -2088,12 +2089,12 @@ window.FM = window.FM || {};
             <h1>Cinco em quadra.<br />Nenhuma falta sobrando.</h1>
             <p>
               Assuma a prancheta dos clubes da LNF e LNF Silver ou crie seu atleta na várzea até a Seleção Brasileira.
-              <span class="hero-inline-tag">⚽ Futsal Brasileiro 2026</span>
+              <span class="hero-inline-tag">${ic("futsal-ball")} Futsal Brasileiro 2026</span>
             </p>
             <div class="hero-cta-row">
-              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">⚽ Modo Manager</button>
+              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
               <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">
-                ${savedJourney ? `🌟 Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : "🌟 Jogar Minha Jornada"}
+                ${savedJourney ? `${ic("sparkle", "qf-gold")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle", "qf-gold")} Jogar Minha Jornada`}
               </button>
             </div>
           </div>
@@ -2106,7 +2107,7 @@ window.FM = window.FM || {};
           <div class="card-header" style="margin-bottom:0">
             <div>
               <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">MODO CARREIRA DE JOGADOR</span>
-              <h2 class="card-title" style="font-size:1.2rem">🌟 Minha Jornada — Da Várzea à Seleção</h2>
+              <h2 class="card-title" style="font-size:1.2rem">${ic("sparkle", "qf-gold")} Minha Jornada — Da Várzea à Seleção</h2>
               <p class="muted" style="margin-top:4px">Treino pré-jogo obrigatório, lances 2D em quadra, jogos extras escondidos, empresário e contratos 100% nacionais.</p>
             </div>
             <div class="btn-group">
@@ -2289,7 +2290,8 @@ window.FM = window.FM || {};
           const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
           eventsByDate[st.date] = {
             kind: "preseason",
-            label: `⚡ Pré-Temp. (${st.stage.split(" ")[0]})`,
+            label: `Pré-Temp. (${st.stage.split(" ")[0]})`,
+            icon: "bolt",
             isHome,
             opp,
             played: Boolean(fx.played),
@@ -2317,7 +2319,8 @@ window.FM = window.FM || {};
           const opp = app.getTeamById(isHome ? fx.awayId : fx.homeId);
           eventsByDate[st.date] = {
             kind: "copaLnf",
-            label: `🏆 Copa LNF (${st.stage.split(" ")[0]})`,
+            label: `Copa LNF (${st.stage.split(" ")[0]})`,
+            icon: "trophy",
             isHome,
             opp,
             played: Boolean(fx.played),
@@ -2384,14 +2387,14 @@ window.FM = window.FM || {};
             ${renderClubLogo(ev.opp, 18)}
             <span>${ev.isHome ? "C" : "F"} ${esc(ev.opp.short)}</span>
           </div>
-          ${resTag || `<span class="muted" style="font-size:0.65rem">${esc(ev.label)}</span>`}
+          ${resTag || `<span class="muted" style="font-size:0.65rem">${ev.icon ? ic(ev.icon) + " " : ""}${esc(ev.label)}</span>`}
         `;
       }
 
       const isDeadline = viewM === 3 && d === 31;
       const trDay = (app.state.trainingDays || {})[dateStr];
       const trainingChip = trDay
-        ? `<span class="pos-badge pos-FIXO" style="font-size:0.6rem;padding:1px 5px;opacity:${trDay.done ? "0.55" : "1"}">${trDay.done ? "TREINO ✓" : "TREINO"}</span>`
+        ? `<span class="pos-badge pos-FIXO" style="font-size:0.6rem;padding:1px 5px;opacity:${trDay.done ? "0.55" : "1"}">${trDay.done ? `TREINO ${ic("check", "qf-green")}` : "TREINO"}</span>`
         : "";
       cells.push(`
         <div class="${classes}" data-cal-date="${dateStr}">
@@ -2477,7 +2480,7 @@ window.FM = window.FM || {};
                   </div>
                 </div>`
                 : selTraining
-                ? `<p class="muted" style="margin-bottom:8px"><strong>Dia de Treino</strong> (${selTraining.done ? "Concluído ✓" : "Agendado"}) — jovens abaixo de 30 anos evoluem atributos.</p>`
+                ? `<p class="muted" style="margin-bottom:8px"><strong>Dia de Treino</strong> (${selTraining.done ? `Concluído ${ic("check", "qf-green")}` : "Agendado"}) — jovens abaixo de 30 anos evoluem atributos.</p>`
                 : `<p class="muted" style="margin-bottom:8px">Dia livre para descanso e mercado de transferências.</p>`
             }
             ${

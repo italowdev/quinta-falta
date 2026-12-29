@@ -3645,3 +3645,51 @@ h2 {
   font-size: 0.92rem;
   color: #f8fafc;
 }
+
+/* Custom SVG Icons (Quinta Falta) */
+.qf-icon {
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
+.nav-ic .qf-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -0.22em;
+}
+
+.mgr-metric-ic .qf-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -0.22em;
+}
+
+.mgr-icon-btn .qf-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
+.sidebar-promo-icon .qf-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.event-trophy .qf-icon {
+  width: 52px;
+  height: 52px;
+}
+
+.qf-gold { color: #facc15; }
+.qf-silver { color: #cbd5e1; }
+.qf-bronze { color: #d97706; }
+.qf-green { color: #19c37d; }
+.qf-amber { color: #eabf53; }
+.qf-red { color: #f87171; }
+.qf-blue { color: #60a5fa; }
+.qf-star-filled { color: #eabf53; fill: #eabf53; }
+.qf-star-empty { color: #475569; }
+
