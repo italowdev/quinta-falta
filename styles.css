@@ -3778,3 +3778,70 @@ h2 {
   font-size: 0.95rem;
 }
 
+/* Etapa 5 — Broadcast Polish, Smooth Transitions & Mobile Ergonomics */
+@keyframes qfCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.j-moment-card,
+.j-mg-card {
+  animation: qfCardIn 0.22s ease-out;
+}
+
+.court-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.court-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.j-moment-card .btn,
+[data-coach-opt] {
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.j-moment-card .btn:active,
+[data-coach-opt]:active {
+  transform: scale(0.985);
+}
+
+@media (max-width: 600px) {
+  .j-moment-card .btn,
+  [data-coach-opt] {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    padding: 11px 12px;
+    min-height: 46px;
+  }
+
+  .j-mg-action-btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  [data-j-tact-move] {
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .j-moment-card,
+  .j-mg-card {
+    animation: none;
+  }
+}
+

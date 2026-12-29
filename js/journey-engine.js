@@ -388,6 +388,7 @@ window.FM = window.FM || {};
     a.skillPoints -= sk.xpCost;
     a.skills.push(sk.id);
     a.morale = D.clamp(a.morale + 6, 0, 100);
+    if (window.FM.Sound && window.FM.Sound.playLevelUp) window.FM.Sound.playLevelUp();
     addNews(state, "EVOLUÇÃO", `${a.nickname} desbloqueia habilidade especial: ${sk.name}!`, sk.desc);
     D.saveJourney(state);
     return { ok: true, msg: `Habilidade "${sk.name}" desbloqueada!` };

@@ -51,6 +51,72 @@ window.FM = window.FM || {};
     });
   }
 
+  function playKick() {
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(160, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(52, c.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.11, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.09);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.09);
+  }
+
+  function playPost() {
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(420, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(210, c.currentTime + 0.24);
+    gain.gain.setValueAtTime(0.12, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.26);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.26);
+  }
+
+  function playSave() {
+    const c = ensureCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(290, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(120, c.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.09, c.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.13);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.13);
+  }
+
+  function playLevelUp() {
+    const c = ensureCtx();
+    if (!c) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "triangle";
+      const t = c.currentTime + i * 0.065;
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+    });
+  }
+
   function toggle() {
     enabled = !enabled;
     return enabled;
@@ -63,6 +129,10 @@ window.FM = window.FM || {};
   window.FM.Sound = {
     playWhistle,
     playGoal,
+    playKick,
+    playPost,
+    playSave,
+    playLevelUp,
     toggle,
     isEnabled
   };

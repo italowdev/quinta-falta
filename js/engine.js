@@ -699,6 +699,7 @@ window.FM = window.FM || {};
           MT.computePlayerRating(defStr.gk);
         }
         if (MT) MT.computePlayerRating(shooter);
+        if (window.FM.Sound && window.FM.Sound.playSave) window.FM.Sound.playSave();
         match.lastAction = {
           type: "save",
           side: isHomeAtk ? "home" : "away",
@@ -714,6 +715,7 @@ window.FM = window.FM || {};
         });
       } else {
         if (MT) MT.computePlayerRating(shooter);
+        if (window.FM.Sound && window.FM.Sound.playPost) window.FM.Sound.playPost();
         match.lastAction = {
           type: "post",
           side: isHomeAtk ? "home" : "away",

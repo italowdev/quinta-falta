@@ -873,6 +873,7 @@ window.FM = window.FM || {};
           ratingDelta = 0.15;
           banner = "NA TRAVE!";
           logText = `${m.minute}' — EXPLODIU NA TRAVE! ${a.nickname} quase faz um golaço contra o ${m.oppName}!`;
+          if (window.FM.Sound && window.FM.Sound.playPost) window.FM.Sound.playPost();
         } else {
           outcome = "corner_won";
           success = true;
@@ -890,6 +891,7 @@ window.FM = window.FM || {};
         ratingDelta = -0.15;
         banner = "DEFENDEU O GOLEIRO!";
         logText = `${m.minute}' — Finalização firme de ${a.nickname}, mas o goleiro do ${m.oppName} salvou!`;
+        if (window.FM.Sound && window.FM.Sound.playSave) window.FM.Sound.playSave();
       } else {
         outcome = "shot_blocked_counter";
         success = false;
@@ -1109,6 +1111,7 @@ window.FM = window.FM || {};
         ratingDelta = opt.action === "gk_counter" ? 0.9 : 0.75;
         banner = "DEFESAÇA!";
         logText = `${m.minute}' — DEFESAÇA DE ${a.nickname}! Salvou o ${m.myTeamName} no reflexo!`;
+        if (window.FM.Sound && window.FM.Sound.playSave) window.FM.Sound.playSave();
       } else if (margin >= -0.12) {
         outcome = "corner_won";
         success = true;
