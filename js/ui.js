@@ -2297,12 +2297,12 @@ window.FM = window.FM || {};
             <img class="home-logo-thumb" src="assets/logo-quinta-falta.png" alt="Quinta Falta" />
             <span class="home-wordmark">Quinta Falta</span>
           </div>
-          <button class="home-update-pill" id="btn-header-journey">
-            <span class="home-pulse-dot"></span> MINHA JORNADA
+          <button class="home-update-pill" id="btn-header-play">
+            <span class="home-pulse-dot"></span> JOGAR AGORA
           </button>
           <div class="home-nav-links">
             <button class="home-link-btn" id="btn-header-manager">Modo Manager</button>
-            <button class="home-link-btn" id="btn-header-howto">Como jogar</button>
+            <button class="home-link-btn" id="btn-header-journey">Modo Minha Jornada</button>
           </div>
         </header>
 
@@ -2314,11 +2314,12 @@ window.FM = window.FM || {};
               <span class="hero-inline-tag">${ic("futsal-ball")} Futsal Brasileiro 2026</span>
             </p>
             <div class="hero-cta-row">
-              <button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
               ${
                 window.FM.Desktop && window.FM.Desktop.isTauri && window.FM.Desktop.isTauri()
-                  ? `<button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>`
-                  : `<a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>`
+                  ? `<button class="btn btn-primary hero-cta-btn" id="btn-hero-manager">${ic("futsal-ball")} Modo Manager</button>
+                     <button class="btn btn-amber hero-cta-btn" id="btn-hero-journey">${savedJourney ? `${ic("sparkle")} Continuar Jornada (${esc(savedJourney.athlete.nickname)})` : `${ic("sparkle")} Jogar Minha Jornada`}</button>`
+                  : `<a class="btn btn-primary hero-cta-btn" id="btn-hero-mobile" href="assets/downloads/QuintaFalta-Mobile.apk" download="QuintaFalta-Mobile.apk" data-apk-ready="false" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão Mobile</a>
+                     <a class="btn btn-amber hero-cta-btn" id="btn-hero-pc" href="assets/downloads/QuintaFalta-Setup-1.0.0.exe" download="QuintaFalta-Setup-1.0.0.exe" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px">${ic("download")} Versão de PC (Windows)</a>`
               }
             </div>
           </div>
@@ -2327,7 +2328,7 @@ window.FM = window.FM || {};
           </div>
         </section>
 
-        <div class="card journey-banner">
+        <div class="card journey-banner" id="journey-banner-section">
           <div class="card-header" style="margin-bottom:0">
             <div>
               <span class="pos-badge pos-ALA" style="margin-bottom:6px;display:inline-block">MODO CARREIRA DE JOGADOR</span>

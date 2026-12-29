@@ -1986,6 +1986,22 @@ window.FM = window.FM || {};
         if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
       };
 
+      const btnHeaderPlay = document.getElementById("btn-header-play");
+      if (btnHeaderPlay) {
+        btnHeaderPlay.addEventListener("click", () => {
+          const el = document.getElementById("journey-banner-section") || document.getElementById("manager-careers-section");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
+
+      const btnHeroMobile = document.getElementById("btn-hero-mobile");
+      if (btnHeroMobile && btnHeroMobile.dataset.apkReady === "false") {
+        btnHeroMobile.addEventListener("click", (e) => {
+          e.preventDefault();
+          UI.showToast("Versão Mobile (APK) em preparação — em breve disponível para download!");
+        });
+      }
+
       const btnHeaderJourney = document.getElementById("btn-header-journey");
       if (btnHeaderJourney) btnHeaderJourney.addEventListener("click", () => openJourney(false));
 
