@@ -19,6 +19,106 @@ window.FM = window.FM || {};
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  const TACTICAL_MOVES = {
+    approach_pivot: {
+      id: "approach_pivot",
+      label: "Aproximar-se do pivô",
+      effect: "+Passe / Tabela",
+      actions: ["pass_key", "pass_safe", "hold_protect"],
+      bonus: 0.075,
+      relievesPressure: false,
+      staminaCost: 2
+    },
+    open_wing: {
+      id: "open_wing",
+      label: "Abrir pela ala",
+      effect: "+Drible / Cruzamento",
+      actions: ["dribble", "dribble_shoot", "pass_key"],
+      bonus: 0.07,
+      relievesPressure: true,
+      staminaCost: 2
+    },
+    attack_second_post: {
+      id: "attack_second_post",
+      label: "Atacar o segundo pau",
+      effect: "+Finalização",
+      actions: ["shoot_placed", "shoot_power", "dribble_shoot"],
+      bonus: 0.085,
+      relievesPressure: false,
+      staminaCost: 3
+    },
+    infiltrate: {
+      id: "infiltrate",
+      label: "Fazer infiltração",
+      effect: "+Chute / Quebra de linha",
+      actions: ["shoot_placed", "shoot_power", "dribble", "dribble_shoot"],
+      bonus: 0.075,
+      relievesPressure: false,
+      staminaCost: 3
+    },
+    drop_defend: {
+      id: "drop_defend",
+      label: "Recuar na marcação",
+      effect: "+Desarme / Cobertura",
+      actions: ["defend_tackle", "defend_anticipate", "defend_contain", "gk_save"],
+      bonus: 0.085,
+      relievesPressure: true,
+      staminaCost: 2
+    },
+    find_space: {
+      id: "find_space",
+      label: "Procurar espaço livre",
+      effect: "-Pressão / +Controle",
+      actions: ["all"],
+      bonus: 0.05,
+      relievesPressure: true,
+      staminaCost: 1
+    }
+  };
+
+  function getTacticalMovesForSituation(sit, athlete) {
+    if (!sit || sit.zone === "tiro_livre") return [];
+    const pos = (athlete && athlete.pos) || "ALA";
+    const zone = sit.zone || "ala_ataque";
+
+    if (pos === "GK") {
+      return [TACTICAL_MOVES.drop_defend, TACTICAL_MOVES.find_space];
+    }
+    if (zone === "meio_defesa" || zone === "area_defesa") {
+      return [TACTICAL_MOVES.drop_defend, TACTICAL_MOVES.find_space, TACTICAL_MOVES.open_wing];
+    }
+    if (zone === "saida_bola") {
+      return [TACTICAL_MOVES.find_space, TACTICAL_MOVES.open_wing, TACTICAL_MOVES.approach_pivot];
+    }
+    if (pos === "PIVO") {
+      return [TACTICAL_MOVES.attack_second_post, TACTICAL_MOVES.find_space, TACTICAL_MOVES.infiltrate];
+    }
+    if (pos === "FIXO") {
+      return [TACTICAL_MOVES.approach_pivot, TACTICAL_MOVES.find_space, TACTICAL_MOVES.drop_defend];
+    }
+    // ALA em zonas ofensivas
+    return [TACTICAL_MOVES.open_wing, TACTICAL_MOVES.approach_pivot, TACTICAL_MOVES.attack_second_post, TACTICAL_MOVES.infiltrate];
+  }
+
+  function applyTacticalMove(state, moveId) {
+    const m = state.liveMatch;
+    if (!m || m.finished || m.showingReplay || !m.currentSituation) return false;
+    if (m.selectedMove) return false;
+    const move = TACTICAL_MOVES[moveId];
+    if (!move) return false;
+
+    m.selectedMove = move.id;
+    m.moveMeta = move;
+    m.moveAnimPending = true;
+    m.stamina = clamp(m.stamina - (move.staminaCost || 2), 12, 100);
+    if (move.relievesPressure) {
+      if (m.currentSituation.pressure === "alta") m.currentSituation.pressure = "media";
+      else if (m.currentSituation.pressure === "media") m.currentSituation.pressure = "baixa";
+    }
+    m.logs.unshift(`${m.minute}' — Movimentação tática: ${move.label} (${move.effect}).`);
+    return true;
+  }
+
   function getModeConfig(modeId) {
     return MODES[modeId] || MODES.casual;
   }
@@ -395,10 +495,22 @@ window.FM = window.FM || {};
     const oppMod = ((m.oppOvr || 72) - (a.ovr || 65)) * 0.0065;
     const riskMod = opt.risk === "alto" ? -0.055 : opt.risk === "baixo" ? 0.06 : 0;
 
+    // Bônus da movimentação tática escolhida antes da ação
+    let moveMod = 0;
+    if (m.moveMeta) {
+      const acts = m.moveMeta.actions || [];
+      if (acts.includes("all") || acts.includes(opt.action)) {
+        moveMod = m.moveMeta.bonus || 0.06;
+      } else {
+        moveMod = 0.015;
+      }
+    }
+
     const raw =
       0.46 +
       (effectiveAttr - 62) * 0.0095 +
       footMod +
+      moveMod +
       skillBonus +
       streakBonus +
       moraleMod +
@@ -481,6 +593,9 @@ window.FM = window.FM || {};
       lastSituationId: null,
       currentSituation: null,
       nextChain: null,
+      selectedMove: null,
+      moveMeta: null,
+      moveAnimPending: false,
       // Compatibilidade com campos antigos + novas estatísticas detalhadas
       goals: 0,
       assists: 0,
@@ -849,6 +964,9 @@ window.FM = window.FM || {};
     if (!m || m.finished) return { finished: true };
 
     m.showingReplay = false;
+    m.selectedMove = null;
+    m.moveMeta = null;
+    m.moveAnimPending = false;
     if (m.pendingFinish) {
       return { finished: true };
     }
@@ -918,7 +1036,10 @@ window.FM = window.FM || {};
 
   window.FM.JourneyMatch = {
     MODES,
+    TACTICAL_MOVES,
     getModeConfig,
+    getTacticalMovesForSituation,
+    applyTacticalMove,
     startMatch,
     resolveOption,
     advanceMoment,

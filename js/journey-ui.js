@@ -692,6 +692,41 @@ window.FM = window.FM || {};
       const canvas = document.getElementById("j-moment-court");
       const m = this.state && this.state.liveMatch;
       if (!canvas || !m) return;
+
+      const useV2Court = m.engineVersion === 2 && window.FM.JourneyCourt && window.FM.JourneyCourt.drawTacticalCourt;
+      if (useV2Court) {
+        if (m.showingReplay && m.lastPlay) {
+          const start = performance.now();
+          const duration = 950;
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            window.FM.JourneyCourt.drawTacticalCourt(canvas, this.state, m, m.lastPlay, p);
+            if (p < 1) this.playRafId = requestAnimationFrame(step);
+            else this.playRafId = null;
+          };
+          this.playRafId = requestAnimationFrame(step);
+          return;
+        }
+        if (m.moveAnimPending && m.selectedMove) {
+          const start = performance.now();
+          const duration = 420;
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            window.FM.JourneyCourt.drawTacticalCourt(canvas, this.state, m, null, p);
+            if (p < 1) {
+              this.playRafId = requestAnimationFrame(step);
+            } else {
+              m.moveAnimPending = false;
+              this.playRafId = null;
+            }
+          };
+          this.playRafId = requestAnimationFrame(step);
+          return;
+        }
+        window.FM.JourneyCourt.drawTacticalCourt(canvas, this.state, m, null, 1);
+        return;
+      }
+
       if (!m.showingReplay || !m.lastPlay) {
         this.drawMomentCourt(canvas, m, null, 0);
         return;
@@ -748,9 +783,37 @@ window.FM = window.FM || {};
                 : ""
             }
 
-            <div class="court-wrap" style="margin-bottom:12px">
-              <canvas id="j-moment-court" width="460" height="215"></canvas>
+            <div class="court-wrap" style="margin-bottom:10px">
+              <canvas id="j-moment-court" width="560" height="260" style="width:100%;height:auto;display:block;border-radius:10px"></canvas>
             </div>
+
+            ${
+              isV2 && !m.showingReplay && window.FM.JourneyMatch
+                ? (() => {
+                    const moves = window.FM.JourneyMatch.getTacticalMovesForSituation(mom, s.athlete);
+                    if (moves.length === 0) return "";
+                    if (m.selectedMove && m.moveMeta) {
+                      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(25,195,125,0.12);border:1px solid rgba(25,195,125,0.38);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:0.8rem">
+                        <span>${ic("target", "qf-green")} <strong>Movimentação ativa:</strong> ${esc(m.moveMeta.label)}</span>
+                        <span class="pos-badge pos-ALA">${esc(m.moveMeta.effect)}</span>
+                      </div>`;
+                    }
+                    return `<div style="margin-bottom:10px">
+                      <div class="muted" style="font-size:0.75rem;margin-bottom:6px">${ic("target")} Movimentação tática na quadra (opcional antes da ação):</div>
+                      <div class="btn-group" style="gap:6px;flex-wrap:wrap">
+                        ${moves
+                          .map(
+                            (mv) => `<button type="button" class="btn btn-sm" data-j-tact-move="${mv.id}" style="flex:1 1 130px;justify-content:space-between;display:flex;gap:6px">
+                              <span>${esc(mv.label)}</span>
+                              <span style="opacity:0.78;font-size:0.7rem">${esc(mv.effect)}</span>
+                            </button>`
+                          )
+                          .join("")}
+                      </div>
+                    </div>`;
+                  })()
+                : ""
+            }
 
             <div class="stats-grid" style="margin-bottom:12px">
               <div class="stat-box"><div class="val" style="color:var(--gold)">${m.rating.toFixed(1)}</div><div class="lbl">Sua Nota</div></div>
@@ -1426,6 +1489,13 @@ window.FM = window.FM || {};
           this.render();
         });
       }
+
+      document.querySelectorAll("[data-j-tact-move]").forEach((b) =>
+        b.addEventListener("click", () => {
+          JE().applyMatchTacticalMove(this.state, b.dataset.jTactMove);
+          this.render();
+        })
+      );
 
       document.querySelectorAll("[data-j-moment-opt]").forEach((b) =>
         b.addEventListener("click", () => {

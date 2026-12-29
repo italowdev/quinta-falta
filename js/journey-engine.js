@@ -627,6 +627,17 @@ window.FM = window.FM || {};
     }
   }
 
+  function applyMatchTacticalMove(state, moveId) {
+    const m = state.liveMatch;
+    if (!m || m.finished || m.showingReplay) return false;
+    if (m.engineVersion === 2 && window.FM.JourneyMatch && window.FM.JourneyMatch.applyTacticalMove) {
+      const ok = window.FM.JourneyMatch.applyTacticalMove(state, moveId);
+      if (ok) JD().saveJourney(state);
+      return ok;
+    }
+    return false;
+  }
+
   function simulateRestOfOfficialMatch(state) {
     const m = state.liveMatch;
     if (!m || m.finished) return;
@@ -1292,6 +1303,7 @@ window.FM = window.FM || {};
     doRest,
     unlockSkill,
     startOfficialMatch,
+    applyMatchTacticalMove,
     resolveMatchMoment,
     advanceMatchMoment,
     simulateRestOfOfficialMatch,
