@@ -2156,36 +2156,12 @@ body {
 }
 
 /* ==========================================================================
-   TEMA NEO-EDITORIAL BRASILEIRO (INSPIRADO EM 100PRACADA.THEFENOMENO.COM)
+   TEMA NEO-EDITORIAL ESCURO (EMERALD + CYAN ELÉTRICO)
    ========================================================================== */
-:root {
-  --paper: #f7d24c;
-  --paper-ink: #17381f;
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f4f9f5;
-  --pale: #f4f9f5;
-  --tint: #e6f2ea;
-  --line: #dde8e0;
-  --border: #dde8e0;
-  --text: #142a1c;
-  --ink: #142a1c;
-  --deep: #0d3a22;
-  --text-muted: #6c7d73;
-  --muted: #6c7d73;
-  --pri: #12703d;
-  --pri-ink: #ffffff;
-  --accent: #12703d;
-  --accent-dark: #0d3a22;
-  --blue: #1d4fa8;
-  --amber: #f7d24c;
-  --gold: #b45309;
-  --red: #c2362b;
-  --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
+:root,
 [data-theme="dark"] {
+  --paper: #0f293a;
+  --paper-ink: #e6f6ff;
   --bg: #0a120e;
   --surface: #121d17;
   --surface-2: #17251d;
@@ -2195,15 +2171,19 @@ body {
   --border: #24362c;
   --text: #e6f1ea;
   --ink: #e6f1ea;
-  --deep: #d9eee1;
+  --deep: #e2f5ea;
   --text-muted: #8ea196;
   --muted: #8ea196;
   --pri: #35c079;
   --pri-ink: #04200f;
   --accent: #35c079;
   --accent-dark: #1d8a52;
-  --blue: #8aadf2;
-  --gold: #f7d24c;
+  --blue: #38bdf8;
+  --amber: #38bdf8;
+  --gold: #38bdf8;
+  --red: #ef4444;
+  --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 body {
@@ -2220,8 +2200,9 @@ body {
   width: 100%;
   min-height: 34px;
   padding: 6px 14px;
-  background: #0b0b0b;
-  color: #ffffff;
+  background: #060b08;
+  border-bottom: 1px solid #1e2f26;
+  color: #d9eee1;
   font-size: 12px;
   font-weight: 600;
   display: flex;
@@ -2233,13 +2214,13 @@ body {
 }
 
 .fen-top-bar strong {
-  color: #f7d24c;
+  color: #35c079;
   font-weight: 800;
 }
 
 .fen-pill {
-  background: #f7d24c;
-  color: #0b0b0b;
+  background: #38bdf8;
+  color: #041726;
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 10.5px;
@@ -2315,18 +2296,20 @@ body {
   border-radius: 999px !important;
 }
 
-/* Hero Amarelo Nota de R$ 100 com textura ondulada SVG */
+/* Hero Escuro Esmeralda-Ciano com textura ondulada SVG */
 .welcome-hero {
-  background-color: var(--paper) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%2317381f' stroke-opacity='0.11' stroke-width='1.4'/%3E%3C/svg%3E") !important;
-  border: 1.5px solid rgba(23, 56, 31, 0.22) !important;
+  background-color: #0f293a !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16' viewBox='0 0 64 16'%3E%3Cpath d='M0 8 Q16 2 32 8 T64 8' fill='none' stroke='%2338bdf8' stroke-opacity='0.14' stroke-width='1.4'/%3E%3C/svg%3E"),
+    linear-gradient(135deg, #0d3a22 0%, #0f293a 58%, #0a1824 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
   border-radius: 22px !important;
-  box-shadow: 0 14px 36px -16px rgba(60, 44, 0, 0.28) !important;
-  color: var(--paper-ink) !important;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65) !important;
+  color: #e6f6ff !important;
 }
 
 .welcome-hero h1 {
-  color: var(--paper-ink) !important;
+  color: #ffffff !important;
   font-family: var(--font-display) !important;
   font-weight: 900 !important;
   letter-spacing: -0.04em !important;
@@ -2335,15 +2318,15 @@ body {
 }
 
 .welcome-hero p {
-  color: var(--paper-ink) !important;
-  opacity: 0.88;
+  color: #bae6fd !important;
+  opacity: 0.92;
   font-weight: 500;
 }
 
 .hero-logo-img {
   transform: rotate(-3.5deg);
-  border: 2px solid var(--paper-ink) !important;
-  box-shadow: 0 3px 0 rgba(23, 56, 31, 0.3), 0 18px 32px -12px rgba(60, 44, 0, 0.45) !important;
+  border: 2px solid #38bdf8 !important;
+  box-shadow: 0 3px 0 rgba(56, 189, 248, 0.35), 0 18px 34px -12px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* Banner Minha Jornada estilo Ranqueada do 100pracada */
@@ -2473,21 +2456,21 @@ h3 {
 }
 
 .btn-amber {
-  background: #f7d24c !important;
-  color: #0b0b0b !important;
-  border: 1.5px solid #17381f !important;
-  box-shadow: 0 2px 0 #17381f !important;
+  background: #38bdf8 !important;
+  color: #041726 !important;
+  border: 1.5px solid #0c4a6e !important;
+  box-shadow: 0 2px 0 #0c4a6e !important;
 }
 
 .btn-amber:hover:not(:disabled) {
-  background: #ffe066 !important;
+  background: #7dd3fc !important;
 }
 
 .btn-blue {
-  background: #17381f !important;
-  color: #fdeb9c !important;
-  border: 1.5px solid #0b1f10 !important;
-  box-shadow: 0 2px 0 #0b1f10 !important;
+  background: #163047 !important;
+  color: #bae6fd !important;
+  border: 1.5px solid #38bdf8 !important;
+  box-shadow: 0 2px 0 #082032 !important;
 }
 
 .btn-red {
@@ -2543,34 +2526,10 @@ tr.highlight-row {
   font-weight: 800 !important;
 }
 
-.pos-ALA {
-  background: #dcf7e3 !important;
-  color: #1c7a3c !important;
-  border: 1px solid #a7e6ba !important;
-}
-
-.pos-FIXO {
-  background: #e0ecff !important;
-  color: #1d4fa8 !important;
-  border: 1px solid #bfd7ff !important;
-}
-
-.pos-PIVO {
-  background: #fdeceb !important;
-  color: #c2362b !important;
-  border: 1px solid #f6c4c0 !important;
-}
-
-.pos-GK {
-  background: #ffe9c7 !important;
-  color: #8a5a00 !important;
-  border: 1px solid #f7cf8b !important;
-}
-
-[data-theme="dark"] .pos-ALA { background: #173d26 !important; color: #7fe0a3 !important; border-color: #26613d !important; }
-[data-theme="dark"] .pos-FIXO { background: #162847 !important; color: #8aadf2 !important; border-color: #274475 !important; }
-[data-theme="dark"] .pos-PIVO { background: #3f1818 !important; color: #fca5a5 !important; border-color: #6b2929 !important; }
-[data-theme="dark"] .pos-GK { background: #3d2f12 !important; color: #f1c66b !important; border-color: #664e1e !important; }
+.pos-ALA { background: #173d26 !important; color: #7fe0a3 !important; border: 1px solid #26613d !important; }
+.pos-FIXO { background: #102a43 !important; color: #7dd3fc !important; border: 1px solid #1e4e79 !important; }
+.pos-PIVO { background: #3f1818 !important; color: #fca5a5 !important; border: 1px solid #6b2929 !important; }
+.pos-GK { background: #16332f !important; color: #5eead4 !important; border: 1px solid #245750 !important; }
 
 /* Placar da Partida (Verde Floresta Broadcast contrastando com a quadra 2D) */
 .scoreboard {
@@ -2586,7 +2545,7 @@ tr.highlight-row {
 }
 
 .scoreboard .match-clock {
-  color: #f7d24c !important;
+  color: #38bdf8 !important;
 }
 
 .commentary-log {
@@ -2601,14 +2560,9 @@ tr.highlight-row {
 }
 
 .log-item.goal {
-  background: #dcf7e3 !important;
-  color: #0d3a22 !important;
-  border-color: #12703d !important;
-}
-
-[data-theme="dark"] .log-item.goal {
   background: #173d26 !important;
   color: #7fe0a3 !important;
+  border-color: #35c079 !important;
 }
 
 /* Calendário e Chaveamento no tema claro/escuro */
@@ -2624,8 +2578,8 @@ tr.highlight-row {
 }
 
 .cal-day.selected-day {
-  border-color: #17381f !important;
-  box-shadow: 0 0 0 2px rgba(247, 210, 76, 0.7) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45) !important;
 }
 
 .bracket-match {
@@ -2649,7 +2603,7 @@ tr.highlight-row {
 .toast {
   background: #0d3a22 !important;
   color: #ffffff !important;
-  border: 1.5px solid #f7d24c !important;
+  border: 1.5px solid #38bdf8 !important;
 }
 
 /* Mobile bottom bar no tema 100pracada */
