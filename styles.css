@@ -4028,13 +4028,14 @@ body.is-mobile-app .hero-cta-btn {
 }
 
 .web-hero-stage .hero-cta-row {
-  gap: 12px;
+  gap: 14px;
 }
 
 .web-hero-stage .hero-cta-btn {
-  padding: 14px 24px;
-  font-size: 0.98rem;
-  min-height: 50px;
+  padding: 17px 30px;
+  font-size: 1.06rem;
+  min-height: 58px;
+  border-radius: 14px;
 }
 
 .web-hero-stage .hero-visual-3d {
