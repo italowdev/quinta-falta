@@ -2430,33 +2430,43 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Botões táteis coesos (Slate neutro + Emerald primário + Crisp White destaque) */
+/* Botões 100% flat estilo 100pracada (sem degradê, sem brilho interno, sem glow) */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
   position: relative;
-  background: linear-gradient(180deg, #1f2738 0%, #161d2b 100%) !important;
+  background: transparent !important;
   color: #f1f5f9 !important;
-  border: 1.5px solid #2d384f !important;
-  border-radius: 10px !important;
-  font-family: var(--font-body) !important;
+  border: 1.5px solid #334155 !important;
+  border-radius: 9px !important;
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif !important;
   font-weight: 700 !important;
-  letter-spacing: -0.01em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 0 #090c12 !important;
-  transition: transform 0.1s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease, filter 0.15s ease, border-color 0.15s ease !important;
+  font-size: 13.5px !important;
+  line-height: 1 !important;
+  letter-spacing: -0.015em !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  -webkit-font-smoothing: antialiased;
+  transition: transform 0.08s ease, background 0.14s ease, filter 0.14s ease, border-color 0.14s ease !important;
+}
+
+.btn::after {
+  display: none !important;
 }
 
 .btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: #475569 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 0 #090c12, 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: #64748b !important;
+  transform: none;
+  box-shadow: none !important;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 #090c12 !important;
+  transform: translateY(1px);
 }
 
 .btn:focus-visible {
@@ -2465,67 +2475,80 @@ h3 {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
   box-shadow: none !important;
 }
 
+.btn-sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 12.5px !important;
+}
+
+/* Estilo "Criar sala": sólido plano e nítido */
 .btn-primary {
-  background: linear-gradient(180deg, #2ed46b 0%, #1aa64e 100%) !important;
-  color: #041a0b !important;
-  border: 1.5px solid #15803d !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #0b4a23 !important;
+  background: #22c55e !important;
+  color: #052010 !important;
+  border: 1.5px solid #22c55e !important;
+  box-shadow: none !important;
 }
 
 .btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  border-color: #4ade80 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 4px 0 #0b4a23, 0 8px 22px rgba(34, 197, 94, 0.28) !important;
+  background: #2ed46b !important;
+  border-color: #2ed46b !important;
+  filter: none;
+  box-shadow: none !important;
 }
 
 .btn-primary:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 #0b4a23 !important;
+  transform: translateY(1px);
 }
 
+/* Estilo "Entrar numa sala aberta": sólido + borda 1.5px + sombra seca de 2.5px */
 .btn-amber {
-  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+  background: #f8fafc !important;
   color: #0b0e14 !important;
-  border: 1.5px solid #cbd5e1 !important;
-  box-shadow: inset 0 1px 0 #ffffff, 0 3px 0 #64748b !important;
+  border: 1.5px solid #0b0e14 !important;
+  box-shadow: 0 2.5px 0 #475569 !important;
 }
 
 .btn-amber:hover:not(:disabled) {
-  filter: brightness(1.03);
-  border-color: #ffffff !important;
-  box-shadow: inset 0 1px 0 #ffffff, 0 4px 0 #64748b, 0 8px 20px rgba(255, 255, 255, 0.14) !important;
+  background: #ffffff !important;
+  border-color: #0b0e14 !important;
+  box-shadow: 0 2.5px 0 #64748b !important;
 }
 
 .btn-amber:active:not(:disabled) {
-  box-shadow: inset 0 1px 0 #ffffff, 0 1px 0 #64748b !important;
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #475569 !important;
 }
 
+/* Estilo "Entrar com código": outline limpo com borda nítida */
 .btn-blue {
-  background: linear-gradient(180deg, #242f45 0%, #1a2233 100%) !important;
+  background: transparent !important;
   color: #f8fafc !important;
-  border: 1.5px solid #3b4b6b !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 0 #0b0f17 !important;
+  border: 1.5px solid #475569 !important;
+  box-shadow: none !important;
 }
 
 .btn-blue:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08) !important;
   border-color: #94a3b8 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 0 #0b0f17, 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: none !important;
 }
 
 .btn-red {
-  background: linear-gradient(180deg, #ef4444 0%, #c22828 100%) !important;
+  background: #dc2626 !important;
   color: #ffffff !important;
-  border: 1.5px solid #8a1919 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #5c1010 !important;
+  border: 1.5px solid #dc2626 !important;
+  box-shadow: none !important;
 }
 
 .btn-red:hover:not(:disabled) {
-  filter: brightness(1.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 0 #5c1010, 0 8px 20px rgba(239, 68, 68, 0.3) !important;
+  background: #ef4444 !important;
+  border-color: #ef4444 !important;
+  box-shadow: none !important;
 }
 
 /* Inputs e Selects */
